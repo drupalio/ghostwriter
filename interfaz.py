@@ -289,12 +289,21 @@ class Taller:
         a, b = n.ventanas[e.id]
         if b - a < g.DIA:
             return {"minuto": a, "precision": "exacta" if a == b else "dia"}
-        if e.sin_anio and n.modelo is not None:  # el año lo pone el orden de las escenas
-            try:
-                v = n.modelo.eval(n.inicio[e.id], model_completion=True).as_long()
-                return {"minuto": v, "precision": "deducida"}
-            except Exception:
-                return None
+        if e.sin_anio:  # el año lo pone el orden: el posible más cercano al de las escenas con fecha de al lado
+            import calendar as cal
+            from datetime import date
+            mes, dia, m1, m2, _ = e.sin_anio
+            ids = list(n.h.escenas)
+            i = ids.index(e.id)
+            vecinas = sorted((abs(j - i), n.h.escenas[x].cuando[0]) for j, x in enumerate(ids) if n.h.escenas[x].cuando)
+            ref = date.fromordinal(vecinas[0][1] // g.DIA).year if vecinas else None
+            anios = sorted(n.anios, key=lambda y: abs(y - ref)) if ref else list(n.anios)
+            for y in anios[:200]:
+                if (mes, dia) == (2, 29) and not cal.isleap(y):
+                    continue
+                d = date(y, mes, dia).toordinal() * g.DIA
+                if n.posible(g.z3.And(n.inicio[e.id] >= d + m1, n.inicio[e.id] <= d + m2)):
+                    return {"minuto": d + m1, "precision": "deducida"}
         return None
 
     def estado(self, nombre, escena):

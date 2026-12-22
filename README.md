@@ -89,9 +89,15 @@ cambios aunque cierres el programa. Si el archivo cambió por otro lado mientras
   hechos con formularios. También organiza escenas y capítulos.
 - **Personajes:** el grafo de vínculos y la ficha de cada uno (psique, vínculos, relaciones, edades, secretos, dónde
   aparece), en el momento de la historia que elijas. Todo se añade con botones.
-- **Línea de tiempo:** quién está en cada escena y dónde, en el orden del libro o en el cronológico.
-- **Trama:** hilos, secretos, lo que sabe el lector y dónde está cada objeto.
-- **Reglas:** el grafo de cómo funciona tu mundo y qué podría pasar.
+- **Línea de tiempo** («¿Cuándo y dónde pasa cada cosa?»): arriba, lo que no cuadra en frases (alguien en dos sitios,
+  un viaje imposible, una fecha o una edad). Debajo, el calendario con cada escena en su día y una tabla con dónde está
+  cada personaje en cada escena, como en el libro o por fecha.
+- **Trama** («¿Qué promete tu historia y qué sabe quien lee?»): arriba, lo que queda suelto. Debajo, una tarjeta por
+  pregunta de la historia (dónde se plantea, avanza y se responde), por secreto (cuándo se entera el lector y por quién)
+  y por objeto (por qué manos pasa). «Ver como tabla» lo enseña en una rejilla de escenas.
+- **Reglas** («¿Cómo funciona tu mundo?»): arriba, lo que ocurre sin causa o choca con una regla. Eliges un momento del
+  libro y ves el grafo (qué provoca qué, qué ha pasado y qué debería pasar), tus reglas escritas en frases y, a la
+  derecha, qué viene ahora. Pulsa una caja para ver qué pasaría si ocurriera en ese momento.
 
 Desde cualquiera de ellas, un enlace a una escena te lleva a ella en Escribir. **Más ▾** tiene la lectura con IA y
 exportar a Word.
