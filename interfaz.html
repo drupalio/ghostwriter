@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ghostwriter</title>
+<link rel="icon" type="image/svg+xml" href="/icono-pequeno.svg">
+<style>
+:root{color-scheme:light dark;--fondo:#eef2f2;--hoja:#fff;--tinta:#1b2829;--suave:#566668;--raya:#d3dcdc;
+--acento:#0b665d;--sobre:#fff;--rojo:#ad2323;--rojof:#fbe6e4;--ambar:#7c5200;--ambarf:#fbefcf;--verdef:#dcefeb;--violeta:#5d4a94}
+@media(prefers-color-scheme:dark){:root{--fondo:#121b1c;--hoja:#1a2627;--tinta:#e2eaea;--suave:#9bacad;--raya:#314142;
+--acento:#6cc9bc;--sobre:#0d1a19;--rojo:#ff9a90;--rojof:#472524;--ambar:#efc163;--ambarf:#40331a;--verdef:#1d3f3b;--violeta:#beaef0}}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:flex;flex-direction:column;background:var(--fondo);color:var(--tinta);font:14px/1.5 system-ui,sans-serif}
+button,select,input{font:inherit;color:inherit}
+button{background:none;border:1px solid var(--raya);border-radius:6px;padding:4px 10px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--acento)}button:disabled{opacity:.45;cursor:default}
+button.fuerte{background:var(--acento);border-color:var(--acento);color:var(--sobre)}
+:focus-visible{outline:2px solid var(--acento);outline-offset:1px}
+select,input{background:var(--hoja);border:1px solid var(--raya);border-radius:6px;padding:4px 8px;min-width:0}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--raya);background:var(--hoja)}
+header strong{font-size:16px;margin-right:6px}header .hueco{flex:1}
+[aria-pressed=true]{background:var(--verdef);border-color:var(--acento)}
+#mensaje{padding:8px 16px;background:var(--rojof);color:var(--rojo)}#mensaje.info{background:var(--verdef);color:var(--tinta)}
+[hidden]{display:none!important}
+main{flex:1;min-height:0;display:grid;grid-template-columns:220px minmax(0,1fr) 340px}
+nav,aside{overflow:auto;padding:12px}nav{border-right:1px solid var(--raya)}aside{border-left:1px solid var(--raya)}
+nav button{display:block;width:100%;text-align:left;border-color:transparent;padding:6px 8px;margin-bottom:2px}
+nav button[aria-current=true]{background:var(--hoja);border-color:var(--raya);font-weight:600}
+nav small{display:block;font-weight:400;color:var(--suave)}nav small b{color:var(--rojo)}nav small i{color:var(--ambar);font-style:normal}
+#centro{overflow:auto;padding:24px clamp(16px,4vw,48px);background:var(--hoja)}
+#centro>*{max-width:680px}
+h1{font-size:22px;line-height:1.25;margin:0 0 4px;text-wrap:balance}h2{font-size:14px;margin:0 0 8px}
+.dato{color:var(--suave);margin:0 0 20px}
+.prosa{font:18px/1.7 Charter,"Iowan Old Style",Georgia,serif;white-space:pre-line;margin-bottom:28px}
+mark{color:inherit;background:var(--verdef);border-radius:2px;cursor:pointer}
+mark.duda{background:var(--ambarf)}mark.choque{background:var(--rojof);text-decoration:underline wavy var(--rojo) 1px;text-underline-offset:4px}
+mark.activo{outline:2px solid var(--acento)}
+.titular{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:6px}.titular h2{margin:0}
+.hecho{display:flex;gap:8px;align-items:center;padding:7px 8px;border-top:1px solid var(--raya)}
+.hecho.activo{background:var(--fondo);box-shadow:inset 0 0 0 1px var(--acento);border-radius:4px}
+.hecho .t{flex:1;min-width:0;overflow-wrap:anywhere}.hecho input{flex:1}
+.hecho em{color:var(--suave);font-style:normal;display:block;font-size:13px}
+.hecho.duda .t::before{content:"Por aprobar";color:var(--ambar);font-size:12px;display:block}
+.nuevo{display:flex;gap:8px;margin-top:12px}.nuevo input{flex:1}
+.ayuda{color:var(--suave);font-size:13px;margin-top:10px}
+kbd{font:12px ui-monospace,monospace;border:1px solid var(--raya);border-radius:4px;padding:0 4px}
+aside{display:flex;flex-direction:column;gap:12px}aside section{overflow:auto;min-height:0}aside section:first-child{flex:0 1 55%}aside section:last-child{flex:1 1 45%;border-top:1px solid var(--raya);padding-top:12px}
+.aviso{background:var(--hoja);border:1px solid var(--raya);border-radius:8px;padding:10px 12px;margin-bottom:8px}
+.aviso p{margin:2px 0 6px}.aviso .c{font-weight:600;font-size:13px;color:var(--suave)}
+.aviso.choque .c{color:var(--rojo)}.aviso.hueco .c,.aviso.cita .c{color:var(--ambar)}.aviso.intencional .c{color:var(--violeta)}
+.aviso ul{list-style:none;margin:0 0 6px;padding:0}.aviso li button{border:0;padding:2px 0;text-align:left;color:var(--acento)}
+.aviso li button:hover{text-decoration:underline}
+.persona{padding:8px 0;border-top:1px solid var(--raya)}.persona b{display:block}.persona span{display:block;color:var(--suave)}
+#mapa,#trama{overflow:auto;padding:24px;background:var(--hoja);grid-column:1/-1}
+#mapa .titular{justify-content:flex-start;margin-bottom:16px;flex-wrap:wrap}
+table{border-collapse:separate;border-spacing:3px}th{font-weight:600;text-align:left;vertical-align:bottom;padding:4px 6px}
+thead th{min-width:92px;max-width:130px;font-size:13px}thead small{display:block;color:var(--suave);font-weight:400}
+tbody th{position:sticky;left:0;background:var(--hoja)}
+td{padding:0;height:36px;background:var(--fondo);border-radius:4px}
+td button{width:100%;height:100%;border:1px solid var(--acento);background:var(--verdef);border-radius:4px;padding:2px 6px;font-size:13px}
+td.choque button{border:2px solid var(--rojo);background:var(--rojof)}
+dialog{border:1px solid var(--raya);border-radius:10px;background:var(--hoja);color:var(--tinta);width:min(440px,92vw);padding:20px}
+dialog::backdrop{background:#0008}dialog label{display:block;margin:12px 0}dialog select,dialog input{width:100%;margin-top:4px}
+dialog .fin{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+textarea{width:100%;font:18px/1.7 Charter,"Iowan Old Style",Georgia,serif;color:inherit;background:var(--hoja);border:1px solid var(--raya);border-radius:6px;padding:12px;resize:vertical;field-sizing:content;min-height:220px}
+dialog textarea{min-height:120px;font-size:16px;margin-top:4px}
+.acciones{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 28px}.dato+.acciones{margin-top:-8px}
+.pareja{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+nav .mas{border:1px dashed var(--raya);margin-top:8px}
+#gente{grid-column:1/-1;overflow:auto;background:var(--hoja);display:grid;grid-template-columns:minmax(0,1fr) 380px}
+#grafo{padding:16px;min-width:0}#grafo{overflow:auto}#grafo svg{width:100%;height:auto;max-height:max(380px,calc(100vh - 360px));display:block}
+#ficha{border-left:1px solid var(--raya);padding:24px;background:var(--fondo);overflow:auto}
+#ficha h2{margin:20px 0 6px}#ficha ul{list-style:none;margin:0;padding:0}#ficha li{padding:4px 0;border-top:1px solid var(--raya)}
+#ficha li button{border:0;padding:0;color:var(--acento);text-align:left}
+svg text{font:14px system-ui,sans-serif;fill:var(--tinta);text-anchor:middle}
+svg .arista{stroke:var(--acento);stroke-width:2;fill:none}svg .junta{stroke:var(--raya);fill:none}
+svg .rel{font-size:13px;fill:var(--suave);paint-order:stroke;stroke:var(--hoja);stroke-width:6px;stroke-linejoin:round}
+svg .lazo{fill:none;stroke:var(--suave)}svg .lazo.bien{stroke:var(--acento)}svg .lazo.mal{stroke:var(--rojo)}
+svg .punta{fill:var(--suave)}svg .punta.bien{fill:var(--acento)}svg .punta.mal{fill:var(--rojo)}
+svg .sen{font-size:12px;fill:var(--suave);paint-order:stroke;stroke:var(--hoja);stroke-width:5px;stroke-linejoin:round}svg .sen.bien{fill:var(--acento)}svg .sen.mal{fill:var(--rojo)}
+#arco{overflow:auto;margin-top:8px}#arco td{height:auto;vertical-align:top;padding:0;min-width:120px;max-width:190px}
+#arco td button{display:block;height:auto;text-align:left;border:0;background:none;padding:5px 7px;color:var(--tinta)}#arco td button:hover{text-decoration:underline}
+#arco td button.duda{background:var(--ambarf)}#arco td button.aviso-g{background:var(--rojof)}#arco tbody th{white-space:nowrap;vertical-align:top}
+#ficha .vencido{text-decoration:line-through;color:var(--suave)}#ficha .acciones{margin:12px 0 0}
+#ficha dl{margin:0}#ficha dt{color:var(--suave);font-size:13px;margin-top:6px}#ficha dd{margin:0}
+svg .nodo{cursor:pointer}svg .nodo circle{fill:var(--verdef);stroke:var(--acento);stroke-width:1.5}
+svg .nodo.activo circle{fill:var(--acento)}svg .nodo.activo .ini{fill:var(--sobre)}svg .ini{font-weight:600;font-size:18px}
+svg .apagado{opacity:.25}
+@media(max-width:900px){#gente{display:block}#ficha{border:0}.pareja{grid-template-columns:1fr}}
+@media(max-width:900px){body{height:auto}main{display:block}nav{display:flex;overflow:auto;border:0}nav button{flex:0 0 150px}aside{border:0;display:block}.hecho{flex-wrap:wrap}.hecho .t{flex-basis:100%}}
+#trama section{margin-bottom:32px}#trama .rejilla{overflow-x:auto}#trama td{min-width:92px}#trama tbody th{min-width:200px;max-width:260px;font-weight:400;vertical-align:top}
+#trama tbody th small{display:block;color:var(--suave)}#trama tbody th small.falta{color:var(--ambar)}
+#trama td button{display:block;height:auto;min-height:32px}#trama td button+button{margin-top:2px}#trama td.tramo{background:var(--verdef)}
+#trama td button.fin{background:var(--acento);color:var(--sobre)}#trama td button.aviso-g{border:2px solid var(--ambar);background:var(--ambarf);color:var(--tinta)}#trama td button.leve{background:var(--hoja)}
+.aviso.abierto .c{color:var(--ambar)}.persona.lector{border-top:0}
+#reglas{grid-column:1/-1;min-height:0;background:var(--hoja);display:grid;grid-template-columns:minmax(0,1fr) 380px}#red{padding:16px;overflow:auto;min-width:0}
+#red .titular{justify-content:flex-start;flex-wrap:wrap}#red svg{display:block;margin-top:8px}
+#futuro{border-left:1px solid var(--raya);padding:24px;background:var(--fondo);overflow:auto}#futuro h2{margin:20px 0 6px}#futuro ul{list-style:none;margin:0;padding:0}#futuro li{padding:5px 0;border-top:1px solid var(--raya)}
+#futuro li button{border:0;padding:0;color:var(--acento);text-align:left}#futuro li small{display:block;color:var(--suave)}#futuro .acciones{margin:12px 0 0}
+svg .caso{cursor:pointer}svg .caso rect{fill:var(--hoja);stroke:var(--raya);stroke-width:1.5}svg .caso.activo rect{fill:var(--verdef);stroke:var(--acento)}svg .caso.seguro rect{fill:var(--ambarf);stroke:var(--ambar)}
+svg .caso.quiza rect{stroke:var(--ambar);stroke-dasharray:5 4}svg .caso.elegido rect{stroke:var(--acento);stroke-width:3.5}svg .caso text{font-size:13px}svg .caso .est{font-size:11px;fill:var(--suave)}
+svg .flecha{fill:none;stroke:var(--acento);stroke-width:2}svg .flecha.puede{stroke:var(--suave);stroke-dasharray:6 5}svg .flecha.impide{stroke:var(--rojo)}svg .fin.causa{fill:var(--acento)}svg .fin.puede{fill:var(--suave)}svg .fin.impide{stroke:var(--rojo);stroke-width:3.5}svg .fin.y.impide{fill:var(--rojo)}
+.clave{display:flex;gap:16px;flex-wrap:wrap;color:var(--suave);font-size:13px;margin:0}
+@media(max-width:900px){#reglas{display:block}#futuro{border:0}}
+#futuro .plazo{margin:16px 0 4px;font-size:14px}#futuro .plazo small{margin-left:8px;color:var(--suave);font-weight:400}.idea{display:flex;gap:10px}.idea b{flex:none;min-width:42px}
+#futuro .ideas li{padding:10px 0}#futuro .ideas small button{display:inline;font-size:inherit}#futuro .ideas .acciones{margin-top:6px;gap:14px}.ideas meter{width:100%;height:8px;margin:4px 0}
+#futuro .supone{list-style:disc;padding-left:18px;margin:6px 0 0;font-size:13px}#futuro .supone li{border:0;padding:1px 0}
+.casillas{border:0;padding:0;margin:12px 0}.casillas legend{padding:0;margin-bottom:4px}.casillas label{display:flex;gap:8px;align-items:flex-start;margin:4px 0}.casillas input{width:auto;flex:none;margin:3px 0 0}
+.ensayo{min-height:3em}.ensayo p{margin:6px 0;padding-left:10px;border-left:3px solid var(--raya)}.ensayo .mal{border-color:var(--rojo)}.ensayo .ojo{border-color:var(--ambar)}.ensayo .bien{border-color:var(--acento)}
+</style></head><body>
+<header><img src="/icono-pequeno.svg" alt="" width="28" height="28"><strong>Ghostwriter</strong>
+<select id="archivo" aria-label="Historia"></select>
+<button id="nueva">Nueva historia…</button>
+<button id="leer">Leer manuscrito con IA…</button>
+<button id="word">Exportar a Word</button><button id="abrirword" hidden>Abrir en Word</button>
+<span class="hueco"></span><span id="resumen"></span>
+<button id="deshacer">Deshacer</button>
+<button id="vtexto" aria-pressed="true">Texto</button><button id="vmapa" aria-pressed="false">Mapa</button><button id="vgente" aria-pressed="false">Personajes</button><button id="vtrama" aria-pressed="false">Trama</button><button id="vreglas" aria-pressed="false">Reglas</button></header>
+<div id="mensaje" role="status" hidden></div>
+<main id="cuerpo"><nav id="escenas" aria-label="Escenas"></nav><div id="centro"></div>
+<aside><section><h2 id="tavisos">Avisos</h2><div id="avisos"></div></section>
+<section><h2>Médium: al empezar esta escena</h2><div id="medium"></div></section></aside>
+<div id="mapa" hidden></div><div id="trama" hidden></div><div id="reglas" hidden><div id="red"></div><div id="futuro"></div></div><div id="gente" hidden><div id="grafo"></div><div id="ficha"></div></div></main>
+<dialog id="dlg"><form method="dialog"><h1 id="dt"></h1><div id="dc"></div>
+<div class="fin"><button type="button" onclick="this.closest('dialog').close('')">Cancelar</button><button class="fuerte" value="si" id="dok"></button></div></form></dialog>
+<script>
+const $=i=>document.getElementById(i);
+let H=null,esc=null,sel=null,editando=null,vista='texto',cronologico=false,ocupado=false,borrador=null,quien=null;
+const sucio=()=>borrador&&borrador.texto!==borrador.original;
+function libre(){if(sucio()){decir('Tienes cambios sin guardar en el texto. Guárdalos o descártalos antes de seguir.');return false}borrador=null;return true}
+onbeforeunload=e=>{if(sucio())e.preventDefault()};
+function el(t,p={},...h){const e=document.createElement(t);for(const[k,v]of Object.entries(p)){if(k==='class')e.className=v;else if(k.startsWith('on'))e[k]=v;else if(k.startsWith('aria-'))e.setAttribute(k,String(v));else if(v===true)e.setAttribute(k,'');else if(v!==false&&v!=null)e.setAttribute(k,v)}e.append(...h.filter(x=>x!=null));return e}
+function decir(t,info){$('mensaje').hidden=!t;$('mensaje').textContent=t||'';$('mensaje').className=info?'info':''}
+async function api(r,c){let x;try{x=await fetch('/api/'+r,c?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(c)}:{})}catch{throw Error('Ghostwriter no responde. ¿Sigue abierto en la terminal?')}
+ const d=await x.json();if(!x.ok)throw Error(d.error);return d}
+const plural=(n,a,b)=>`${n} ${n===1?a:b}`;
+const deEscena=id=>H.hechos.filter(f=>f.escena===id);
+const enChoque=()=>new Set(H.avisos.filter(a=>a.clase==='choque').flatMap(a=>a.hechos.map(f=>f.linea)));
+
+async function abrir(n){if(!libre()){if(H)$('archivo').value=H.archivo;return}try{H=await api('historia?archivo='+encodeURIComponent(n));$('archivo').value=n;esc=H.escenas[0]?.id??null;quien=null;momento=null;elegirPrimero();decir(H.word||'',true);$('abrirword').hidden=!H.origen;$('abrirword').title=H.origen?`El texto sale de ${H.origen}: escribe, añade y ordena las escenas allí. Al volver aquí, Ghostwriter lee los cambios.`:'';$('word').hidden=!!H.origen;pintar();location.hash=encodeURIComponent(n)}catch(e){decir(`${n}: ${e.message}`)}}
+function elegirPrimero(){const f=deEscena(esc);sel=(f.find(x=>x.duda)||f[0])?.linea??null}
+function ir(id,linea){if(id!==esc&&!libre())return;esc=id;editando=null;if(linea)sel=linea;else elegirPrimero();if(vista!=='texto')vista='texto';pintar();$('centro').scrollTop=0;if(linea)document.querySelector('.hecho.activo')?.scrollIntoView({block:'nearest'})}
+async function cambiar(c){if(ocupado)return;if(c.accion==='deshacer'&&!libre())return;ocupado=true;const orden=deEscena(esc).findIndex(f=>f.linea===sel);
+ try{H=await api('cambiar',{archivo:H.archivo,...c});editando=null;decir('');
+  const f=deEscena(esc);const quita=c.accion==='rechazar'?0:1;
+  if(c.accion==='aprobar'||c.accion==='rechazar'){const s=f.slice(orden+quita).find(x=>x.duda)||f.find(x=>x.duda);
+   if(s)sel=s.linea;else{const i=H.escenas.findIndex(e=>e.id===esc);const sig=[...H.escenas.slice(i+1),...H.escenas.slice(0,i)].find(e=>deEscena(e.id).some(x=>x.duda));
+    if(sig&&c.accion){esc=sig.id;elegirPrimero()}else sel=f[Math.min(orden,f.length-1)]?.linea??null}}
+  else{if(!H.escenas.some(e=>e.id===esc))esc=H.escenas[0]?.id??null;if(!deEscena(esc).some(x=>x.linea===sel))elegirPrimero()}
+  pintar();document.querySelector('.hecho.activo')?.scrollIntoView({block:'nearest'})}
+ catch(e){decir(e.message);return false}finally{ocupado=false}return true}
+const actuar=(f,accion,texto)=>cambiar({accion,linea:f.linea,original:f.original,texto});
+
+function pintar(){if(!H)return;const dudas=H.hechos.filter(f=>f.duda).length,ch=H.avisos.filter(a=>a.clase==='choque').length;
+ $('resumen').textContent=[plural(ch,'contradicción','contradicciones'),dudas?plural(dudas,'por aprobar','por aprobar'):null].filter(Boolean).join(', ');
+ $('deshacer').disabled=!H.deshacer;$('vtexto').setAttribute('aria-pressed',vista==='texto');$('vmapa').setAttribute('aria-pressed',vista==='mapa');$('vgente').setAttribute('aria-pressed',vista==='gente');$('vtrama').setAttribute('aria-pressed',vista==='trama');$('vreglas').setAttribute('aria-pressed',vista==='reglas');
+ for(const x of document.querySelectorAll('nav,#centro,aside'))x.hidden=vista!=='texto';$('mapa').hidden=vista!=='mapa';$('gente').hidden=vista!=='gente';$('trama').hidden=vista!=='trama';$('reglas').hidden=vista!=='reglas';
+ if(vista==='mapa')return pintarMapa();if(vista==='gente')return pintarGente();if(vista==='trama')return pintarTrama();if(vista==='reglas')return pintarReglas();pintarEscenas();pintarCentro();pintarAvisos();pintarMedium()}
+
+function pintarEscenas(){const b=[];const gen=deEscena(null);
+ b.push(boton(null,'Fichas','Personajes, secretos, hilos…'));
+ for(const e of H.escenas)b.push(boton(e.id,`${e.id}. ${e.titulo}`,e.lugar));
+ if(!H.origen)b.push(el('button',{class:'mas',onclick:escenaNueva},'Nueva escena…'));$('escenas').replaceChildren(...b);
+ function boton(id,t,sub){const c=H.avisos.filter(a=>a.clase==='choque'&&a.hechos.some(f=>f.escena===id)).length,d=deEscena(id).filter(f=>f.duda).length;
+  return el('button',{'aria-current':esc===id,onclick:()=>ir(id)},t,el('small',{},sub||'Lugar sin indicar'),
+   c||d?el('small',{},c?el('b',{},plural(c,'choque','choques')):'',c&&d?', ':'',d?el('i',{},`${d} por aprobar`):''):null)}}
+
+function prosa(texto,hechos){const rojo=enChoque(),z=[];
+ for(const f of hechos){if(!f.cita)continue;const re=new RegExp(f.cita.trim().split(/\s+/).map(p=>p.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('\\s+'));
+  const m=re.exec(texto);if(m)z.push({a:m.index,b:m.index+m[0].length,f})}
+ z.sort((x,y)=>x.a-y.a||(y.f.linea===sel)-(x.f.linea===sel)||y.b-x.b);const s=el('div',{class:'prosa'});let i=0;
+ for(const{a,b,f}of z){if(b<=i)continue;const ini=Math.max(a,i);s.append(fmt(texto.slice(i,ini)));
+  s.append(el('mark',{class:[rojo.has(f.linea)?'choque':f.duda?'duda':'',f.linea===sel?'activo':''].join(' '),title:f.frase,onclick:()=>{sel=f.linea;pintarCentro();document.querySelector('.hecho.activo')?.scrollIntoView({block:'nearest'})}},fmt(texto.slice(ini,b))));i=b}
+ s.append(fmt(texto.slice(i)));return s}
+function fmt(t){const f=document.createDocumentFragment();  // *cursiva* y **negrita**, como en Word
+ for(const p of t.split(/(\*\*[^*\n]+\*\*|\*[^*\s][^*\n]*\*)/))if(/^\*\*.+\*\*$/.test(p))f.append(el('strong',{},p.slice(2,-2)));else if(/^\*.+\*$/.test(p))f.append(el('em',{},p.slice(1,-1)));else if(p)f.append(p);return f}
+
+function pintarCentro(){const e=H.escenas.find(x=>x.id===esc),fs=deEscena(esc),dudas=fs.filter(f=>f.duda).length,c=$('centro');
+ const h=[el('h1',{},e?e.titulo:'Fichas'),el('p',{class:'dato'},e?[`Escena ${e.id}`,e.lugar,e.cuando||'sin fecha'].filter(Boolean).join(', '):'Lo que vale para toda la historia')];
+ if(e&&borrador){const t=el('textarea',{'aria-label':'Texto de la escena'});t.value=borrador.texto;t.oninput=()=>borrador.texto=t.value;
+  t.onkeydown=v=>{if(v.key==='Enter'&&(v.metaKey||v.ctrlKey)){v.preventDefault();guardarTexto()}};
+  h.push(t,el('div',{class:'acciones',style:'margin-top:10px'},el('button',{class:'fuerte',onclick:guardarTexto},'Guardar texto'),el('button',{onclick:()=>{borrador=null;decir('');pintarCentro()}},'Descartar')))}
+ else if(e){h.push(e.prosa?prosa(e.prosa,fs):el('p',{class:'dato'},'Esta escena no está en el manuscrito.'),
+  el('div',{class:'acciones'},e.prosa&&!H.origen?el('button',{onclick:()=>{borrador={original:e.prosa,texto:e.prosa};pintarCentro();$('centro').querySelector('textarea').focus()}},'Editar texto'):null,
+   el('button',{onclick:cuandoOcurre},'Cuándo ocurre…'),e.prosa?el('button',{onclick:releer},'Buscar hechos con IA'):null,e.prosa?el('button',{onclick:()=>{if(!libre())return;momento=H.orden.indexOf(esc);caso=null;vista='reglas';pintar()}},'¿Qué podría pasar?'):null,H.origen?null:el('button',{onclick:organizar},'Organizar…')))}
+ h.push(el('div',{class:'titular'},el('h2',{},'Hechos'),dudas>1&&e?el('button',{onclick:()=>cambiar({accion:'aprobar_escena',escena:esc})},`Aprobar los ${dudas} de esta escena`):null));
+ for(const f of fs)h.push(fila(f));
+ if(!fs.length)h.push(el('p',{class:'dato'},'Todavía no hay hechos en esta escena.'));
+ h.push(el('div',{class:'acciones',style:'margin:12px 0 0'},el('button',{onclick:()=>hechoNuevo(e?ESCENA:FICHA)},e?'Añadir hecho…':'Añadir ficha…')));
+ h.push(el('p',{class:'ayuda'},el('kbd',{},'A'),' aprobar  ',el('kbd',{},'X'),' rechazar  ',el('kbd',{},'E'),' editar  ',el('kbd',{},'↑'),' ',el('kbd',{},'↓'),' moverse  ',el('kbd',{},'Z'),' deshacer'));
+ c.replaceChildren(...h);if(editando)c.querySelector('.hecho input')?.focus()}
+
+function fila(f){const d=el('div',{class:`hecho ${f.duda?'duda':''} ${f.linea===sel?'activo':''}`});
+ if(editando===f.linea){const i=el('input',{'aria-label':'Editar hecho'});i.value=f.crudo;
+  i.onkeydown=v=>{if(v.key==='Enter')actuar(f,'editar',i.value);if(v.key==='Escape'){editando=null;pintarCentro()}};
+  d.append(i,el('button',{class:'fuerte',onclick:()=>actuar(f,'editar',i.value)},'Guardar'),el('button',{onclick:()=>{editando=null;pintarCentro()}},'Cancelar'));return d}
+ d.onclick=v=>{if(v.target.closest('button'))return;sel=f.linea;pintarCentro()};
+ d.append(el('div',{class:'t'},f.frase,f.cita?el('em',{},`«${f.cita}»`):null),
+  f.duda?el('button',{class:'fuerte',onclick:()=>{sel=f.linea;actuar(f,'aprobar')}},'Aprobar'):'',
+  el('button',{onclick:()=>{sel=f.linea;editando=f.linea;pintarCentro()}},'Editar'),
+  el('button',{onclick:()=>{sel=f.linea;actuar(f,'rechazar')}},f.duda?'Rechazar':'Quitar'));return d}
+
+const NOMBRES={abierto:'Sin cerrar',choque:'Contradicción',hueco:'Sin explicar',cita:'Revisar',pendiente:'Pendiente',intencional:'Intencional'};
+function pintarAvisos(){const toca=a=>a.hechos.some(f=>f.escena===esc);const l=[...H.avisos].sort((a,b)=>toca(b)-toca(a));
+ $('tavisos').textContent=`Avisos (${l.length})`;
+ $('avisos').replaceChildren(...(l.length?l.map(a=>el('div',{class:'aviso '+a.clase},
+  el('div',{class:'c'},NOMBRES[a.clase]+(a.clase==='choque'?` de ${a.tipo}`:'')),el('p',{},a.motivo),
+  el('ul',{},...a.hechos.map(f=>el('li',{},el('button',{onclick:()=>ir(f.escena,f.linea)},(f.escena?`Escena ${f.escena}: `:'Fichas: ')+f.frase)))),
+  a.clase==='choque'&&a.escena?el('button',{onclick:()=>intencional(a)},'Es intencional…'):explicable(a)?el('button',{onclick:()=>explicar(a)},'Explicar…'):a.clase==='abierto'?el('button',{onclick:()=>dejarAbierto(a)},'Es a propósito…'):null)):[el('p',{class:'dato'},'Nada que avisar. La historia es coherente con los hechos anotados.')]))}
+
+function porDentro(n){const m=pos(esc)-1,e=hasta(H.emociones.filter(x=>x.quien===n&&x.escena!=null),m).at(-1),ps=psiqueEn(n,m).filter(x=>!x.vencido&&['miedo','herida','limite'].includes(x.tipo));
+ return[e?el('span',{},`Viene de sentir ${e.emocion} (escena ${e.escena})`):null,...ps.map(x=>el('span',{},`${TIPO[x.tipo]}: ${x.texto}`))].filter(Boolean)}
+const cuerpo=s=>[s.muerto?el('span',{style:'color:var(--rojo)'},`Ha muerto (escena ${s.muerto})`):null,s.sufre.length?el('span',{},'Sigue con: '+s.sufre.join(', ')):null,s.lleva.length?el('span',{},'Lleva: '+s.lleva.join(', ')):null].filter(Boolean);
+function porVenir(){const ps=H.momentos[pos(esc)].predicciones;if(!ps.length)return[];const l=(t,x)=>x.length?el('span',{},t+x.map(decirPred).join('; ')):null;
+ return[el('div',{class:'persona'},el('b',{},'Por tus reglas'),l('Debería pasar: ',ps.filter(p=>p.seguro)),l('Podría pasar: ',ps.filter(p=>!p.seguro)))]}
+const decirPred=p=>(p.quien?p.quien+': ':'')+H.posibles[p.suceso];
+let turno=0;
+async function pintarMedium(){const m=$('medium'),t=++turno;if(!esc){m.replaceChildren(el('p',{class:'dato'},'Elige una escena.'));return}
+ try{const r=await api(`estado?archivo=${encodeURIComponent(H.archivo)}&escena=${encodeURIComponent(esc)}`);if(t!==turno)return;
+  const e=H.escenas.find(x=>x.id===esc),ls=e.lector;
+  m.replaceChildren(Object.keys(H.hilos).length+S().length?el('div',{class:'persona lector'},el('b',{},'El lector'),el('span',{},'Sabe: '+(ls.sabe.map(s=>H.secretos[s]).join('; ')||'ningún secreto')),el('span',{},'Espera respuesta: '+(ls.hilos.map(h=>H.hilos[h]).join('; ')||'nada'))):'',...porVenir(),...r.map(p=>el('div',{class:'persona'},el('b',{},p.personaje),...cuerpo(e.situacion[p.personaje]),el('span',{},p.edad),el('span',{},p.donde),el('span',{},'Sabe: '+(p.sabe.join('; ')||'nada que conste')),...porDentro(p.personaje))))}
+ catch(e){if(t===turno)m.textContent=e.message}}
+
+function pintarMapa(){const es=[...H.escenas];if(cronologico)es.sort((a,b)=>H.orden.indexOf(a.id)-H.orden.indexOf(b.id));
+ const rojo=(e,p)=>H.avisos.some(a=>a.clase==='choque'&&a.hechos.some(f=>f.escena===e.id)&&(a.motivo.includes(p)||!H.personajes.some(q=>a.motivo.includes(q))));
+ const b=(t,v)=>el('button',{'aria-pressed':cronologico===v,onclick:()=>{cronologico=v;pintarMapa()}},t);
+ $('mapa').replaceChildren(el('div',{class:'titular'},el('h1',{},H.titulo),b('Orden del libro',false),b('Orden cronológico',true)),
+  el('p',{class:'dato'},'Quién está en cada escena y dónde. En rojo, lo que choca.'+(cronologico?' Las escenas cuyo momento no se sabe siguen el orden del libro.':'')),
+  el('table',{},el('thead',{},el('tr',{},el('th'),...es.map(e=>el('th',{scope:'col'},`${e.id}. ${e.titulo}`,el('small',{},e.cuando||'sin fecha'))))),
+   el('tbody',{},...H.personajes.map(p=>el('tr',{},el('th',{scope:'row'},p),...es.map(e=>e.presentes.includes(p)?el('td',{class:rojo(e,p)?'choque':''},el('button',{onclick:()=>ir(e.id)},e.lugar||'sin lugar')):el('td')))))))}
+
+// Trama: hilos, lo que sabe el lector y objetos, en el orden del libro
+function pintarTrama(){const es=H.escenas,num=Object.fromEntries(es.map((e,i)=>[e.id,i])),dudosos=new Set(H.avisos.filter(a=>a.clase==='hueco').flatMap(a=>a.hechos.map(f=>f.linea)));
+ const hs=(...v)=>H.hechos.filter(f=>f.escena&&v.includes(f.verbo)),aposta=(c,n)=>H.abiertos.some(x=>x[0]===c&&x[1]===n),abierto=f=>H.avisos.some(a=>a.clase==='abierto'&&a.hechos.some(x=>x.linea===f.linea));
+ const tabla=(titulo,ayuda,boton,filas,vacio)=>el('section',{},el('div',{class:'titular',style:'justify-content:flex-start'},el('h1',{},titulo),el('button',{onclick:()=>hechoNuevo(FICHA,boton)},`Añadir ${boton.toLowerCase()}…`)),el('p',{class:'dato',style:'margin-bottom:8px'},ayuda),
+  !filas.length?el('p',{class:'dato'},vacio):el('div',{class:'rejilla'},el('table',{},el('thead',{},el('tr',{},el('th'),...es.map(e=>el('th',{scope:'col'},`${e.id}. ${e.titulo}`)))),
+   el('tbody',{},...filas.map(({nombre,nota,falta,celdas,tramo})=>el('tr',{},el('th',{scope:'row'},nombre,el('small',{class:falta?'falta':''},nota)),
+    ...es.map((e,i)=>el('td',{class:tramo&&tramo(i)?'tramo':''},...celdas.filter(c=>c.f.escena===e.id).map(({f,t,c})=>el('button',{class:dudosos.has(f.linea)?'aviso-g':c||'',title:f.cita?`«${f.cita}»`:'',onclick:()=>ir(f.escena,f.linea)},t))))))))));
+ const hilos=Object.entries(H.hilos).map(([n,texto])=>{const fs=hs('abre','avanza','cierra').filter(f=>f.args[0]===n),de=v=>fs.filter(f=>f.verbo===v).map(f=>num[f.escena]),a=de('abre'),c=de('cierra');
+  const vivo=i=>{const x=Math.max(-1,...a.filter(y=>y<=i)),y=Math.max(-1,...c.filter(z=>z<i));return x>-1&&x>=y&&(y===-1||x>y)};
+  const suelto=!fs.length||a.length&&Math.max(...a)>Math.max(-1,...c),p=aposta('hilo',n);
+  return{nombre:texto,nota:!fs.length?(p?'Sin escenas, a propósito':'No aparece en ninguna escena'):suelto?(p?'Queda abierto a propósito':'Sigue abierto'):!a.length?(c.length?'Se cierra sin plantearse':'Nadie lo plantea'):'Cerrado',falta:!p&&(suelto||!a.length),tramo:vivo,
+   celdas:fs.map(f=>({f,t:{abre:'Se abre',avanza:'Avanza',cierra:'Se cierra'}[f.verbo],c:{avanza:'leve',cierra:'fin'}[f.verbo]}))}});
+ const cuenta=Object.entries(H.secretos).map(([n,texto])=>{const calla=new Set(hs('lector').filter(f=>f.args[0]==='ignora'&&f.args[1]===n).map(f=>f.escena)),celdas=[];
+  for(const f of hs('lector','descubre','revela','menciona')){if(f.args[1]!==n)continue;
+   if(f.verbo==='lector')celdas.push({f,t:{sabe:'Se entera',pista:'Pista',necesita:'Lo necesita',ignora:'Aún no'}[f.args[0]],c:f.args[0]==='sabe'?'fin':'leve'});
+   else celdas.push({f,t:f.verbo==='menciona'?`${f.args[0]} lo menciona`:f.verbo==='revela'?`${f.args[0]} lo cuenta`:`${f.args[0]} lo descubre`,c:f.verbo==='menciona'||calla.has(f.escena)?'leve':'fin'})}
+  const i=Math.min(...celdas.filter(c=>c.c==='fin').map(c=>num[c.f.escena])),sabe=isFinite(i),p=aposta('secreto',n),pistas=celdas.filter(c=>c.t==='Pista'&&num[c.f.escena]<i).length;
+  return{nombre:texto,nota:sabe?`Lo sabe desde la escena ${es[i].id}, ${pistas?`con ${plural(pistas,'pista','pistas')} antes`:'sin pistas antes'}`:p?'No lo sabrá, a propósito':'Nunca se entera',falta:!sabe&&!p,celdas,tramo:j=>j>=i}});
+ const objetos=H.objetos.map(n=>{const fs=hs('muestra','destruye','coge','usa','da','deja').filter(f=>(['muestra','destruye'].includes(f.verbo)?f.args[0]:f.args[1])===n),ini=H.hechos.find(f=>f.verbo==='objeto'&&f.args[0]===n).args;
+  return{nombre:n,nota:(ini.length>1?`Al principio ${ini[1]==='de'?'lo tiene':'está en'} ${ini[2]}`:'Sin dueño al principio')+(fs.length?'':'. No sale en ninguna escena'),falta:!fs.length,
+   celdas:fs.map(f=>({f,t:{muestra:'Se ve',destruye:'Se destruye',coge:`${f.args[0]} lo coge`,usa:`${f.args[0]} lo usa`,da:`${f.args[0]} lo da a ${f.args[3]}`,deja:`${f.args[0]} lo deja`}[f.verbo],c:f.verbo==='destruye'?'fin':f.verbo==='muestra'?'leve':''}))}});
+ $('trama').replaceChildren(H.manuscrito?el('div',{class:'acciones',style:'margin:0 0 20px'},el('button',{onclick:()=>tareaIA('trama')},'Buscar hilos, objetos y muertes con IA'),el('span',{class:'dato'},'Cerca de medio minuto por escena.')):'',
+  tabla('Hilos','Lo que la historia promete o pregunta, y dónde lo resuelve.','Hilo',hilos,'Todavía no hay hilos. Apunta aquí cada pregunta que abras: ¿quién envió la carta?, ¿volverá Luis?'),
+  tabla('Lo que sabe el lector','El fondo de color empieza donde el lector se entera.','Secreto',cuenta,'Todavía no hay secretos.'),
+  tabla('Objetos','Solo los que importan para la trama: quién los tiene y cuándo salen.','Objeto',objetos,'Todavía no hay objetos.'))}
+
+// Reglas: grafo de causas y consecuencias, y lo que se puede predecir desde un momento
+let caso=null;
+const DICE={causa:'pasa',puede:'puede pasar',impide:'no puede pasar'};
+function apodo(t,usados){const b=(t.toLowerCase().match(/[\p{L}\p{N}]+/gu)||['suceso']).slice(0,4).join('-');let n=['y','causa','puede','impide','porque'].includes(b)?b+'-1':b,i=2;while(usados.includes(n))n=`${b}-${i++}`;return n}
+async function reglaNueva(de,queda){const lista=el('datalist',{id:'casos'},...SU().map(x=>el('option',{value:x}))),F=(p,o)=>el('input',{placeholder:p,list:'casos',required:!o});
+ const a=F('alguien usa magia'),b=F('es luna llena',true),e=el('select',{},...Object.entries(DICE).map(([k,v])=>el('option',{value:k},v))),c=F('pierde un recuerdo'),m=el('input',{placeholder:'la magia siempre se cobra'});if(de)a.value=H.posibles[de];if(queda){c.value=queda;e.value='puede'}
+ if(!await preguntar('Nueva regla','Añadir',el('label',{},'Si…',a),el('label',{},'y además… (opcional)',b),el('label',{},'entonces…',e),el('label',{},'Qué',c),el('label',{},'Explicación (opcional)',m),lista))return;
+ const textos=[],nuevos={},nom=x=>{const t=x.value.trim().replaceAll('"',"'");const k=deSuceso(t)||nuevos[t];if(k)return k;const n=apodo(t,[...Object.keys(H.posibles),...Object.values(nuevos)]);nuevos[t]=n;textos.push(`suceso ${q(n)} "${t}"`);return n};
+ if(!a.value.trim()||!c.value.trim())return;const cs=[nom(a),...(b.value.trim()?[nom(b)]:[])],f=nom(c);
+ textos.push(`regla ${cs.map(q).join(' y ')} ${e.value} ${q(f)}${m.value.trim()?` "${m.value.trim().replaceAll('"',"'")}"`:''}`);if(await cambiar({accion:'anadir',escena:null,textos})){caso=cs[0];pintar()}}
+// Sugerencias de la IA para lo que viene tras una escena. El peso compara solo las opciones de su plazo.
+const PLAZOS={corto:['Corto plazo','En la escena siguiente'],medio:['Medio plazo','Unas escenas después'],largo:['Largo plazo','Hacia el final']};
+function sugerencias(m){if(m<0||!H.manuscrito)return[];const id=H.orden[m],f=H.futuros[id],pide=()=>tareaIA('futuros',{escena:id}),out=[el('h2',{},'Sugerencias de la IA, de más a menos previsible')];
+ if(!f)return[...out,el('p',{class:'dato',style:'margin:0'},'Ideas para seguir desde aquí, a corto, medio y largo plazo. Solo lee hasta esta escena. Tarda uno o dos minutos.'),el('div',{class:'acciones'},el('button',{class:'fuerte',onclick:pide},'Sugerir qué podría pasar'))];
+ if(f.vieja)out.push(el('p',{class:'dato',style:'margin:0'},'El texto ha cambiado desde que se hicieron.'));
+ for(const[k,[t,cuando]]of Object.entries(PLAZOS)){const xs=f.plazos[k]||[];if(!xs.length)continue;const pc=repartir(xs.map(x=>x.peso));
+  out.push(el('h3',{class:'plazo'},t,el('small',{},cuando)),el('ul',{class:'ideas'},...xs.map((x,i)=>el('li',{},el('div',{class:'idea'},el('b',{},pc[i]+' %'),el('span',{},x.que)),el('meter',{min:0,max:100,value:pc[i],'aria-label':`Previsible: ${pc[i]} %`}),
+   el('small',{},'Nace de la escena ',el('button',{onclick:()=>ir(x.escena)},x.escena),`: «${x.cita}»`),
+   x.hechos.length?el('ul',{class:'supone','aria-label':'Hechos que supondría'},...x.hechos.map(h=>el('li',{},h.frase))):null,
+   el('div',{class:'acciones'},el('button',{onclick:()=>llevar(x,m)},'Llevar a una escena…'),el('button',{onclick:()=>reglaNueva(null,x.que)},'Añadir a mis reglas…'),el('button',{onclick:async()=>{try{H=await api('descartar',{archivo:H.archivo,escena:id,plazo:k,que:x.que});pintar()}catch(e){decir(e.message)}}},'Descartar'))))))}
+ return[...out,el('p',{class:'dato'},'El porcentaje compara lo previsible que ve la IA cada opción frente a las otras. Alto: lo que el lector espera. Bajo: más sorpresa. No dice cuál es mejor.'),el('div',{class:'acciones'},el('button',{onclick:pide},'Sugerir de nuevo'))]}
+// Convierte una sugerencia en escena: se eligen los hechos y el motor los ensaya antes de guardar nada
+async function llevar(x,m){if(!libre())return;const id=H.orden[m],resto=H.orden.slice(m+1),sitio=el('select',{},el('option',{value:''},`Escena nueva, después de la ${id}`),...resto.map(i=>el('option',{value:i},`${i}. ${H.escenas.find(e=>e.id===i).titulo}`)));
+ const casillas=x.hechos.map(h=>[h,el('input',{type:'checkbox',checked:!h.texto.startsWith('emocion ')})]),t=el('input',{value:x.que}),texto=el('textarea',{rows:3},`[${x.que}.]`),nueva=el('div',{},el('label',{},'Título',t),el('label',{},'Texto (un apunte para escribirla después)',texto)),dice=el('div',{class:'ensayo','aria-live':'polite'});
+ const elegidos=()=>casillas.filter(([,c])=>c.checked).map(([h])=>h.texto);let v=0;
+ const ensaya=async()=>{const n=++v;nueva.hidden=!!sitio.value;dice.replaceChildren('Comprobando…');try{const r=await api('ensayar',{archivo:H.archivo,escena:sitio.value||null,despues_de:id,hechos:elegidos()});if(n!==v)return;const l=(c,a,xs)=>xs.map(y=>el('p',{class:c},el('b',{},a),y));
+  const ps=[...l('mal','Contradicción: ',r.choca),...l('ojo','Sin explicar: ',r.duda),...l('ojo','Quedaría pendiente: ',r.abre),...l('bien','Cierra el hilo: ',r.cierra)];dice.replaceChildren(...(ps.length?ps:[el('p',{class:'bien'},'No choca con nada de lo anotado.')]))}catch(e){if(n===v)dice.replaceChildren(el('p',{class:'mal'},e.message))}};
+ sitio.onchange=ensaya;casillas.forEach(([,c])=>c.onchange=ensaya);ensaya();
+ if(!await preguntar('Llevar a una escena','Añadir',el('label',{},'Dónde',sitio),nueva,casillas.length?el('fieldset',{class:'casillas'},el('legend',{},'Hechos'),...casillas.map(([h,c])=>el('label',{},c,h.frase))):null,dice))return;v++;
+ const hechos=elegidos();if(sitio.value){if(hechos.length&&await cambiar({accion:'anadir',escena:sitio.value,textos:hechos}))ir(sitio.value)}
+ else if(await cambiar({accion:'escena',titulo:t.value,texto:texto.value,despues_de:id,hechos}))ir(H.escenas[H.escenas.findIndex(e=>e.id===id)+1].id)}
+function repartir(ps){const e=ps.map(p=>Math.floor(p*100)),r=ps.map((p,i)=>[p*100-e[i],i]).sort((a,b)=>b[0]-a[0]);let q=100-e.reduce((a,b)=>a+b,0);for(const[,i]of r)if(q-->0)e[i]++;return e}
+async function ocurreEn(k){const s=el('select',{},...H.escenas.map(e=>el('option',{value:e.id},`${e.id}. ${e.titulo}`))),p=el('select',{},el('option',{value:''},'Nadie en concreto'),...P().map(x=>el('option',{value:x},x)));if(esc)s.value=esc;
+ if(await preguntar('Marcar que ocurre','Guardar',el('p',{},H.posibles[k]),el('label',{},'Escena',s),el('label',{},'A quién',p)))cambiar({accion:'anadir',escena:s.value,texto:`ocurre ${q(k)}${p.value?' '+q(p.value):''}`})}
+// Suponer que algo ocurre y seguir las reglas, sumado a lo que ya es cierto
+function suponer(k,activos){const sim=new Map([[k,{seguro:true,paso:0}]]),falta=[];let mas=true;const hay=c=>sim.has(c)||activos.has(c);
+ while(mas){mas=false;for(const r of H.reglas){if(r.efecto==='impide'||!r.causas.some(c=>sim.has(c))||!r.causas.every(hay)||activos.has(r.suceso))continue;
+  if(H.reglas.some(x=>x.efecto==='impide'&&x.suceso===r.suceso&&x.causas.every(c=>activos.has(c)||sim.get(c)?.seguro)))continue;
+  const seguro=r.efecto==='causa'&&r.causas.every(c=>activos.has(c)||sim.get(c).seguro),ya=sim.get(r.suceso);
+  if(!ya||seguro&&!ya.seguro){sim.set(r.suceso,{seguro,paso:Math.max(...r.causas.map(c=>sim.get(c)?.paso??0))+1});mas=true}}}
+ for(const r of H.reglas)if(r.efecto!=='impide'&&r.causas.includes(k)&&!r.causas.every(hay))falta.push(r);
+ const frena=H.reglas.filter(r=>r.efecto==='impide'&&r.causas.some(c=>sim.has(c))&&r.causas.every(hay));sim.delete(k);return{sim,falta,frena}}
+// Capas de arriba abajo. Una línea que salta capas reserva un hueco en cada una para no cruzar cajas.
+function capas(ns){const capa=Object.fromEntries(ns.map(n=>[n,0])),en={},ar=H.reglas.flatMap(r=>r.causas.map(c=>[c,r.suceso])),vale=[];
+ const ve=n=>{en[n]=1;for(const e of ar)if(e[0]===n){if(en[e[1]]===1)continue;vale.push(e);if(!en[e[1]])ve(e[1])}en[n]=2};
+ ns.filter(n=>!ar.some(e=>e[1]===n)).forEach(n=>en[n]||ve(n));ns.forEach(n=>en[n]||ve(n));
+ for(let i=0;i<ns.length;i++)for(const[a,b]of vale)capa[b]=Math.max(capa[b],capa[a]+1);
+ for(const n of ns){const h=vale.filter(e=>e[0]===n).map(e=>capa[e[1]]);if(h.length&&!vale.some(e=>e[1]===n))capa[n]=Math.min(...h)-1} // las causas, junto a su efecto
+ const L=[],ruta={},pares=[];ns.forEach(n=>(L[capa[n]]??=[]).push(n));for(let i=0;i<L.length;i++)L[i]??=[];
+ for(const[a,b]of vale){const k=a+'\n'+b;if(ruta[k])continue;let p=a;ruta[k]=[];for(let i=capa[a]+1;i<capa[b];i++){const d=`\n${k}\n${i}`;L[i].push(d);ruta[k].push(d);pares.push([p,d]);p=d}pares.push([p,b])}
+ const ordena=(c,otra,x,y)=>{const w=new Map(c.map((n,i)=>{const p=pares.filter(e=>e[y]===n).map(e=>otra.indexOf(e[x])).filter(j=>j>=0);return[n,p.length?p.reduce((a,b)=>a+b)/p.length/otra.length:(i+.5)/c.length]}));c.sort((a,b)=>w.get(a)-w.get(b))};
+ for(let v=0;v<6;v++){for(let i=1;i<L.length;i++)ordena(L[i],L[i-1],0,1);for(let i=L.length-2;i>=0;i--)ordena(L[i],L[i+1],1,0)}
+ return{L,ruta,capa}}
+function partirTexto(t,n=24){const l=[''];for(const w of t.split(' ')){if((l.at(-1)+' '+w).trim().length>n&&l.at(-1))l.push('');l[l.length-1]=(l.at(-1)+' '+w).trim()}if(l.length>2){l.length=2;l[1]=l[1].slice(0,n-1)+'…'}return l}
+function pintarReglas(){const ns=Object.keys(H.posibles),fin=H.orden.length-1,m=momento==null?fin:Math.min(momento,fin),M=H.momentos[m+1];if(!ns.includes(caso))caso=null;
+ const cuando=el('select',{'aria-label':'Momento de la historia',onchange:e=>{momento=+e.target.value;pintarReglas()}},el('option',{value:-1},'Antes de empezar'),...H.orden.map((id,i)=>el('option',{value:i},`Tras ${id}. ${H.escenas.find(e=>e.id===id).titulo}`)));cuando.value=m;
+ const cab=el('div',{class:'titular'},el('h1',{},'Reglas y consecuencias'),cuando,el('button',{onclick:()=>reglaNueva()},'Añadir regla…'));
+ if(!ns.length){$('red').replaceChildren(cab,el('p',{class:'dato'},'Escribe cómo funciona tu mundo: «Si alguien usa magia, pierde un recuerdo». También vale para personas: «Si Marta descubre el soborno, puede romper con Luis». Después marca en las escenas lo que ocurre, y aquí verás qué debería pasar.'));$('futuro').replaceChildren(el('h1',{},'Qué viene ahora'),...sugerencias(m));return}
+ const activos=new Set(M.activos.map(a=>a.suceso)),pred=k=>M.predicciones.filter(p=>p.suceso===k),S=caso?suponer(caso,activos):null;
+ const{L,ruta,capa}=capas(ns),AN=190,AL=58,DY=132,hueco=n=>n[0]==='\n'?36:AN+26,anchos=L.map(c=>c.reduce((t,n)=>t+hueco(n),0)),ancho=Math.max(...anchos),lugar={};
+ L.forEach((c,i)=>{let x=(ancho-anchos[i])/2;for(const n of c){lugar[n]=n[0]==='\n'?[x+18,8+i*DY+AL/2]:[x+13,8+i*DY];x+=hueco(n)}});
+ const atras=(c,t)=>capa[c]>=capa[t],vuelve=H.reglas.some(r=>r.causas.some(c=>atras(c,r.suceso))),W=ancho+(vuelve?70:0),A=(L.length-1)*DY+AL+20;
+ const svg=sv('svg',{viewBox:`0 0 ${W} ${A}`,style:`width:${W}px;max-width:max(100%,${Math.round(W*.6)}px);height:auto;margin:16px auto 0`,role:'group','aria-label':'Grafo de reglas'});
+ const entran=n=>H.reglas.filter(r=>r.suceso===n&&r.causas.some(c=>!atras(c,n))).sort((a,b)=>lugar[a.causas[0]][0]-lugar[b.causas[0]][0]);
+ for(const r of H.reglas){const t=r.suceso,[tx0,ty]=lugar[t],es=entran(t),tx=tx0+AN*(es.indexOf(r)+1)/(es.length+1),abajo=r.causas.filter(c=>!atras(c,t)),junta=r.causas.length>1&&abajo.length===r.causas.length,jy=ty-34;
+  const apaga=S&&!(r.causas.includes(caso)||r.causas.some(c=>S.sim.has(c))),G=sv('g',{class:apaga?'apagado':''},sv('title',{},H.hechos.find(f=>f.linea===r.linea).frase)),tipo=r.efecto;
+  for(const c of r.causas){const[sx,sy]=lugar[c];if(atras(c,t)){const x=Math.max(sx,tx0)+AN+46,x2=tx0+AN;G.append(sv('path',{d:`M${sx+AN} ${sy+AL/2}C${x} ${sy+AL/2} ${x} ${ty+AL/2} ${x2+9} ${ty+AL/2}`,class:'flecha '+tipo}),
+    tipo==='impide'?sv('path',{d:`M${x2+7} ${ty+AL/2-9}v18`,class:'fin impide'}):sv('polygon',{points:`${x2+1},${ty+AL/2} ${x2+12},${ty+AL/2-6} ${x2+12},${ty+AL/2+6}`,class:'fin '+tipo}));continue}
+   const pts=[[sx+AN/2,sy+AL],...ruta[c+'\n'+t].map(d=>lugar[d]),[tx,junta?jy:ty-9]];let d=`M${pts[0]}`;
+   for(let i=1;i<pts.length;i++){const[a,b]=[pts[i-1],pts[i]],k=(b[1]-a[1])*.5;d+=`C${a[0]} ${a[1]+k} ${b[0]} ${b[1]-k} ${b}`}G.append(sv('path',{d,class:'flecha '+tipo}))}
+  if(abajo.length){if(junta)G.append(sv('path',{d:`M${tx} ${jy}V${ty-9}`,class:'flecha '+tipo}),sv('circle',{cx:tx,cy:jy,r:9,class:'fin y '+tipo}),sv('text',{x:tx,y:jy+4,style:'fill:var(--sobre);font-size:12px'},'y'));
+   G.append(tipo==='impide'?sv('path',{d:`M${tx-10} ${ty-7}h20`,class:'fin impide'}):sv('polygon',{points:`${tx},${ty-1} ${tx-6},${ty-12} ${tx+6},${ty-12}`,class:'fin '+tipo}))}svg.append(G)}
+ for(const n of ns){const[x,y]=lugar[n],ps=pred(n),x0=S?.sim.get(n),act=activos.has(n);let c='',e='';const quienes=[...new Set(M.activos.filter(a=>a.suceso===n).map(a=>a.quien).filter(Boolean))].join(', ');
+  if(S&&n!==caso){if(x0){c=x0.seguro?'seguro':'quiza';e=x0.seguro?'Pasaría':'Podría pasar'}else if(act){c='activo';e='Ya ha pasado'}}
+  else if(S){c='elegido'+(act?' activo':'');e=act?'Ya ha pasado':'Si pasara…'}
+  else if(ps.length){c=ps.some(p=>p.seguro)?'seguro':'quiza';e=ps.some(p=>p.seguro)?'Debería pasar':'Podría pasar'}else if(act){c='activo';e='Ha pasado'+(quienes?`: ${quienes}`:'')}
+  const l=partirTexto(H.posibles[n]),alt=l.length*16+(e?14:0),pon=()=>{caso=caso===n?null:n;pintarReglas()};
+  svg.append(sv('g',{class:'caso '+c+(S&&n!==caso&&!x0&&!act&&!S.frena.some(r=>r.suceso===n)?' apagado':''),tabindex:0,role:'button','aria-pressed':n===caso,'aria-label':`${H.posibles[n]}${e?', '+e:''}`,onclick:pon,onkeydown:v=>{if(v.key==='Enter'||v.key===' '){v.preventDefault();pon();document.querySelector('.caso.elegido')?.focus()}}},
+   sv('title',{},H.posibles[n]),sv('rect',{x,y,width:AN,height:AL,rx:8}),...l.map((t,i)=>sv('text',{x:x+AN/2,y:y+(AL-alt)/2+13+i*16},t)),...(e?[sv('text',{class:'est',x:x+AN/2,y:y+(AL+alt)/2-3},e.length>30?e.slice(0,29)+'…':e)]:[])))}
+ $('red').replaceChildren(cab,el('p',{class:'dato',style:'margin:0 0 4px'},'Pulsa un suceso para ver qué pasaría si ocurriera en este momento.'),el('p',{class:'clave'},el('span',{},'Línea verde: lo provoca'),el('span',{},'Discontinua: puede provocarlo'),el('span',{},'Roja: lo impide')),svg);
+ const lis=(t,x)=>x.length?[el('h2',{},t),el('ul',{},...x)]:[],b=(t,s,f)=>el('li',{},el('button',{onclick:f},t),s?el('small',{},s):null),linea=l=>{const f=H.hechos.find(x=>x.linea===l);return()=>ir(f.escena,f.linea)};
+ const usa=k=>H.reglas.filter(r=>r.causas.includes(k)||r.suceso===k).map(r=>{const f=H.hechos.find(x=>x.linea===r.linea);return b(`Si ${r.causas.map(c=>H.posibles[c]).join(' y ')}, ${DICE[r.efecto]}: ${H.posibles[r.suceso]}`,r.porque||'',()=>ir(null,f.linea))});
+ if(!S){const p=v=>M.predicciones.filter(x=>x.seguro===v).map(x=>b(decirPred(x),`Desde la escena ${H.hechos.find(f=>f.linea===x.linea).escena}${x.paso>1?`, a ${x.paso} pasos`:''}`,()=>{caso=x.suceso;pintarReglas()}));
+  const s=p(true),q2=p(false);$('futuro').replaceChildren(el('h1',{},'Qué viene ahora'),el('p',{class:'dato',style:'margin:0'},'Lo que tus reglas predicen en este momento de la historia.'),...lis('Debería pasar',s),...lis('Podría pasar',q2),
+   ...(s.length||q2.length?[]:[el('p',{style:'margin-top:16px'},H.hechos.some(f=>f.verbo==='ocurre')?'Nada pendiente: todo lo que tenía que pasar ha pasado.':'Marca en alguna escena que ocurre un suceso para ver sus consecuencias.')]),
+   ...sugerencias(m),...lis('Ya ha pasado',M.activos.map(a=>b(decirPred(a),`Escena ${a.escena}`,()=>ir(a.escena)))))}
+ else{const g=v=>[...S.sim].filter(([,x])=>x.seguro===v).sort((a,b)=>a[1].paso-b[1].paso).map(([k,x])=>b(H.posibles[k],x.paso>1?`A ${x.paso} pasos`:'De inmediato',()=>{caso=k;pintarReglas()}));
+  $('futuro').replaceChildren(el('h1',{},H.posibles[caso]),el('p',{class:'dato',style:'margin:0'},activos.has(caso)?'Ya ha pasado. Si volviera a pasar:':'Si ocurriera en este momento:'),...lis('Pasaría',g(true)),...lis('Podría pasar',g(false)),
+   ...lis('Impediría',S.frena.map(r=>b(H.posibles[r.suceso],'',()=>{caso=r.suceso;pintarReglas()}))),...lis('Solo si además…',S.falta.map(r=>b(`${r.causas.filter(c=>c!==caso&&!activos.has(c)).map(c=>H.posibles[c]).join(' y ')} → ${H.posibles[r.suceso]}`,'',()=>{caso=r.suceso;pintarReglas()}))),
+   ...(S.sim.size||S.frena.length||S.falta.length?[]:[el('p',{style:'margin-top:16px'},'No tendría consecuencias según tus reglas.')]),
+   el('div',{class:'acciones'},H.escenas.length?el('button',{class:'fuerte',onclick:()=>ocurreEn(caso)},'Ocurre en una escena…'):null,el('button',{onclick:()=>reglaNueva(caso)},'Añadir consecuencia…')),
+   ...lis('Ocurre en',H.hechos.filter(f=>['ocurre','evita'].includes(f.verbo)&&f.args[0]===caso).map(f=>b(`Escena ${f.escena}`,f.frase,linea(f.linea)))),...lis('Sus reglas',usa(caso)))}}
+
+function preguntar(t,ok,...c){$('dt').textContent=t;$('dok').textContent=ok;$('dc').replaceChildren(...c);const d=$('dlg');d.returnValue='';d.showModal();return new Promise(r=>d.onclose=()=>r(d.returnValue==='si'))}
+const explicable=a=>a.clase==='hueco'&&['vinculo','contradice','coge','usa','da','deja','muestra','ocurre'].includes(H.hechos.find(f=>f.linea===a.hechos[0].linea)?.verbo);
+// Añade algo al hecho sin meterlo en la cita ni en el comentario
+function completar(f,extra){const m=/^((?:"[^"]*"|[^"#|])*)(\|\s*"[^"]*")?\s*(#.*)?$/.exec(f.crudo);
+ actuar(f,'editar',[m[1].trim()+extra,m[2],m[3],f.duda?'#?':''].filter(Boolean).join(' '))}
+async function explicar(a){const f=H.hechos.find(x=>x.linea===a.hechos[0].linea),i=el('input',{required:true,placeholder:'descubre que le mintió'});
+ if(await preguntar('Explicar','Guardar',el('p',{},a.motivo),el('label',{},'Porque…',i))&&i.value.trim())completar(f,porque(i.value.trim()))}
+async function dejarAbierto(a){const h=a.hechos[0],o=H.hechos.find(x=>x.linea===h.linea);
+ if(o.verbo==='ocurre'){const p=H.momentos.at(-1).predicciones.find(x=>x.linea===o.linea&&x.seguro&&a.motivo.includes(`«${H.posibles[x.suceso]}»`)),i=el('input',{required:true,placeholder:'llevaba puesto el amuleto'});
+  if(await preguntar('Por qué no pasa','Guardar',el('p',{},a.motivo),el('label',{},'Porque…',i))&&i.value.trim())cambiar({accion:'anadir',escena:o.escena,texto:`evita ${q(p.suceso)}${p.quien?' '+q(p.quien):''}${porque(i.value.trim())}`});return}
+ const f=['hilo','secreto'].includes(o.verbo)?o:H.hechos.find(x=>x.verbo==='hilo'&&x.args[0]===o.args[0]);
+ const i=el('input',{required:true,placeholder:'se resuelve en el segundo libro'});
+ if(await preguntar('Dejarlo sin cerrar a propósito','Guardar',el('p',{},a.motivo),el('label',{},'Motivo',i))&&i.value.trim())completar(f,` abierto "${i.value.trim().replaceAll('"',"'")}"`)}
+async function intencional(a){const i=el('input',{required:true,placeholder:'Marta está soñando'});
+ if(await preguntar('Marcar como intencional','Marcar',el('p',{},a.motivo),el('label',{},'Motivo',i))&&i.value.trim())cambiar({accion:'anadir',escena:a.escena,texto:`intencional ${a.tipo} "${i.value.replaceAll('"',"'")}"`})}
+
+// Formularios: cada tipo de hecho sabe qué preguntar y cómo escribirse
+const q=x=>/^[\p{L}\p{N}_-]+$/u.test(x)?x:`"${x.replaceAll('"',"'").trim()}"`;
+const P=()=>H.personajes,L=()=>H.lugares,S=()=>Object.keys(H.secretos);
+const HI=()=>Object.keys(H.hilos),O=()=>H.objetos;
+const sufridas=()=>H.hechos.filter(f=>f.verbo==='sufre'),decirDolencia=f=>`${f.args[0]}: ${f.args[1]}`;
+const dolencias=()=>[...new Set(sufridas().map(decirDolencia))],deDolencia=t=>sufridas().find(f=>decirDolencia(f)===t);
+const SU=()=>Object.values(H.posibles),deSuceso=t=>Object.keys(H.posibles).find(k=>H.posibles[k]===t);
+const GRUPOS={'Presencia':['Está presente','Lugar','Edad','Presenta a un personaje','Dice un dato que no cambia solo','Cambia un dato'],
+ 'Secretos':['Descubre un secreto','Cuenta un secreto','Demuestra que ya lo sabe'],
+ 'Lector':['El lector se entera de un secreto','El lector recibe una pista','El lector necesita saberlo para entender','El lector no se entera, a propósito'],
+ 'Hilos':['Abre un hilo','Avanza un hilo','Cierra un hilo','Algo pendiente de resolver'],
+ 'Objetos':['Se ve un objeto','Coge un objeto','Usa un objeto','Da un objeto','Deja un objeto','Se destruye un objeto'],
+ 'Cuerpo':['Sufre algo que le dura','Se recupera','Muere'],
+ 'Por dentro':['Emoción','Cambia un vínculo','Muestra algo de su psique','Supera algo de su psique','Actúa contra su psique','Cambia una relación'],
+ 'Reglas del mundo':['Ocurre algo de tus reglas','Se evita o deja de valer']};
+const TIPO={rasgo:'Rasgo',deseo:'Deseo',necesidad:'Necesidad',miedo:'Miedo',herida:'Herida',creencia:'Creencia',limite:'Límite'};
+const clavePsique=t=>Object.keys(TIPO).find(k=>TIPO[k]===t);
+const escala=c=>[3,2,1,0,-1,-2,-3].map(n=>`${n} ${H.escalas[c][n]}`);
+const porque=t=>t?` porque "${t.replaceAll('"',"'")}"`:'';
+const lineaVinculo=v=>`vinculo ${q(v[0])} ${q(v[1])}${v[2]?' afecto '+v[2].split(' ')[0]:''}${v[3]?' confianza '+v[3].split(' ')[0]:''}`;
+const psiques=()=>H.psique.map(x=>`${x.quien}, ${TIPO[x.tipo].toLowerCase()}: ${x.texto}`);
+const psiqueDe=t=>{const x=H.psique[psiques().indexOf(t)];return`${q(x.quien)} ${x.tipo} "${x.texto}"`};
+const DA=()=>[...P(),...H.lugares,...H.objetos],comillas=t=>t.replaceAll('"',"'");
+const DATO=[['De quién o de qué',DA],['Qué dato','color de los ojos'],['Valor','negros']];
+const FICHA={
+ 'Personaje':[[['Nombre'],['Nace (opcional)','1992-05-02, 1992-05 o 1992',true]],v=>`personaje ${q(v[0])}${v[1]?' nace '+v[1]:''}`],
+ 'Lugar':[[['Nombre'],['Está dentro de (opcional)',L,true]],v=>`lugar ${q(v[0])}${v[1]?' en '+q(v[1]):''}`],
+ 'Relación':[[['Personaje',P],['Relación','hermana de, enemigo de, madre de'],['Con',P]],v=>`relacion ${q(v[0])} "${v[1].replaceAll('"',"'")}" ${q(v[2])}`],
+ 'Psique':[[['Personaje',P],['Qué es',()=>Object.values(TIPO)],['Con tus palabras','no pide ayuda a nadie']],v=>`psique ${q(v[0])} ${clavePsique(v[1])} "${v[2].replaceAll('"',"'")}"`],
+ 'Vínculo':[[['De',P],['Hacia',P],['Afecto',()=>escala('afecto'),true],['Confianza',()=>escala('confianza'),true]],lineaVinculo],
+ 'Hilo':[[['Nombre corto','carta'],['Qué promete o pregunta','¿Quién envió la carta?']],v=>`hilo ${q(v[0])} "${v[1].replaceAll('"',"'")}"`],
+ 'Objeto':[[['Nombre','llave'],['Lo tiene (opcional)',P,true],['O está en (opcional)',L,true]],v=>`objeto ${q(v[0])}${v[1]?' de '+q(v[1]):v[2]?' en '+q(v[2]):''}`],
+ 'Secreto':[[['Nombre corto','naufragio'],['Qué se oculta','El capitán hundió el barco']],v=>`secreto ${q(v[0])} "${v[1].replaceAll('"',"'")}"`],
+ 'Lo sabe desde el principio':[[['Personaje',P],['Secreto',S]],v=>`sabe ${q(v[0])} ${q(v[1])}`],
+ 'Dato que no cambia solo':[DATO,v=>`dato ${q(v[0])} "${comillas(v[1])}" "${comillas(v[2])}"`],
+ 'Viaje':[[['De',L],['A',L],['Duración mínima','45m, 5h o 1d12h']],v=>`viaje ${q(v[0])} ${q(v[1])} ${v[2]}`]};
+const ESCENA={
+ 'Está presente':[[['Personaje',P]],v=>`presentes ${q(v[0])}`],
+ 'Lugar':[[['Ocurre en',L]],v=>`en ${q(v[0])}`],
+ 'Edad':[[['Personaje',P],['Años','34']],v=>`edad ${q(v[0])} ${v[1]}`],
+ 'Dice un dato que no cambia solo':FICHA['Dato que no cambia solo'],
+ 'Cambia un dato':[[...DATO,['Por qué (opcional)','se tiñe el pelo',true]],v=>`cambia ${q(v[0])} "${comillas(v[1])}" "${comillas(v[2])}"${porque(v[3])}`],
+ 'Descubre un secreto':[[['Personaje',P],['Secreto',S]],v=>`descubre ${q(v[0])} ${q(v[1])}`],
+ 'Cuenta un secreto':[[['Quién lo cuenta',P],['Secreto',S],['A quién',P]],v=>`revela ${q(v[0])} ${q(v[1])} a ${q(v[2])}`],
+ 'Demuestra que ya lo sabe':[[['Personaje',P],['Secreto',S]],v=>`menciona ${q(v[0])} ${q(v[1])}`],
+ 'Emoción':[[['Personaje',P],['Qué siente','miedo'],['Intensidad',()=>['1 apenas','2 leve','3 clara','4 fuerte','5 lo desborda']]],v=>`emocion ${q(v[0])} "${v[1].replaceAll('"',"'")}" ${v[2][0]}`],
+ 'Cambia un vínculo':[[...FICHA['Vínculo'][0],['Por qué (opcional)','descubre que le mintió',true]],v=>lineaVinculo(v)+porque(v[4])],
+ 'Muestra algo de su psique':FICHA['Psique'],
+ 'Supera algo de su psique':[[['Qué',psiques],['Por qué (opcional)','',true]],v=>'supera '+psiqueDe(v[0])+porque(v[1])],
+ 'Actúa contra su psique':[[['Qué',psiques],['Por qué (opcional)','su hijo se ahoga',true]],v=>'contradice '+psiqueDe(v[0])+porque(v[1])],
+ 'Cambia una relación':FICHA['Relación'],
+ 'Abre un hilo':[[['Hilo',HI]],v=>`abre ${q(v[0])}`],
+ 'Avanza un hilo':[[['Hilo',HI]],v=>`avanza ${q(v[0])}`],
+ 'Cierra un hilo':[[['Hilo',HI]],v=>`cierra ${q(v[0])}`],
+ 'El lector se entera de un secreto':[[['Secreto',S]],v=>`lector sabe ${q(v[0])}`],
+ 'El lector recibe una pista':[[['Secreto',S]],v=>`lector pista ${q(v[0])}`],
+ 'El lector necesita saberlo para entender':[[['Secreto',S]],v=>`lector necesita ${q(v[0])}`],
+ 'El lector no se entera, a propósito':[[['Secreto',S]],v=>`lector ignora ${q(v[0])}`],
+ 'Presenta a un personaje':[[['Personaje',P]],v=>`presenta ${q(v[0])}`],
+ 'Se ve un objeto':[[['Objeto',O]],v=>`muestra ${q(v[0])}`],
+ 'Coge un objeto':[[['Personaje',P],['Objeto',O]],v=>`coge ${q(v[0])} ${q(v[1])}`],
+ 'Usa un objeto':[[['Personaje',P],['Objeto',O]],v=>`usa ${q(v[0])} ${q(v[1])}`],
+ 'Da un objeto':[[['Personaje',P],['Objeto',O],['A quién',P]],v=>`da ${q(v[0])} ${q(v[1])} a ${q(v[2])}`],
+ 'Deja un objeto':[[['Personaje',P],['Objeto',O],['Dónde (opcional: aquí)',L,true]],v=>`deja ${q(v[0])} ${q(v[1])}${v[2]?' en '+q(v[2]):''}`],
+ 'Se destruye un objeto':[[['Objeto',O]],v=>`destruye ${q(v[0])}`],
+ 'Sufre algo que le dura':[[['Personaje',P],['Qué','brazo roto']],v=>`sufre ${q(v[0])} "${v[1].replaceAll('"',"'")}"`],
+ 'Se recupera':[[['De qué',dolencias]],v=>{const f=deDolencia(v[0]);return`sana ${q(f.args[0])} "${f.args[1]}"`}],
+ 'Muere':[[['Personaje',P]],v=>`muere ${q(v[0])}`],
+ 'Ocurre algo de tus reglas':[[['Qué',SU],['A quién (opcional)',P,true],['Por qué (opcional)','',true]],v=>`ocurre ${q(deSuceso(v[0]))}${v[1]?' '+q(v[1]):''}${porque(v[2])}`],
+ 'Se evita o deja de valer':[[['Qué',SU],['A quién (opcional)',P,true],['Por qué (opcional)','',true]],v=>`evita ${q(deSuceso(v[0]))}${v[1]?' '+q(v[1]):''}${porque(v[2])}`],
+ 'Algo pendiente de resolver':[[['Qué falta','¿Quién envió la carta?']],v=>`pendiente "${v[0].replaceAll('"',"'")}"`]};
+function campo([nombre,de,opcional]){const opciones=typeof de==='function'?de():null;
+ const c=opciones?el('select',{},opcional?el('option',{value:''},'Ninguno'):null,...opciones.map(o=>el('option',{value:o},o))):el('input',{placeholder:de||'',required:!opcional});
+ return[c,el('label',{},nombre,c),opciones&&!opcional&&!opciones.length?nombre:null]}
+// Momento de la historia: -1 es antes de la primera escena
+const pos=e=>e==null?-1:H.orden.indexOf(e);
+const hasta=(l,m)=>l.filter(x=>pos(x.escena)<=m).sort((a,b)=>pos(a.escena)-pos(b.escena)||a.linea-b.linea);
+const vinculoEn=(a,b,m)=>{const v={};for(const x of hasta(H.vinculos.filter(x=>x.a===a&&x.b===b),m))for(const c of['afecto','confianza'])if(x[c]!=null)v[c]=x[c];return Object.keys(v).length?v:null};
+const psiqueEn=(n,m)=>hasta(H.psique.filter(x=>x.quien===n),m).map(x=>({...x,vencido:hasta(H.giros,m).some(y=>y.verbo==='supera'&&y.quien===n&&y.tipo===x.tipo&&y.texto===x.texto)}));
+const decirVinculo=v=>[v.afecto!=null?H.escalas.afecto[v.afecto]:null,v.confianza!=null?`confianza ${H.escalas.confianza[v.confianza]}`:null].filter(Boolean).join(', ');
+async function hechoNuevo(tipos,empezar,valores=[]){const op=k=>el('option',{value:k},k),t=el('select',{},...(tipos===ESCENA?Object.entries(GRUPOS).map(([g,ks])=>el('optgroup',{label:g},...ks.map(op))):Object.keys(tipos).map(op))),z=el('div');let cs=[];
+ if(empezar)t.value=empezar;const poner=()=>{cs=tipos[t.value][0].map(campo);const falta=cs.some(c=>c[2]);$('dok').disabled=falta;
+  z.replaceChildren(...cs.map(c=>c[1]),falta?el('p',{class:'dato'},'Antes tienes que añadirlo en Fichas.'):'')};
+ t.onchange=poner;poner();valores.forEach((x,i)=>{if(x!=null)cs[i][0].value=x});const cita=el('input',{placeholder:'Copia aquí la frase, si la hay'});const conCita=tipos===ESCENA;
+ const ok=await preguntar(conCita?'Añadir hecho':'Añadir ficha','Añadir',el('label',{},'Tipo',t),z,conCita?el('label',{},'Frase del texto (opcional)',cita):'');
+ $('dok').disabled=false;if(!ok)return;let l=tipos[t.value][1](cs.map(c=>c[0].value.trim()));
+ const frase=cita.value.trim().replace(/^[«"“]|[»"”]$/g,'').replaceAll('"',"'");if(frase)l+=` | "${frase}"`;
+ cambiar({accion:'anadir',escena:tipos===ESCENA?esc:null,texto:l})}
+async function guardarTexto(){const b=borrador;if(!sucio()){borrador=null;return pintarCentro()}borrador=null;
+ if(!await cambiar({accion:'prosa',escena:esc,original:b.original,texto:b.texto})){borrador=b;pintarCentro()}}
+const sitios=(excepto,actual)=>{const l=H.escenas.filter(e=>e.id!==excepto);const c=el('select',{},el('option',{value:''},'Al principio'),...l.map(e=>el('option',{value:e.id},`Después de ${e.id}. ${e.titulo}`)));c.value=actual??'';return c};
+async function escenaNueva(){if(!libre())return;const t=el('input',{placeholder:'La confesión',required:true}),x=el('textarea',{required:true}),d=sitios(null,esc??H.escenas.at(-1)?.id);
+ const c=[el('label',{},'Título',t)];if(H.manuscrito)c.push(el('label',{},'Texto',x));if(H.escenas.length)c.push(el('label',{},'Posición',d));
+ if(!await preguntar('Nueva escena','Crear',...c))return;
+ if(await cambiar({accion:'escena',titulo:t.value,texto:x.value,despues_de:d.value||null})){const i=d.value?H.escenas.findIndex(e=>e.id===d.value)+1:0;ir(H.escenas[i].id)}}
+async function organizar(){if(!libre())return;const i=H.escenas.findIndex(e=>e.id===esc),e=H.escenas[i];
+ const t=el('input',{required:true}),d=sitios(esc,H.escenas[i-1]?.id);t.value=e.titulo;
+ const ok=await preguntar('Organizar escena','Guardar',el('label',{},'Título',t),el('label',{},'Posición',d),el('p',{class:'dato',style:'margin:0'},'Al moverla, las escenas se renumeran y los hechos la siguen.'),
+  el('button',{type:'button',style:'margin-top:12px;color:var(--rojo)',onclick:()=>$('dlg').close('borrar')},'Borrar esta escena…'));
+ if($('dlg').returnValue==='borrar'){const n=H.hechos.filter(f=>f.verbo==='tras'&&f.args[0]===esc).length;
+  if(!await preguntar(`Borrar «${e.titulo}»`,'Borrar',el('p',{},'Se quitan su texto y sus hechos.'+(n?` También se quita el orden de ${plural(n,'escena que va','escenas que van')} después de ella.`:'')+' Puedes recuperarla con «Deshacer».')))return;
+  const ant=H.escenas.length;if(await cambiar({accion:'borrar_escena',escena:esc})&&H.escenas.length<ant)ir(H.escenas[Math.min(i,H.escenas.length-1)]?.id??null);return}
+ if(ok){const antes=d.value||null;if(await cambiar({accion:'organizar',escena:esc,titulo:t.value,despues_de:antes})){
+  let j=0;if(antes){const k=+H.escenas.findIndex(x=>x.id===antes);j=i<k+0?k:k+1}ir(H.escenas[j].id)}}}
+async function cuandoOcurre(){const de=v=>deEscena(esc).filter(f=>f.verbo===v);
+ const [c,d,...tr]=[de('cuando')[0],de('dura').at(-1),...de('tras')],ds=['lunes','martes','miércoles','jueves','viernes','sábado','domingo'],s=el('select',{},el('option',{value:''},'No lo indico'),...ds.map(x=>el('option',{value:x},x)));s.value=ds.find(x=>x===de('dia')[0]?.args[0])||'';const ta=tr[0]?.args.join(' ')||'';const saca=k=>(ta.match(new RegExp(k+' (\\S+)'))||[])[1]||'';
+ const F=(v,p)=>{const i=el('input',{placeholder:p});i.value=v||'';return i};
+ const f=F(c?.args[0],'1998-03-12, 1998-03, 1998 o 03-12'),h=F(c?.args[1],'22:00'),u=F(d?.args[0],'45m, 2h o 1d');
+ const o=el('select',{},el('option',{value:''},'No lo indico'),...H.escenas.filter(e=>e.id!==esc).map(e=>el('option',{value:e.id},`${e.id}. ${e.titulo}`)));o.value=tr[0]?.args[0]||'';
+ const mi=F(saca('al menos'),'2h'),ma=F(saca('como mucho'),'3d');
+ if(!await preguntar('Cuándo ocurre','Guardar',el('div',{class:'pareja'},el('label',{},'Fecha',f),el('label',{},'Hora',h)),el('label',{},'Día de la semana',s),el('label',{},'Duración',u),el('label',{},'Ocurre después de',o),
+  el('div',{class:'pareja'},el('label',{},'Pasan al menos',mi),el('label',{},'Pasan como mucho',ma))))return;
+ const v=x=>x.value.trim();if(v(h)&&!v(f))return decir('Para indicar la hora hace falta la fecha completa.');if((v(mi)||v(ma))&&!o.value)return decir('Indica después de qué escena ocurre.');
+ const ls=[];if(v(f))ls.push(`cuando ${v(f)}${v(h)?' '+v(h):''}`);if(s.value)ls.push('dia '+s.value);if(v(u))ls.push('dura '+v(u));
+ if(o.value)ls.push(`tras ${o.value}${v(mi)?' al menos '+v(mi):''}${v(ma)?' como mucho '+v(ma):''}`);ls.push(...tr.slice(1).map(x=>'tras '+x.args.join(' ')));
+ cambiar({accion:'tiempo',escena:esc,lineas:ls})}
+async function tareaIA(t,mas={}){if(!libre())return;try{await api(t,{archivo:H.archivo,...mas});seguir()}catch(e){decir(e.message)}}
+async function releer(){if(!libre())return;try{await api('releer',{archivo:H.archivo,escena:esc});seguir()}catch(e){decir(e.message)}}
+
+// Personajes: grafo a la izquierda, ficha a la derecha
+function sv(t,p={},...h){const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const[k,v]of Object.entries(p))k.startsWith('on')?e[k]=v:e.setAttribute(k,v);e.append(...h);return e}
+let momento=null;
+function pintarGente(){const g=P();if(!g.includes(quien))quien=g[0]??null;const fin=H.orden.length-1,m=momento==null?fin:Math.min(momento,fin);
+ const nombreEsc=id=>{const e=H.escenas.find(x=>x.id===id);return`${e.id}. ${e.titulo}`};
+ const cuando=el('select',{'aria-label':'Momento de la historia',onchange:e=>{momento=+e.target.value;pintarGente()}},el('option',{value:-1},'Antes de empezar'),...H.orden.map((id,i)=>el('option',{value:i},`Tras ${nombreEsc(id)}`)));cuando.value=m;
+ const cab=el('div',{class:'titular',style:'justify-content:flex-start;flex-wrap:wrap'},el('h1',{},H.titulo),cuando,el('button',{onclick:()=>hechoNuevo(FICHA,'Personaje')},'Añadir personaje…'),
+  H.manuscrito?el('button',{onclick:()=>tareaIA('relacionar')},'Buscar relaciones con IA'):null,H.manuscrito?el('button',{onclick:()=>tareaIA('emociones')},'Buscar emociones con IA'):null);
+ if(!g.length){$('grafo').replaceChildren(cab,el('p',{class:'dato'},'Todavía no hay personajes.'));$('ficha').replaceChildren();return}
+ $('grafo').replaceChildren(cab,el('p',{class:'dato',style:'margin:0'},'Pulsa un personaje para ponerlo en el centro. Las flechas son lo que uno siente por otro: verde con afecto, rojo sin él, discontinua si desconfía.'),grafo(g,m),arco());pintarFicha(g,m)}
+
+function grafo(g,m){const W=760,A=500,cx=W/2,cy=A/2-10,R=190,otros=g.filter(n=>n!==quien),lugar={[quien]:[cx,cy]};
+ otros.forEach((n,i)=>{const a=-Math.PI/2+(i+.5)*2*Math.PI/otros.length;lugar[n]=[cx+R*1.6*Math.cos(a),cy+R*Math.sin(a)]});
+ const ys=Object.values(lugar).map(p=>p[1]),y0=Math.min(...ys)-60,y1=Math.max(...ys)+70;
+ const svg=sv('svg',{viewBox:`0 ${y0} ${W} ${y1-y0}`,role:'group','aria-label':'Grafo de personajes'});
+ const color=v=>v.afecto>0?'bien':v.afecto<0?'mal':'';
+ g.forEach((a,i)=>g.slice(i+1).forEach(b=>{const on=a===quien||b===quien,[x1,y1]=lugar[a],[x2,y2]=lugar[b];
+  const rel=hasta(H.relaciones.filter(r=>(r.a===a&&r.b===b)||(r.a===b&&r.b===a)),m),ida=vinculoEn(a,b,m),vuelta=vinculoEn(b,a,m);
+  const juntos=H.escenas.some(e=>pos(e.id)<=m&&e.presentes.includes(a)&&e.presentes.includes(b));if(!rel.length&&!ida&&!vuelta&&!juntos)return;
+  const G=sv('g',{class:on?'':'apagado'});if(rel.length||!(ida||vuelta))G.append(sv('line',{x1,y1,x2,y2,class:'junta','stroke-width':rel.length?2:1}));
+  if(on)for(const[de,v]of[[a,ida],[b,vuelta]])if(v){const[p,z]=de===a?[lugar[a],lugar[b]]:[lugar[b],lugar[a]],dx=z[0]-p[0],dy=z[1]-p[1],L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,nx=-uy,ny=ux,k=26;
+   const s=[p[0]+ux*30+nx*10,p[1]+uy*30+ny*10],f=[z[0]-ux*38+nx*10,z[1]-uy*38+ny*10],c=[(s[0]+f[0])/2+nx*k,(s[1]+f[1])/2+ny*k],cl=color(v);
+   const tx=f[0]-c[0],ty=f[1]-c[1],t=Math.hypot(tx,ty),vx=tx/t,vy=ty/t,pt=(d,l)=>`${f[0]+vx*d-vy*l},${f[1]+vy*d+vx*l}`;
+   G.append(sv('path',{d:`M${s}Q${c} ${f}`,class:'lazo '+cl,'stroke-width':1.5+Math.abs(v.afecto||0)*.8,...(v.confianza<0?{'stroke-dasharray':'7 5'}:{})}),sv('polygon',{points:[pt(9,0),pt(-3,5.5),pt(-3,-5.5)].join(' '),class:'punta '+cl}));
+   const q=.3,lx=(1-q)**2*s[0]+2*q*(1-q)*c[0]+q*q*f[0]+nx*10,ly=(1-q)**2*s[1]+2*q*(1-q)*c[1]+q*q*f[1]+ny*10;
+   G.append(sv('text',{class:'sen '+cl,x:lx,y:ly+4},v.afecto!=null?H.escalas.afecto[v.afecto]:'confianza '+H.escalas.confianza[v.confianza]))}
+  if(on)rel.forEach((r,i,l)=>G.append(sv('text',{class:'rel',x:(x1+x2)/2,y:(y1+y2)/2+5+(i-(l.length-1)/2)*17},`${r.a}, ${r.tipo} ${r.b}`)));svg.append(G)}));
+ for(const n of g){const[x,y]=lugar[n];const pon=()=>{quien=n;pintarGente()};
+  svg.append(sv('g',{class:'nodo'+(n===quien?' activo':''),tabindex:0,role:'button','aria-label':n,'aria-pressed':n===quien,onclick:pon,onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pon();document.querySelector('.nodo.activo').focus()}}},
+   sv('circle',{cx:x,cy:y,r:28}),sv('text',{x,y:y+6,class:'ini'},n[0].toUpperCase()),sv('text',{x,y:y+46,class:'rel',style:'fill:var(--tinta);font-size:15px'},n)))}
+ return svg}
+
+// El arco: qué le pasa por dentro, escena a escena, en orden cronológico
+function arco(){const suyo=f=>f.args[0]===quien,dudas=new Set(H.avisos.filter(a=>a.clase==='hueco').flatMap(a=>a.hechos.map(f=>f.linea)));
+ const filas=[['Emoción',['emocion'],f=>`${f.args[1]}, ${f.args[2]} de 5`],['Por dentro',['psique','supera','contradice'],f=>(f.verbo==='psique'?`${TIPO[f.args[1]]}: `:f.verbo==='supera'?`Supera su ${TIPO[f.args[1]].toLowerCase()}: `:`Contra su ${TIPO[f.args[1]].toLowerCase()}: `)+f.args[2]],['Vínculos',['vinculo','relacion'],f=>f.verbo==='relacion'?f.frase:f.frase.replace(quien+' hacia','Hacia')]];
+ const hs=H.hechos.filter(f=>f.escena&&suyo(f)&&filas.some(x=>x[1].includes(f.verbo)));const cols=H.orden.map(id=>H.escenas.find(e=>e.id===id)).filter(e=>e.presentes.includes(quien)||hs.some(f=>f.escena===e.id));
+ const d=el('div',{id:'arco'},el('h2',{},`Arco de ${quien}`));if(!cols.length){d.append(el('p',{class:'dato'},'No aparece en ninguna escena.'));return d}
+ d.append(el('table',{},el('thead',{},el('tr',{},el('th'),...cols.map(e=>el('th',{scope:'col'},`${e.id}. ${e.titulo}`)))),el('tbody',{},...filas.map(([t,v,txt])=>el('tr',{},el('th',{scope:'row'},t),
+  ...cols.map(e=>el('td',{},...hs.filter(f=>f.escena===e.id&&v.includes(f.verbo)).map(f=>el('button',{class:dudas.has(f.linea)?'aviso-g':f.duda?'duda':'',onclick:()=>ir(f.escena,f.linea)},txt(f))))))))));
+ return d}
+
+function pintarFicha(g,m){const ls=(t,x)=>x.length?[el('h2',{},t),el('ul',{},...x)]:[],enlace=(f,t,c)=>el('li',{},el('button',{class:c,onclick:()=>ir(f.escena,f.linea)},t));
+ const nac=H.hechos.find(f=>f.verbo==='personaje'&&f.args[0]===quien)?.args[2],con=f=>f.escena?`Escena ${f.escena}: ${f.frase}`:f.frase;
+ const de=(...v)=>H.hechos.filter(f=>v.includes(f.verbo)&&(f.args[0]===quien||(f.verbo==='revela'&&f.args.slice(3).includes(quien))||(f.verbo==='relacion'&&f.args[2]===quien)));
+ const ps=psiqueEn(quien,m),pares=g.filter(x=>x!==quien).map(x=>[x,vinculoEn(quien,x,m),vinculoEn(x,quien,m)]).filter(x=>x[1]||x[2]);
+ $('ficha').replaceChildren(el('h1',{},quien),el('p',{class:'dato',style:'margin:0'},nac?`Nace: ${nac}`:'Sin fecha de nacimiento'),
+  el('h2',{},'Psique'),ps.length?el('dl',{},...Object.keys(TIPO).flatMap(t=>{const x=ps.filter(y=>y.tipo===t);return x.length?[el('dt',{},TIPO[t]),...x.map(y=>el('dd',{class:y.vencido?'vencido':'',title:y.vencido?'Superado':''},y.texto))]:[]})):el('p',{class:'dato',style:'margin:0'},'¿Qué quiere? ¿Qué teme? ¿Qué no haría nunca?'),
+  el('div',{class:'acciones'},el('button',{onclick:()=>hechoNuevo(FICHA,'Psique',[quien])},'Añadir a su psique…')),
+  el('h2',{},'Vínculos'),pares.length?el('dl',{},...pares.flatMap(([x,i,v])=>[el('dt',{},x),i?el('dd',{},`${quien} siente: ${decirVinculo(i)}`):null,v?el('dd',{},`${x} siente: ${decirVinculo(v)}`):null].filter(Boolean))):el('p',{class:'dato',style:'margin:0'},'Nadie siente nada por nadie todavía.'),
+  el('div',{class:'acciones'},el('button',{onclick:()=>hechoNuevo(FICHA,'Vínculo',[quien,g.find(x=>x!==quien)])},'Añadir vínculo…'),el('button',{onclick:()=>hechoNuevo(FICHA,'Relación',[quien,null,g.find(x=>x!==quien)])},'Añadir relación…')),
+  ...ls('Relaciones',de('relacion').map(f=>enlace(f,con(f)))),...ls('Edades',de('edad').map(f=>enlace(f,con(f)))),
+  ...ls('Secretos',de('sabe','descubre','menciona','revela').map(f=>enlace(f,con(f)))),
+  ...ls('Aparece en',H.escenas.filter(e=>e.presentes.includes(quien)).map(e=>enlace({escena:e.id},`${e.id}. ${e.titulo}${e.lugar?', '+e.lugar:''}`))),
+  ...ls('Contradicciones',H.avisos.filter(a=>a.clase==='choque'&&a.motivo.includes(quien)).map(a=>enlace(a.hechos.at(-1),a.motivo))))}
+
+$('abrirword').onclick=async()=>{try{await api('abrir_word',{archivo:H.archivo})}catch(e){decir(e.message)}};
+window.addEventListener('focus',async()=>{if(!H||!H.origen||sucio()||$('dlg').open)return;  // al volver de Word
+ try{const n=await api('historia?archivo='+encodeURIComponent(H.archivo));if(n.word){H=n;if(!H.escenas.some(e=>e.id===esc))esc=H.escenas[0]?.id??null;pintar();decir(n.word,true)}}catch(e){decir(e.message)}});
+$('word').onclick=async()=>{if(!H||!libre())return;const x=await fetch('/api/word?archivo='+encodeURIComponent(H.archivo));if(!x.ok)return decir((await x.json()).error);
+ const u=URL.createObjectURL(await x.blob());el('a',{href:u,download:H.titulo.replace(/[\\/:*?"<>|]/g,'-')+'.docx'}).click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
+$('nueva').onclick=async()=>{if(!libre())return;const a=await archivos(),t=el('input',{required:true}),f=el('input',{type:'file',accept:'.txt,.md,text/plain'});
+ const w=el('select',{},el('option',{value:''},a.words.length?'Ninguno':'No hay ningún Word en la carpeta'),...a.words.map(n=>el('option',{value:n},n)));
+ const nombre=n=>n.split('/').pop().replace(/\.[^.]+$/,'').replace(/[-_]+/g,' ');f.onchange=()=>{if(!t.value&&f.files[0])t.value=nombre(f.files[0].name)};w.onchange=()=>{if(!t.value&&w.value)t.value=nombre(w.value)};
+ if(!await preguntar('Nueva historia','Crear',el('label',{},'Título',t),el('label',{},'Seguir un Word (recomendado si escribes en Word)',w),
+  el('p',{class:'dato',style:'margin:0'},'Guarda tu .docx en la carpeta de tus historias y elígelo aquí. Sigues escribiendo en Word: cada vez que vuelvas a Ghostwriter, lee los cambios y cada hecho sigue a su escena.'),
+  el('label',{},'O copiar un texto (opcional)',f),el('p',{class:'dato',style:'margin:0'},'Un .txt o .md. Se copia y se divide por capítulos; los muy largos, en varias partes.')))return;
+ try{const h=await api('crear',{titulo:t.value,word:w.value||undefined,texto:!w.value&&f.files[0]?await f.files[0].text():''});await archivos();vista='texto';await abrir(h.archivo)}catch(e){decir(e.message)}};
+async function archivos(){const a=await api('archivos');$('archivo').replaceChildren(...a.historias.map(n=>el('option',{value:n},n)));return a}
+$('archivo').onchange=e=>abrir(e.target.value);
+$('leer').onclick=async()=>{if(!libre())return;try{const a=await archivos();if(H)$('archivo').value=H.archivo;const m=el('select',{},...a.manuscritos.map(n=>el('option',{value:n},n)));
+ const b=el('select',{},el('option',{value:''},'Ninguna: que las deduzca la IA (peor resultado)'),...a.historias.filter(n=>!n.includes('.propuesta.')).map(n=>el('option',{value:n},n)));
+ if(!a.manuscritos.length)return decir('No hay ningún manuscrito .md en la carpeta.');
+ if(await preguntar('Leer un manuscrito','Empezar',el('p',{},'La IA propone hechos en este equipo, sin subir el texto. Tarda unos 7 segundos por escena.'),el('label',{},'Manuscrito',m),el('label',{},'Fichas',b))){await api('proponer',{manuscrito:m.value,base:b.value});seguir()}}catch(e){decir(e.message)}};
+async function seguir(){try{const{tarea:t}=await api('archivos');if(!t)return;
+ if(t.estado==='leyendo'){decir(`Leyendo ${t.manuscrito}`+(t.total?`: ${t.trama||t.futuros?'paso':'escena'} ${t.hecho+1} de ${t.total}`:'…'),true);setTimeout(seguir,1500)}
+ else if(t.estado==='error')decir(t.error);
+ else if(t.futuros){if(H.archivo===t.archivo&&!sucio()){H=await api('historia?archivo='+encodeURIComponent(H.archivo));pintar()}decir(t.nuevos?`Sugerencias listas para después de la escena ${t.futuros}, en Reglas.`:'La IA no encontró nada que se apoye en el texto. Prueba desde otra escena.',true)}
+ else if(t.relaciones||t.emociones||t.trama){if(H.archivo===t.archivo&&!sucio()){H=await api('historia?archivo='+encodeURIComponent(H.archivo));pintar()}
+  decir((t.trama?(t.nuevos?`${plural(t.nuevos,'propuesta','propuestas')} por aprobar, en Fichas y en sus escenas. La IA a veces plantea mal un hilo: revísalos.`:'La IA no encontró nada nuevo en la trama.'):t.emociones?(t.nuevos?`${plural(t.nuevos,'emoción','emociones')} por aprobar en sus escenas. Son una interpretación: corrígelas sin miedo.`:'La IA no encontró emociones nuevas.'):t.nuevos?`${plural(t.nuevos,'relación nueva','relaciones nuevas')} por aprobar en Fichas.`:'La IA no encontró relaciones nuevas.')+(t.descartes.length?` Descartes por falta de respaldo en el texto: ${t.descartes.length}.`:''),true)}
+ else if(t.escena){if(H.archivo===t.archivo&&!sucio()){H=await api('historia?archivo='+encodeURIComponent(H.archivo));if(esc===t.escena)elegirPrimero();pintar()}
+  decir((t.nuevos?`${plural(t.nuevos,'hecho nuevo','hechos nuevos')} por aprobar en la escena ${t.escena}.`:`La IA no encontró nada nuevo en la escena ${t.escena}.`)+(t.descartes.length?` Descartes por falta de respaldo en el texto: ${t.descartes.length}.`:''),true)}
+ else{await archivos();await abrir(t.archivo);decir(`Lectura terminada. Revisa los hechos propuestos.`+(t.descartes.length?` Descartes por falta de respaldo en el texto: ${t.descartes.length}.`:''),true)}}catch(e){decir(e.message)}}
+$('deshacer').onclick=()=>cambiar({accion:'deshacer'});
+for(const v of ['texto','mapa','gente','trama','reglas'])$('v'+v).onclick=()=>{if(v==='texto'||libre()){vista=v;pintar()}};
+document.onkeydown=e=>{if(!H||vista!=='texto'||$('dlg').open||e.metaKey||e.ctrlKey||e.altKey||e.target.matches('input,select,textarea'))return;
+ const fs=deEscena(esc),i=fs.findIndex(f=>f.linea===sel),f=fs[i],k=e.key.toLowerCase();
+ if(k==='arrowdown'||k==='arrowup'){const n=fs[i+(k==='arrowdown'?1:-1)];if(n){sel=n.linea;pintarCentro();document.querySelector('.hecho.activo')?.scrollIntoView({block:'nearest'})}e.preventDefault()}
+ else if(k==='z'){if(H.deshacer)cambiar({accion:'deshacer'})}
+ else if(f&&k==='a'&&f.duda)actuar(f,'aprobar');else if(f&&k==='x')actuar(f,'rechazar');
+ else if(f&&k==='e'){e.preventDefault();editando=f.linea;pintarCentro()}};
+(async()=>{try{const a=await archivos();const n=decodeURIComponent(location.hash.slice(1));const p=a.historias.includes(n)?n:a.historias[0];
+ if(p){$('archivo').value=p;await abrir(p)}else $('centro').append(el('p',{},'No hay historias en esta carpeta. Crea una nueva, o pon aquí tu manuscrito en .md y pulsa «Leer manuscrito con IA».'));if(a.tarea?.estado==='leyendo')seguir()}catch(e){decir(e.message)}})();
+setInterval(()=>fetch('/api/archivos').catch(()=>{}),60000);  // mientras la página esté abierta, el programa sigue
+</script></body></html>

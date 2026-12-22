@@ -1,0 +1,1033 @@
+#!/usr/bin/env python3
+"""Interfaz de Ghostwriter en el navegador. Solo responde a este equipo.
+
+    python interfaz.py [carpeta] [--puerto 8420]
+"""
+from __future__ import annotations
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, quote, urlparse
+
+import exportar
+import extraer
+import ghostwriter as g
+
+AQUI = Path(__file__).resolve().parent
+MARCA = extraer.MARCA
+WORD = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+OMITIR = {".venv", "node_modules", ".git", ".ghostwriter"}
+MAXIMO = 200  # cambios que se pueden deshacer por historia
+
+
+AFECTO = {-3: "odio", -2: "rechazo", -1: "frialdad", 0: "indiferencia", 1: "simpatía", 2: "cariño", 3: "devoción"}
+CONFIANZA = {-3: "ninguna", -2: "muy poca", -1: "poca", 0: "neutra", 1: "algo", 2: "bastante", 3: "ciega"}
+NOMBRES = {"limite": "límite"}
+
+
+def frase_vinculo(a):
+    v = dict(zip(a[2::2], a[3::2]))
+    partes = [AFECTO[int(v['afecto'])]] if "afecto" in v else []
+    partes += [f"confianza {CONFIANZA[int(v['confianza'])]}"] if "confianza" in v else []
+    return f"{a[0]} hacia {a[1]}: {', '.join(partes)}" + (f", porque {v['porque']}" if "porque" in v else "")
+
+
+def motivo(a):
+    return f", porque {a[-1]}" if len(a) > 2 and a[-2] == "porque" else ""
+
+
+def quien_y_motivo(a):
+    m = motivo(a)
+    return (f" a {a[1]}" if len(a) - (2 if m else 0) > 1 else "") + m
+
+
+def regla_en_frase(a):
+    i = next(i for i, x in enumerate(a) if x in g.EFECTOS)
+    dice = {"causa": "pasa", "puede": "puede pasar", "impide": "no puede pasar"}[a[i]]
+    return f"Si {' y '.join(f'«{x}»' for x in a[:i:2])}, {dice} «{a[i + 1]}»" + (f": {a[i + 2]}" if len(a) > i + 2 else "")
+
+
+def frase(piezas):
+    """Una línea .ghost contada en español corriente."""
+    v, a = piezas[0], piezas[1:]
+    unir = lambda x: " y ".join(filter(None, [", ".join(x[:-1]), x[-1]])) if x else ""
+    try:
+        return {
+            "cuando": lambda: "Fecha: " + " ".join(a) + (" (sin decir el año)" if re.fullmatch(r"\d\d-\d\d", a[0]) else ""),
+            "dia": lambda: f"Cae en {a[0]}",
+            "dato": lambda: f"{a[1][:1].upper() + a[1][1:]} de {a[0]}: {a[2]}",
+            "cambia": lambda: f"Cambia {a[1]} de {a[0]}: ahora, {a[2]}" + (f", porque {a[4]}" if len(a) > 4 else ""),
+            "dura": lambda: f"Dura {a[0]}",
+            "en": lambda: f"Ocurre en {a[0]}",
+            "presentes": lambda: ("Está " if len(a) == 1 else "Están ") + unir(a),
+            "tras": lambda: "Va después de la escena " + " ".join(a),
+            "edad": lambda: f"{a[0]} tiene {a[1]} años",
+            "descubre": lambda: f"{a[0]} descubre «{a[1]}»",
+            "menciona": lambda: f"{a[0]} ya sabe «{a[1]}» y lo menciona",
+            "revela": lambda: f"{a[0]} cuenta «{a[1]}» a {unir(a[3:])}",
+            "intencional": lambda: f"Choque de {a[0]} intencional: {a[1]}",
+            "pendiente": lambda: f"Pendiente: {a[0]}",
+            "personaje": lambda: f"Personaje: {a[0]}" + (f", nace {a[2]}" if len(a) > 2 else ""),
+            "lugar": lambda: f"Lugar: {a[0]}" + (f", en {a[2]}" if len(a) > 2 else ""),
+            "viaje": lambda: f"De {a[0]} a {a[1]}: {a[2]} como mínimo",
+            "secreto": lambda: f"Secreto «{a[0]}»: {a[1]}" + (f" (el lector no lo sabrá: {a[3]})" if len(a) > 3 else ""),
+            "psique": lambda: f"{NOMBRES.get(a[1], a[1]).capitalize()} de {a[0]}: {a[2]}",
+            "emocion": lambda: f"{a[0]} siente {a[1]} ({a[2]} de 5)",
+            "supera": lambda: f"{a[0]} supera su {NOMBRES.get(a[1], a[1])}: {a[2]}" + (f", porque {a[4]}" if len(a) > 4 else ""),
+            "contradice": lambda: f"{a[0]} actúa contra su {NOMBRES.get(a[1], a[1])}: {a[2]}"
+                                  + (f", porque {a[4]}" if len(a) > 4 else ""),
+            "vinculo": lambda: frase_vinculo(a),
+            "relacion": lambda: f"{a[0]}, {a[1]} {a[2]}",
+            "hilo": lambda: f"Hilo «{a[0]}»: {a[1]}" + (f" (queda abierto: {a[3]})" if len(a) > 3 else ""),
+            "suceso": lambda: f"Suceso: {a[1]}",
+            "regla": lambda: regla_en_frase(a),
+            "ocurre": lambda: f"Ocurre «{a[0]}»" + quien_y_motivo(a),
+            "evita": lambda: f"Se evita o deja de valer «{a[0]}»" + quien_y_motivo(a),
+            "abre": lambda: f"Abre el hilo «{a[0]}»",
+            "avanza": lambda: f"Avanza el hilo «{a[0]}»",
+            "cierra": lambda: f"Cierra el hilo «{a[0]}»",
+            "lector": lambda: {"sabe": "El lector se entera de «{}»", "pista": "El lector recibe una pista de «{}»",
+                               "necesita": "El lector necesita saber «{}»",
+                               "ignora": "El lector aún no conoce «{}», a propósito"}[a[0]].format(a[1]),
+            "presenta": lambda: f"Presenta a {a[0]}",
+            "objeto": lambda: f"Objeto: {a[0]}" + (f", {'lo tiene' if a[1] == 'de' else 'está en'} {a[2]}" if len(a) > 2 else ""),
+            "muestra": lambda: f"Se ve «{a[0]}»" + motivo(a),
+            "destruye": lambda: f"Se destruye «{a[0]}»",
+            "coge": lambda: f"{a[0]} coge «{a[1]}»" + motivo(a),
+            "usa": lambda: f"{a[0]} usa «{a[1]}»" + motivo(a),
+            "da": lambda: f"{a[0]} da «{a[1]}» a {a[3]}" + motivo(a),
+            "deja": lambda: f"{a[0]} deja «{a[1]}»" + (f" en {a[3]}" if len(a) > 3 and a[2] == "en" else "") + motivo(a),
+            "muere": lambda: f"{a[0]} muere",
+            "sufre": lambda: f"{a[0]} sufre: {a[1]}",
+            "sana": lambda: f"{a[0]} se recupera de: {a[1]}",
+            "sabe": lambda: f"{a[0]} sabe «{a[1]}» desde el principio",
+        }[v]()
+    except (KeyError, IndexError):
+        return " ".join(piezas)
+
+
+def sin_marca(l):
+    return l.rstrip()[:-len(MARCA)].rstrip() if l.rstrip().endswith(MARCA) else l
+
+
+def escribir(ruta, texto):
+    """De una vez: si algo falla a medias, el archivo anterior sigue entero."""
+    provisional = ruta.with_name(f".{ruta.name}.tmp")
+    provisional.write_text(texto, encoding="utf-8")
+    provisional.replace(ruta)
+
+
+def una_linea(s):
+    return " ".join(str(s).split())
+
+
+class Taller:
+    """Los archivos de una carpeta y lo que se puede hacer con ellos."""
+
+    def __init__(self, carpeta):
+        self.carpeta = Path(carpeta).resolve()
+        self.turno = threading.RLock()  # Z3 no admite varios hilos a la vez; el mismo hilo puede volver a entrar
+        self.memoria = (None, None)
+        self.tarea = None
+        self.words = {}  # ruta del .docx -> (firma, manuscrito que sale de él)
+        self.visto = time.monotonic()  # última vez que la página dio señales
+
+    def _lista(self, final):
+        return sorted(str(p.relative_to(self.carpeta)) for p in self.carpeta.rglob("*" + final)
+                      if not OMITIR & set(p.relative_to(self.carpeta).parts))
+
+    def archivos(self):
+        textos = [m for m in self._lista(".md") if Path(m).name.lower() != "readme.md"]
+        words = [w for w in self._lista(".docx") if not Path(w).name.startswith("~$")]  # ~$: el bloqueo de Word
+        return {"historias": self._lista(".ghost"), "manuscritos": textos, "words": words, "tarea": self.tarea}
+
+    def ruta(self, nombre, final=".ghost"):
+        if nombre not in self._lista(final):  # solo lo que hay en la carpeta
+            raise g.ErrorGhost(f"no encuentro {nombre}")
+        return self.carpeta / nombre
+
+    def _nucleo(self, texto):
+        if self.memoria[0] != texto:
+            h = g.leer(texto)
+            self.memoria = (texto, g.Nucleo(h))
+        return self.memoria[1]
+
+    def historia(self, nombre):
+        aviso_word = self._seguir_word(nombre)
+        ruta = self.ruta(nombre)
+        texto = ruta.read_text(encoding="utf-8")
+        n = self._nucleo(texto)
+        h = n.h
+        prosa = {}
+        if h.manuscrito:
+            try:
+                prosa = dict(extraer.partir((ruta.parent / h.manuscrito[0]).read_text(encoding="utf-8")))
+            except OSError:
+                pass
+        def legible(p):  # en las reglas, el texto del suceso en vez de su nombre corto
+            hasta = {"ocurre": 2, "evita": 2, "regla": len(p)}.get(p[0], 0)
+            return [h.posibles.get(x, x) if 0 < j < hasta else x for j, x in enumerate(p)]
+
+        hechos, escena = [], None
+        for i, l in enumerate(texto.splitlines(), 1):
+            piezas = g.trocear(l)
+            if not piezas or piezas[0][0] in ("historia", "manuscrito"):
+                continue
+            if piezas[0][0] == "escena":
+                escena = piezas[1][0]
+                continue
+            cita = None
+            if ("|", False) in piezas:
+                corte = piezas.index(("|", False))
+                cita, piezas = piezas[-1][0], piezas[:corte]
+            duda = l.rstrip().endswith(MARCA)
+            hechos.append({"linea": i, "escena": escena, "cita": cita, "duda": duda, "original": l,
+                           "crudo": (l.rstrip()[:-len(MARCA)] if duda else l).strip(),
+                           "frase": frase(legible([p[0] for p in piezas])), "verbo": piezas[0][0],
+                           "args": [p[0] for p in piezas[1:] if p != (MARCA, False)]})
+        por_linea = {x["linea"]: x["frase"] for x in hechos}
+
+        def aviso(clase, tipo, motivo, lineas, pista="", escena=None):
+            fs = [{"linea": f.linea, "escena": f.escena, "cita": f.cita,
+                   "frase": por_linea.get(f.linea, f.texto)} for f in lineas]
+            return {"clase": clase, "tipo": tipo, "motivo": motivo, "hechos": fs, "pista": pista,
+                    "escena": escena or next((f.escena for f in reversed(lineas) if f.escena), None)}
+
+        avisos = [aviso("choque", c.regla.tipo, c.regla.motivo, c.hechos, c.regla.pista,
+                        c.regla.escenas[0] if c.regla.escenas else None) for c in n.conflictos]
+        avisos += [aviso("hueco", "sin explicar", t, [f]) for t, f in n.sin_explicar]
+        avisos += [aviso("cita", "cita", "Esta cita no está en el manuscrito", [f])
+                   for f in g.citas_perdidas(h, ruta.parent)] if prosa else []
+        avisos += [aviso("cita", "sin resolver", "No se pudo decidir: " + r.motivo, r.hechos)
+                   for r in n.sin_resolver]
+        avisos += [aviso("abierto", "abierto", t, [f]) for t, f in n.abiertos]
+        avisos += [aviso("pendiente", "pendiente", t, [f]) for t, f in h.pendientes]
+        avisos += [aviso("intencional", c.regla.tipo, f"{c.regla.motivo}. Motivo: {m}", c.hechos, "", e)
+                   for c, e, m in n.intencionales]
+        sitio = lambda f: {"escena": f.escena, "linea": f.linea}
+        return {
+            "archivo": nombre, "titulo": h.titulo if h.titulo != "Sin título" else Path(nombre).stem,
+            "deshacer": bool(self._previos(nombre)), "hechos": hechos, "avisos": avisos,
+            "personajes": list(h.personajes), "secretos": h.secretos, "lugares": list(h.lugares),
+            "relaciones": [{"a": a, "tipo": t, "b": b, "escena": f.escena, "linea": f.linea}
+                           for a, t, b, f in h.relaciones],
+            "orden": n.orden(), "hilos": h.hilos, "objetos": list(h.objetos),
+            "posibles": h.posibles, "momentos": n.momentos,
+            "futuros": self._futuros(nombre, n.orden(), prosa),
+            "reglas": [{"causas": c, "efecto": e, "suceso": s, "porque": m, "linea": f.linea} for c, e, s, m, f in h.reglas],
+            "abiertos": [list(k) for k in h.abiertos],
+            "psique": [{"quien": p, "tipo": t, "texto": x, **sitio(f)} for p, t, x, f in h.psique],
+            "giros": [{"verbo": v, "quien": p, "tipo": t, "texto": x, "porque": m, **sitio(f)}
+                      for v, p, t, x, m, f in h.giros],
+            "emociones": [{"quien": p, "emocion": x, "intensidad": i, **sitio(f)} for p, x, i, f in h.emociones],
+            "vinculos": [{"a": a, "b": b, **v, "porque": m, **sitio(f)} for a, b, v, m, f in h.vinculos],
+            "escalas": {"afecto": AFECTO, "confianza": CONFIANZA},
+            "manuscrito": bool(self._manuscrito(ruta, h)[0]),
+            "origen": h.origen, "word": aviso_word,
+            "escenas": [{"id": e.id, "titulo": e.titulo, "prosa": prosa.get(e.id),
+                         "lugar": e.lugar[0] if e.lugar else None, "presentes": e.presentes,
+                         "lector": n.lector[e.id], "situacion": n.situacion[e.id],
+                         "cuando": " ".join([x[-1].texto.partition(" ")[2] for x in (e.dia, e.cuando, e.sin_anio) if x]) or None,
+                         "numero": i} for i, e in enumerate(h.escenas.values())]}
+
+    def estado(self, nombre, escena):
+        n = self._nucleo(self.ruta(nombre).read_text(encoding="utf-8"))
+        g.conocido(escena, n.h.escenas, "escena")
+        return [{"personaje": p, "edad": e, "donde": d, "sabe": [n.h.secretos[s] for s in ss]}
+                for p, e, d, ss in n.estado(escena)]
+
+    # -- cambios
+
+    def cambiar(self, d):
+        ruta = self.ruta(d["archivo"])
+        if d["accion"] == "deshacer":
+            self._deshacer(d["archivo"])
+            return self.historia(d["archivo"])
+        texto = ruta.read_text(encoding="utf-8")
+        antes, lineas = g.leer(texto), texto.splitlines()
+        manuscrito, prosa = self._manuscrito(ruta, antes)
+        nueva_prosa, escenas = prosa, len(antes.escenas)
+        accion = d["accion"]
+        if antes.origen and accion in ("prosa", "escena", "organizar", "borrar_escena"):
+            raise g.ErrorGhost(f"El texto sale de {antes.origen}: cámbialo en Word y Ghostwriter lo seguirá.")
+        if accion in ("aprobar", "rechazar", "editar"):
+            self._cambiar_linea(lineas, accion, d)
+        elif accion == "anadir":
+            a, b = self._tramo(lineas, d.get("escena"))
+            lineas[b:b] = [("  " if d.get("escena") else "") + una_linea(t) for t in d.get("textos") or [d["texto"]]]
+        elif accion == "aprobar_escena":
+            a, b = self._tramo(lineas, d["escena"])
+            lineas[a:b] = map(sin_marca, lineas[a:b])
+        elif accion == "tiempo":
+            self._cambiar_tiempo(lineas, d)
+        elif accion == "prosa":
+            nueva_prosa = self._cambiar_prosa(prosa, d)
+        elif accion in ("escena", "organizar", "borrar_escena"):
+            lineas, nueva_prosa = self._organizar(lineas, prosa, d)
+            escenas += {"escena": 1, "organizar": 0, "borrar_escena": -1}[accion]
+        else:
+            raise g.ErrorGhost("acción desconocida")
+        nuevo = "\n".join(lineas).rstrip() + "\n"
+        if len(g.leer(nuevo).escenas) != escenas:  # si no se puede leer, no se guarda
+            raise g.ErrorGhost("aquí no se añaden ni quitan escenas; usa «Nueva escena»")
+        self._guardar(d["archivo"], [(ruta, texto, nuevo), (manuscrito, prosa, nueva_prosa)])
+        return self.historia(d["archivo"])
+
+    # Cada cambio se guarda en .ghostwriter/ para poder deshacerlo otro día.
+
+    # -- el texto en Word
+
+    def _desde_word(self, docx):
+        """El manuscrito que sale del Word, leído de nuevo solo si el archivo ha cambiado."""
+        firma = (docx.stat().st_mtime_ns, docx.stat().st_size)
+        if self.words.get(docx, (None,))[0] != firma:
+            titulo, capitulos = extraer.desde_word(docx)
+            if not capitulos:
+                raise ValueError(f"{docx.name} no tiene texto")
+            self.words[docx] = (firma, extraer.a_manuscrito(titulo, capitulos))
+        return self.words[docx][1]
+
+    def _seguir_word(self, nombre):
+        """Si el Word ha cambiado, actualiza el manuscrito y lleva cada escena del .ghost con su texto."""
+        ruta = self.ruta(nombre)
+        texto = ruta.read_text(encoding="utf-8")
+        try:
+            h = g.leer(texto)
+        except g.ErrorGhost:
+            return None
+        if not h.origen:
+            return None
+        docx = (ruta.parent / h.origen).resolve()
+        md = (ruta.parent / h.manuscrito[0]).resolve()
+        if not docx.is_relative_to(self.carpeta) or not docx.is_file():
+            return f"No encuentro {h.origen}. Lo que ves es la última versión que leí."
+        if not md.is_relative_to(self.carpeta) or md.suffix != ".md":
+            return f"El manuscrito de esta historia tiene que ser un .md dentro de la carpeta."
+        try:
+            nueva = self._desde_word(docx)
+        except ValueError as e:
+            return f"{e}. Lo que ves es la última versión que leí."
+        with self.turno:
+            prosa = md.read_text(encoding="utf-8") if md.is_file() else ""
+            texto = ruta.read_text(encoding="utf-8")
+            if prosa == nueva:
+                return None
+            lineas, cambios = self._rehacer_escenas(texto.splitlines(), prosa, nueva)
+            nuevo = "\n".join(lineas) + "\n"
+            g.leer(nuevo)
+            self._guardar(nombre, [(ruta, texto, nuevo), (md, prosa, nueva)])
+        partes = [f"{t} {', '.join(v)}" for t, v in cambios.items() if v and t != "hechos"]
+        if not partes:
+            return None
+        quitados = f" Con las escenas quitadas se fueron {cambios['hechos']} hechos (Deshacer no los recupera: vuelve a escribirlas en Word)." if cambios["hechos"] else ""
+        return f"Actualizado desde {h.origen}: " + "; ".join(partes) + "." + quitados + \
+            " Si una cita ya no está, sale en Avisos. Las escenas cambiadas se pueden releer con IA."
+
+    @staticmethod
+    def _rehacer_escenas(lineas, prosa, nueva):
+        """Las escenas del .ghost, en el orden del texto nuevo. Cada una conserva sus hechos."""
+        cortes = [i for i, l in enumerate(lineas) if re.match(r"\s*escena\b", l)]
+        ids = [g.trocear(lineas[i])[1][0] for i in cortes]
+        cabeza = lineas[:cortes[0]] if cortes else lineas + [""]
+        bloques = [lineas[i:j] for i, j in zip(cortes, cortes[1:] + [len(lineas)])]
+        titulo = lambda sep: sep.lstrip("#").strip()
+        viejas = [(titulo(s), t) for s, t in extraer.escenas_con_titulo(prosa)] if prosa.strip() else []
+        if len(viejas) != len(ids):  # el .ghost y el texto no iban a la par: se emparejan por posición lo que se pueda
+            viejas = (viejas + [("", "")] * len(ids))[:len(ids)]
+        nuevas = [(titulo(s), t) for s, t in extraer.escenas_con_titulo(nueva)]
+        pares = extraer.emparejar(viejas, nuevas)
+        mapa = {ids[i]: str(j + 1) for j, i in enumerate(pares) if i is not None}
+        cambios = {"escenas nuevas": [], "con cambios": [], "cambiadas de sitio": [], "quitadas": [], "hechos": 0}
+        for k, i in enumerate(ids):
+            if i not in mapa:
+                cambios["quitadas"].append(f"«{g.trocear(bloques[k][0])[2][0]}»")
+                cambios["hechos"] += sum(1 for l in bloques[k][1:] if l.strip())
+        salida, previa = list(cabeza), -1
+        while salida and not salida[-1].strip():
+            salida.pop()
+        salida.append("")
+        for j, (tit, texto) in enumerate(nuevas):
+            i = pares[j]
+            nombre = extraer.limpio(tit) or f"Escena {j + 1}"
+            if i is None:
+                salida += [f'escena {j + 1} "{nombre}"', ""]
+                cambios["escenas nuevas"].append(f"{j + 1} «{nombre}»")
+                continue
+            bloque = bloques[i]
+            while bloque and not bloque[-1].strip():
+                bloque = bloque[:-1]
+            cabecera = re.sub(r'^(\s*escena\s+)("[^"]*"|\S+)', rf"\g<1>{j + 1}", bloque[0])
+            if tit and g.trocear(bloque[0])[2][0] == viejas[i][0] and tit != viejas[i][0]:
+                cabecera = re.sub(r'"[^"]*"', lambda _: f'"{nombre}"', cabecera, count=1)  # seguía al título de Word
+            salida.append(cabecera)
+            for l in bloque[1:]:
+                m = re.match(r'(\s*tras\s+)"?([^"\s]+)"?(.*)', l)
+                if m and m[2] not in mapa:
+                    continue  # el orden respecto a una escena quitada ya no significa nada
+                salida.append(f"{m[1]}{mapa[m[2]]}{m[3]}" if m else l)
+            salida.append("")
+            ahora = f"{j + 1} «{g.trocear(cabecera)[2][0]}»"
+            if texto != viejas[i][1]:
+                cambios["con cambios"].append(ahora)
+            if i < previa:
+                cambios["cambiadas de sitio"].append(ahora)
+            previa = max(previa, i)
+        return salida, cambios
+
+    def abrir_word(self, d):
+        """Abre el Word de la historia con la aplicación del equipo."""
+        ruta = self.ruta(d["archivo"])
+        h = g.leer(ruta.read_text(encoding="utf-8"))
+        docx = (ruta.parent / (h.origen or "")).resolve()
+        if not h.origen or not docx.is_relative_to(self.carpeta) or not docx.is_file():
+            raise g.ErrorGhost("esta historia no sale de un Word")
+        subprocess.run(["open", str(docx)], check=False)
+        return {}
+
+    def _historial(self, nombre):
+        return self.carpeta / ".ghostwriter" / nombre.replace("/", "__")
+
+    def _previos(self, nombre):
+        return sorted(self._historial(nombre).glob("*.json"))
+
+    def _guardar(self, nombre, cambios):
+        cambios = [(str(r.relative_to(self.carpeta)), a, b) for r, a, b in cambios if r and a != b]
+        if not cambios:
+            return
+        previos = self._previos(nombre)
+        destino = self._historial(nombre)
+        destino.mkdir(parents=True, exist_ok=True)
+        n = int(previos[-1].stem) + 1 if previos else 1
+        escribir(destino / f"{n:08}.json", json.dumps(cambios, ensure_ascii=False))
+        for r, _, b in cambios:
+            escribir(self.carpeta / r, b)
+        for viejo in previos[:-MAXIMO + 1]:
+            viejo.unlink()
+
+    def _deshacer(self, nombre):
+        previos = self._previos(nombre)
+        if not previos:
+            return
+        cambios = json.loads(previos[-1].read_text(encoding="utf-8"))
+        validas = set(self._lista(".ghost") + self._lista(".md"))
+        if any(r not in validas or (self.carpeta / r).read_text(encoding="utf-8") != b for r, _, b in cambios):
+            raise g.ErrorGhost("el archivo se ha cambiado fuera de Ghostwriter; no puedo deshacer")
+        for r, a, _ in cambios:
+            escribir(self.carpeta / r, a)
+        previos[-1].unlink()
+
+    def _manuscrito(self, ruta, h):
+        if not h.manuscrito:
+            return None, None
+        md = (ruta.parent / h.manuscrito[0]).resolve()
+        if not md.is_relative_to(self.carpeta) or not md.is_file():
+            return None, None
+        return md, md.read_text(encoding="utf-8")
+
+    @staticmethod
+    def _tramo(lineas, escena):
+        """Líneas de una escena (o de las fichas, si no se indica), sin blancos al final."""
+        cabeceras = [i for i, l in enumerate(lineas) if re.match(r"\s*escena\b", l)]
+        if escena is None:
+            a, b = 0, cabeceras[0] if cabeceras else len(lineas)
+        else:
+            a = next((i for i in cabeceras if g.trocear(lineas[i])[1][0] == escena), None)
+            if a is None:
+                raise g.ErrorGhost(f"no encuentro la escena {escena}")
+            b = next((i for i in cabeceras if i > a), len(lineas))
+        while b > a and not lineas[b - 1].strip():
+            b -= 1
+        return a, b
+
+    @staticmethod
+    def _cambiar_linea(lineas, accion, d):
+        i = d["linea"] - 1
+        if not 0 <= i < len(lineas) or lineas[i] != d["original"]:
+            raise g.ErrorGhost("el archivo ha cambiado; vuelve a cargarlo")
+        if accion == "aprobar":
+            lineas[i] = sin_marca(lineas[i])
+        elif accion == "editar":
+            lineas[i] = re.match(r"\s*", lineas[i])[0] + una_linea(d["texto"])
+        else:
+            piezas = [p[0] for p in g.trocear(lineas.pop(i))]
+            if piezas[0] in ("hilo", "objeto"):  # lo propuesto que dependía de esta ficha se va con ella
+                verbos = ("abre", "avanza", "cierra") if piezas[0] == "hilo" else \
+                    ("muestra", "destruye", "coge", "usa", "da", "deja")
+                def suya(l):
+                    p = [x[0] for x in g.trocear(l)]
+                    return bool(p) and l.rstrip().endswith(MARCA) and p[0] in verbos and \
+                        piezas[1] == p[1 if p[0] in ("abre", "avanza", "cierra", "muestra", "destruye") else 2]
+                lineas[:] = [l for l in lineas if not suya(l)]
+
+    def _cambiar_tiempo(self, lineas, d):
+        """Sustituye cuándo ocurre la escena; lo que no cambia conserva su cita."""
+        a, b = self._tramo(lineas, d["escena"])
+        nuevas = [una_linea(x) for x in d["lineas"]]
+        quedan = []
+        for l in lineas[a + 1:b]:
+            piezas = [p[0] for p in g.trocear(l)]
+            if piezas and piezas[0] in ("cuando", "dia", "dura", "tras"):
+                hecho = " ".join(piezas[:piezas.index("|")] if "|" in piezas else piezas)
+                if hecho.removesuffix(MARCA).strip() not in nuevas:
+                    continue
+                nuevas.remove(hecho.removesuffix(MARCA).strip())
+            quedan.append(l)
+        lineas[a + 1:b] = ["  " + x for x in nuevas] + quedan
+
+    @staticmethod
+    def _cambiar_prosa(prosa, d):
+        if prosa is None:
+            raise g.ErrorGhost("no encuentro el manuscrito")
+        tramo = next((t for t in extraer.tramos(prosa) if t[0] == d["escena"]), None)
+        if not tramo or prosa[tramo[1]:tramo[2]] != d["original"]:
+            raise g.ErrorGhost("el manuscrito ha cambiado; vuelve a cargarlo")
+        nuevo = d["texto"].replace("\r\n", "\n").strip()
+        salida = prosa[:tramo[1]] + nuevo + prosa[tramo[2]:]
+        espera = [(i, nuevo if i == d["escena"] else t) for i, t in extraer.partir(prosa)]
+        if extraer.partir(salida) != espera:
+            raise g.ErrorGhost("el texto no puede quedar vacío ni contener separadores de escena (***, ## o **1.**)")
+        return salida
+
+    def _organizar(self, lineas, prosa, d):
+        """Crea, mueve, renombra o borra una escena y renumera ambos archivos a la vez."""
+        cortes = [i for i, l in enumerate(lineas) if re.match(r"\s*escena\b", l)]
+        ids = [g.trocear(lineas[i])[1][0] for i in cortes]
+        cabeza = lineas[:cortes[0]] if cortes else lineas + [""]
+        bloques = [lineas[i:j] for i, j in zip(cortes, cortes[1:] + [len(lineas)])]
+        textos = extraer.escenas_con_titulo(prosa) if prosa is not None else [None] * len(ids)
+        if prosa is not None and [i for i, _ in extraer.partir(prosa)] != ids:
+            raise g.ErrorGhost("las escenas del manuscrito y las del .ghost no coinciden; iguálalas antes")
+        escenas = [list(x) for x in zip(ids, bloques, textos)]
+        titulo = extraer.limpio(d.get("titulo") or "")
+        if d["accion"] == "escena":
+            texto = d["texto"].replace("\r\n", "\n").strip()
+            if prosa is not None and not texto:
+                raise g.ErrorGhost("escribe al menos una frase para la escena")
+            titulo = titulo or "Escena nueva"
+            con_titulos = prosa is not None and not extraer.numerado(prosa) and \
+                (not textos or any(sep for sep, _ in textos))
+            esta = [None, [f'escena 0 "{titulo}"', *("  " + una_linea(l) for l in d.get("hechos", [])), ""], (f"## {titulo}" if con_titulos else "", texto)]
+        else:
+            if d["escena"] not in ids:
+                raise g.ErrorGhost(f"no encuentro la escena {d['escena']}")
+            esta = escenas.pop(ids.index(d["escena"]))
+        if d["accion"] == "borrar_escena":
+            borrada = esta[0]
+        else:
+            borrada, sitio = None, 0
+            if d["despues_de"] is not None:
+                sitio = [e[0] for e in escenas].index(d["despues_de"]) + 1
+            if d["accion"] == "organizar" and titulo:
+                viejo = g.trocear(esta[1][0])[2][0]
+                esta[1] = [re.sub(r'"[^"]*"', lambda _: f'"{titulo}"', esta[1][0], count=1), *esta[1][1:]]
+                if esta[2] and esta[2][0].lstrip("# ").strip() == viejo:
+                    esta[2] = (f"## {titulo}", esta[2][1])
+            escenas.insert(sitio, esta)
+        base = int(ids[0]) if ids and ids[0].isdecimal() else 1
+        nuevos = {e[0]: str(base + i) for i, e in enumerate(escenas) if e[0] is not None}
+        salida = list(cabeza)
+        for i, (_, bloque, _) in enumerate(escenas):
+            while bloque and not bloque[-1].strip():
+                bloque = bloque[:-1]
+            salida.append(re.sub(r'^(\s*escena\s+)("[^"]*"|\S+)', rf"\g<1>{base + i}", bloque[0]))
+            for l in bloque[1:]:
+                m = re.match(r'(\s*tras\s+)"?([^"\s]+)"?(.*)', l)
+                if m and m[2] == borrada:
+                    continue  # el orden respecto a una escena borrada ya no significa nada
+                salida.append(f"{m[1]}{nuevos[m[2]]}{m[3]}" if m else l)
+            salida.append("")
+        if prosa is None:
+            return salida, None
+        montado = [e[2] for e in escenas]
+        nueva = extraer.recomponer(prosa, montado)
+        if extraer.partir(nueva) != [(str(base + i), t) for i, (_, t) in enumerate(montado)]:
+            raise g.ErrorGhost("el texto no puede contener separadores de escena (***, ## o **1.**)")
+        return salida, nueva
+
+    def crear(self, d):
+        titulo = extraer.limpio(d["titulo"])
+        nombre = re.sub(r"[^\w-]+", "-", titulo.lower()).strip("-")
+        if not nombre:
+            raise g.ErrorGhost("la historia necesita un título")
+        ghost, md = self.carpeta / f"{nombre}.ghost", self.carpeta / f"{nombre}.md"
+        if ghost.exists() or md.exists():
+            raise g.ErrorGhost(f"ya existe una historia llamada {nombre}")
+        origen = self.ruta(d["word"], ".docx") if d.get("word") else None
+        if origen:
+            try:
+                capitulos = extraer.desde_word(origen)[1]
+            except ValueError as e:
+                raise g.ErrorGhost(str(e)) from None
+        else:
+            capitulos = extraer.importar(d["texto"]) if d.get("texto", "").strip() else []
+        prosa = extraer.a_manuscrito(titulo, capitulos)
+        if [t for _, t in extraer.partir(prosa)] != [t.strip() for _, t in capitulos]:
+            raise g.ErrorGhost("no he sabido partir ese texto en capítulos")
+        escenas = "".join(f'\nescena {i} "{extraer.limpio(t)}"\n' for i, (t, _) in enumerate(capitulos, 1))
+        desde = f' desde "{origen.relative_to(ghost.parent).as_posix()}"' if origen else ""
+        texto = f'historia "{titulo}"\nmanuscrito "{md.name}"{desde}\n{escenas}'
+        g.leer(texto)
+        md.write_text(prosa, encoding="utf-8")
+        ghost.write_text(texto, encoding="utf-8")
+        return self.historia(ghost.name)
+
+    # -- lectura con IA
+
+    def _en_marcha(self):
+        if self.tarea and self.tarea["estado"] == "leyendo":
+            raise g.ErrorGhost("ya hay una lectura en marcha")
+        extraer.comprobar_ia(extraer.MODELO)
+
+    def releer(self, d):
+        """Relee una sola escena y añade, por aprobar, lo que no estuviera anotado."""
+        self._en_marcha()
+        ruta = self.ruta(d["archivo"])
+        h = g.leer(ruta.read_text(encoding="utf-8"))
+        if not h.personajes:
+            raise g.ErrorGhost("añade antes los personajes en Fichas")
+        escena = dict(extraer.partir(self._manuscrito(ruta, h)[1] or "")).get(d["escena"])
+        if not escena:
+            raise g.ErrorGhost("esta escena no tiene texto")
+        tarea = self.tarea = {"estado": "leyendo", "hecho": 0, "total": 0, "archivo": d["archivo"],
+                              "manuscrito": f"la escena {d['escena']}", "escena": d["escena"]}
+
+        def trabajar():
+            try:
+                _, lineas, fuera = extraer.leer_escena(d["escena"], escena, h, extraer.MODELO, False)
+                with self.turno:
+                    texto = ruta.read_text(encoding="utf-8")
+                    e = g.leer(texto).escenas.get(d["escena"])
+                    todas = texto.splitlines()
+                    a, b = self._tramo(todas, d["escena"])
+                    nuevas = self._no_anotadas(lineas, todas[a + 1:b], e)
+                    todas[b:b] = [f"  {l}  {MARCA}" for l in nuevas]
+                    nuevo = "\n".join(todas) + "\n"
+                    g.leer(nuevo)
+                    self._guardar(d["archivo"], [(ruta, texto, nuevo)] if nuevas else [])
+                tarea.update(estado="listo", descartes=fuera, nuevos=len(nuevas))
+            except Exception as e:  # el hilo no tiene a nadie más a quien avisar
+                tarea.update(estado="error", error=str(e))
+
+        threading.Thread(target=trabajar, daemon=True).start()
+        return tarea
+
+    def relacionar(self, d):
+        """Busca en todo el texto relaciones entre personajes y las deja por aprobar."""
+        self._en_marcha()
+        ruta = self.ruta(d["archivo"])
+        h = g.leer(ruta.read_text(encoding="utf-8"))
+        prosa = self._manuscrito(ruta, h)[1]
+        if len(h.personajes) < 2 or not prosa or not extraer.partir(prosa):
+            raise g.ErrorGhost("hacen falta al menos dos personajes y algo de texto")
+        tarea = self.tarea = {"estado": "leyendo", "hecho": 0, "total": 0, "archivo": d["archivo"],
+                              "manuscrito": "las relaciones", "relaciones": True}
+
+        def trabajar():
+            try:
+                lineas, fuera = extraer.buscar_relaciones(prosa, list(h.personajes), extraer.MODELO)
+                with self.turno:
+                    texto = ruta.read_text(encoding="utf-8")
+                    clave = lambda a, t, b: (extraer._raiz(t), *sorted((a, b)))  # A con B = B con A
+                    ya = {clave(a, t, b) for a, t, b, _ in g.leer(texto).relaciones}
+                    nuevas = []
+                    for l in lineas:
+                        p = [x[0] for x in g.trocear(l)]
+                        if clave(*p[1:4]) not in ya:
+                            ya.add(clave(*p[1:4]))
+                            nuevas.append(f"{l}  {MARCA}")
+                    todas = texto.splitlines()
+                    _, b = self._tramo(todas, None)
+                    todas[b:b] = nuevas
+                    nuevo = "\n".join(todas) + "\n"
+                    g.leer(nuevo)
+                    self._guardar(d["archivo"], [(ruta, texto, nuevo)] if nuevas else [])
+                tarea.update(estado="listo", descartes=fuera, nuevos=len(nuevas))
+            except Exception as e:  # el hilo no tiene a nadie más a quien avisar
+                tarea.update(estado="error", error=str(e))
+
+        threading.Thread(target=trabajar, daemon=True).start()
+        return tarea
+
+    def emociones(self, d):
+        """Propone la emoción de cada personaje donde el autor aún no ha anotado ninguna."""
+        self._en_marcha()
+        ruta = self.ruta(d["archivo"])
+        h = g.leer(ruta.read_text(encoding="utf-8"))
+        textos = dict(extraer.partir(self._manuscrito(ruta, h)[1] or ""))
+
+        def faltan(h, e):
+            hechas = {p for p, _, _, f in h.emociones if f.escena == e.id}
+            return [p for p in dict.fromkeys(e.presentes) if p not in hechas]
+
+        escenas = [(e.id, faltan(h, e)) for e in h.escenas.values() if e.id in textos and faltan(h, e)]
+        if not escenas:
+            raise g.ErrorGhost("no hay escenas con texto y personajes presentes sin emoción anotada")
+        tarea = self.tarea = {"estado": "leyendo", "hecho": 0, "total": len(escenas), "archivo": d["archivo"],
+                              "manuscrito": "las emociones", "emociones": True}
+
+        def trabajar():
+            try:
+                hallado, fuera = {}, []
+                for i, (ident, quienes) in enumerate(escenas):
+                    tarea["hecho"] = i
+                    presentes = list(dict.fromkeys(h.escenas[ident].presentes))
+                    hallado[ident], x = extraer.buscar_emociones(textos[ident], presentes, extraer.MODELO)
+                    fuera += x
+                with self.turno:
+                    texto = ruta.read_text(encoding="utf-8")
+                    actual, todas, nuevos = g.leer(texto), texto.splitlines(), 0
+                    for ident, lineas in hallado.items():
+                        if ident not in actual.escenas:
+                            continue
+                        pendientes = faltan(actual, actual.escenas[ident])
+                        for l in lineas:
+                            if g.trocear(l)[1][0] in pendientes:
+                                _, b = self._tramo(todas, ident)
+                                todas.insert(b, f"  {l}  {MARCA}")
+                                nuevos += 1
+                    nuevo = "\n".join(todas) + "\n"
+                    g.leer(nuevo)
+                    self._guardar(d["archivo"], [(ruta, texto, nuevo)] if nuevos else [])
+                tarea.update(estado="listo", descartes=fuera, nuevos=nuevos)
+            except Exception as e:  # el hilo no tiene a nadie más a quien avisar
+                tarea.update(estado="error", error=str(e))
+
+        threading.Thread(target=trabajar, daemon=True).start()
+        return tarea
+
+    def trama(self, d):
+        """Propone hilos, objetos, heridas y muertes que el autor no haya anotado."""
+        self._en_marcha()
+        ruta = self.ruta(d["archivo"])
+        h = g.leer(ruta.read_text(encoding="utf-8"))
+        escenas = [(i, t) for i, t in extraer.partir(self._manuscrito(ruta, h)[1] or "") if i in h.escenas]
+        if not escenas or not h.personajes:
+            raise g.ErrorGhost("hacen falta personajes en Fichas y escenas con texto")
+        tarea = self.tarea = {"estado": "leyendo", "hecho": 0, "total": 3 * len(escenas) + 1, "archivo": d["archivo"],
+                              "manuscrito": "la trama", "trama": True}
+
+        def trabajar():
+            try:
+                fichas, hechos, fuera = extraer.buscar_trama(
+                    escenas, list(h.personajes), list(h.lugares), extraer.MODELO,
+                    lambda i, t: tarea.update(hecho=i - 1, total=t))
+                with self.turno:
+                    texto = ruta.read_text(encoding="utf-8")
+                    nuevo, nuevos = self._sumar_trama(texto, fichas, hechos)
+                    self._guardar(d["archivo"], [(ruta, texto, nuevo)] if nuevos else [])
+                tarea.update(estado="listo", descartes=fuera, nuevos=nuevos)
+            except Exception as e:  # el hilo no tiene a nadie más a quien avisar
+                tarea.update(estado="error", error=str(e))
+
+        threading.Thread(target=trabajar, daemon=True).start()
+        return tarea
+
+    # Las sugerencias no son hechos: se guardan aparte y no tocan la historia.
+
+    def _cajon(self, nombre):
+        return self._historial(nombre).with_name(self._historial(nombre).name + ".futuros.json")
+
+    def _futuros(self, nombre, orden=(), prosa=None):
+        """{escena: {plazos, vieja}}: lo sugerido tras cada escena, y si el texto ha cambiado desde entonces."""
+        try:
+            todo = json.loads(self._cajon(nombre).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
+        if prosa is None:
+            return todo
+        for x in todo.values():
+            for o in [o for lista in x["plazos"].values() for o in lista]:
+                o["hechos"] = [{"texto": l, "frase": frase([p[0] for p in g.trocear(l)])} for l in o.get("hechos", [])]
+        return {i: {"plazos": x["plazos"], "vieja": x["huella"] != self._huella(orden, prosa, i)}
+                for i, x in todo.items() if i in orden}
+
+    @staticmethod
+    def _huella(orden, prosa, escena):
+        leido = [prosa.get(i) for i in orden[:orden.index(escena) + 1]]
+        return hashlib.sha256(json.dumps(leido).encode()).hexdigest()
+
+    def futuros(self, d):
+        """Sugiere qué podría pasar después de una escena, a corto, medio y largo plazo."""
+        self._en_marcha()
+        ruta = self.ruta(d["archivo"])
+        n = self._nucleo(ruta.read_text(encoding="utf-8"))
+        h, orden, escena = n.h, n.orden(), d["escena"]
+        g.conocido(escena, h.escenas, "escena")
+        prosa = dict(extraer.partir(self._manuscrito(ruta, h)[1] or ""))
+        leidas = [(i, prosa[i]) for i in orden[:orden.index(escena) + 1] if prosa.get(i)]
+        if not leidas or not h.personajes:
+            raise g.ErrorGhost("hacen falta personajes en Fichas y texto hasta esa escena")
+        momento, dice = n.momentos[orden.index(escena) + 1], {"causa": "pasa", "puede": "puede pasar", "impide": "no puede pasar"}
+        mundo = [f"si {' y '.join(h.posibles[c] for c in cs)}, {dice[e]}: {h.posibles[s]}" for cs, e, s, _, _ in h.reglas]
+        toca = [h.posibles[p["suceso"]] for p in momento["predicciones"] if p["seguro"]]
+        mundo = ("REGLAS DE ESTE MUNDO: " + "; ".join(mundo) if mundo else "") + \
+            ("\nSEGÚN LAS REGLAS, DEBE PASAR: " + "; ".join(toca) if toca else "")
+        huella = self._huella(orden, prosa, escena)
+        tarea = self.tarea = {"estado": "leyendo", "hecho": 0, "total": 4, "archivo": d["archivo"],
+                              "manuscrito": "la historia", "futuros": escena}
+
+        def trabajar():
+            try:
+                plazos, fuera = extraer.buscar_futuros(h, leidas, extraer.MODELO, mundo,
+                                                       lambda i, t: tarea.update(hecho=i - 1, total=t))
+                with self.turno:
+                    todo = self._futuros(d["archivo"])
+                    todo[escena] = {"plazos": plazos, "huella": huella}
+                    self._guardar_futuros(d["archivo"], todo)
+                tarea.update(estado="listo", descartes=fuera, nuevos=sum(map(len, plazos.values())))
+            except Exception as e:  # el hilo no tiene a nadie más a quien avisar
+                tarea.update(estado="error", error=str(e))
+
+        threading.Thread(target=trabajar, daemon=True).start()
+        return tarea
+
+    def _guardar_futuros(self, nombre, todo):
+        self._cajon(nombre).parent.mkdir(parents=True, exist_ok=True)
+        escribir(self._cajon(nombre), json.dumps(todo, ensure_ascii=False))
+
+    def descartar(self, d):
+        """Quita una sugerencia y reparte su peso entre las demás de su plazo."""
+        self.ruta(d["archivo"])
+        todo = self._futuros(d["archivo"])
+        plazos = todo.get(d["escena"], {}).get("plazos", {})
+        quedan = [x for x in plazos.get(d["plazo"], []) if x["que"] != d["que"]]
+        suma = sum(x["peso"] for x in quedan) or 1
+        plazos[d["plazo"]] = [{**x, "peso": x["peso"] / suma} for x in quedan]
+        self._guardar_futuros(d["archivo"], todo)
+        return self.historia(d["archivo"])
+
+    def ensayar(self, d):
+        """Qué avisos nuevos daría el motor si esos hechos ocurrieran ahí. No guarda nada."""
+        lineas = self.ruta(d["archivo"]).read_text(encoding="utf-8").splitlines()
+
+        def avisos(hechos):
+            copia = list(lineas)
+            if d.get("escena"):
+                _, b = self._tramo(copia, d["escena"])
+                copia[b:b] = ["  " + una_linea(l) for l in hechos]
+            else:
+                copia, _ = self._organizar(copia, None, {"accion": "escena", "titulo": "Idea", "texto": "",
+                                                         "despues_de": d["despues_de"], "hechos": hechos})
+            # sin fecha, se supone que las escenas pasan en el orden del libro: si no, un muerto podría reaparecer
+            h, ids = g.leer("\n".join(copia)), []
+            for e in list(h.escenas.values()):
+                if ids and not e.cuando and not e.tras:
+                    _, b = self._tramo(copia, e.id)
+                    copia.insert(b, f"  tras {extraer.nombre(ids[-1])}")
+                ids.append(e.id)
+            n = self._nucleo("\n".join(copia) + "\n")
+            return ([c.regla.motivo for c in n.conflictos], [t for t, _ in n.sin_explicar], [t for t, _ in n.abiertos])
+
+        antes, despues = avisos([]), avisos(d["hechos"])
+        choca, duda, abre = ([t for t in b if t not in a] for a, b in zip(antes, despues))
+        hilos = lambda x: {t.split("»")[0] for t in x[2] if t.startswith("El hilo")}
+        return {"choca": choca, "duda": duda, "abre": [t for t in abre if t.split("»")[0] not in hilos(antes)],
+                "cierra": [t.split("«")[1] for t in sorted(hilos(antes) - hilos(despues))]}
+
+    def _sumar_trama(self, texto, fichas, hechos):
+        """Añade lo propuesto sin repetir lo anotado y con los nombres que ya usa el autor."""
+        h, todas, nuevos, alias = g.leer(texto), texto.splitlines(), 0, {}
+        cabeza = []
+        for l in fichas:
+            verbo, propio, *resto = [p[0] for p in g.trocear(l)]
+            if verbo == "hilo":
+                ya = next((n for n, t in h.hilos.items() if extraer.parecidas(t, resto[0])), None)
+            else:
+                ya = next((n for n in h.objetos if extraer._nucleo(n) == extraer._nucleo(propio)), None)
+            if ya:
+                alias[verbo, propio] = ya if verbo == "objeto" else None  # un hilo del autor no se toca
+                continue
+            libre, n = propio, 2
+            while libre in (h.hilos if verbo == "hilo" else h.objetos):
+                libre, n = f"{propio}{n}", n + 1
+            alias[verbo, propio] = libre
+            cabeza.append(f"{verbo} {extraer.nombre(libre)}" + (f' "{resto[0]}"' if resto else "") + f"  {MARCA}")
+        muertos = {a[0] for v, a, _, _ in h.sucesos if v == "muere"}
+        dichos = {(p, g.llano(c), g.llano(v)) for _, p, c, v, _ in h.datos}
+        for ident, lineas in hechos.items():
+            if ident not in h.escenas:
+                continue
+            aqui = [(v, a) for v, a, _, f in h.sucesos if f.escena == ident]
+            for l in lineas:
+                hecho, _, cita = l.partition(" | ")
+                hecho, _, razon = hecho.partition(" porque ")
+                verbo, *a = [p[0] for p in g.trocear(hecho)]
+                if verbo == "dato":  # con decirlo una vez basta; si otra escena dice otra cosa, interesa verlo
+                    clave = (a[0], g.llano(a[1]), g.llano(a[2]))
+                    if clave not in dichos:
+                        dichos.add(clave)
+                        _, b = self._tramo(todas, ident)
+                        todas.insert(b, f"  {l}  {MARCA}")
+                        nuevos += 1
+                    continue
+                clase, i = ("hilo", 0) if verbo in ("abre", "cierra") else \
+                    ("objeto", 0 if verbo in ("muestra", "destruye") else 1)
+                if verbo not in ("muere", "sufre"):
+                    a[i] = alias.get((clase, a[i]), a[i])
+                    if a[i] is None:
+                        continue
+                if verbo == "muere" and a[0] in muertos or (verbo, a) in aqui or \
+                        verbo == "sufre" and any(v == "sufre" and x[0] == a[0] for v, x in aqui) or \
+                        verbo == "muestra" and any(a[0] in x for _, x in aqui):
+                    continue
+                escrito = [f'"{x}"' if verbo == "sufre" and j == 1 else "a" if verbo == "da" and j == 2 else extraer.nombre(x)
+                           for j, x in enumerate(a)]
+                _, b = self._tramo(todas, ident)
+                todas.insert(b, f"  {verbo} {' '.join(escrito)}{f' porque {razon}' if razon else ''} | {cita}  {MARCA}")
+                nuevos += 1
+        _, b = self._tramo(todas, None)
+        todas[b:b] = cabeza
+        nuevo = "\n".join(todas) + "\n"
+        g.leer(nuevo)
+        return nuevo, nuevos + len(cabeza)
+
+    def word(self, nombre):
+        ruta = self.ruta(nombre)
+        h = g.leer(ruta.read_text(encoding="utf-8"))
+        prosa = self._manuscrito(ruta, h)[1]
+        if not prosa:
+            raise g.ErrorGhost("esta historia no tiene manuscrito")
+        return exportar.a_word(prosa, h.titulo)
+
+    @staticmethod
+    def _no_anotadas(lineas, actuales, e):
+        hecho = lambda l: " ".join(p[0] for p in g.trocear(l.split(" | ")[0])).removesuffix(MARCA).strip()
+        ya, salida = {hecho(l) for l in actuales}, []
+        for l in lineas:
+            verbo = l.split()[0]
+            if verbo == "presentes":
+                faltan = [p[0] for p in g.trocear(l)[1:] if p[0] not in e.presentes]
+                if faltan:
+                    salida.append("presentes " + ", ".join(map(extraer.nombre, faltan)))
+            elif hecho(l) not in ya and not (verbo == "en" and e.lugar) \
+                    and not (verbo == "cuando" and (e.cuando or e.sin_anio)):
+                salida.append(l)
+        return salida
+
+    def proponer(self, d):
+        self._en_marcha()
+        ruta = self.ruta(d["manuscrito"], ".md")
+        base = self.ruta(d["base"]) if d.get("base") else None
+        destino = ruta.with_suffix(".propuesta.ghost")
+        if destino.exists():
+            raise g.ErrorGhost(f"{destino.name} ya existe; ábrelo o renómbralo antes de repetir")
+        tarea = self.tarea = {"estado": "leyendo", "hecho": 0, "total": 0, "manuscrito": d["manuscrito"]}
+
+        def trabajar():
+            try:
+                final, fuera = extraer.proponer(ruta, base, extraer.MODELO, False,
+                                                lambda i, t: tarea.update(hecho=i - 1, total=t))
+                with destino.open("x", encoding="utf-8") as f:
+                    f.write(final)
+                tarea.update(estado="listo", descartes=fuera,
+                             archivo=str(destino.relative_to(self.carpeta)))
+            except Exception as e:  # el hilo no tiene a nadie más a quien avisar
+                tarea.update(estado="error", error=str(e))
+
+        threading.Thread(target=trabajar, daemon=True).start()
+        return tarea
+
+
+def servidor(carpeta, puerto):
+    taller = Taller(carpeta)
+
+    class Atender(BaseHTTPRequestHandler):
+        def responder(self, codigo, cuerpo, tipo="application/json", descarga=None):
+            datos = cuerpo if isinstance(cuerpo, bytes) else json.dumps(cuerpo, ensure_ascii=False).encode()
+            self.send_response(codigo)
+            self.send_header("Content-Type", tipo if descarga else tipo + "; charset=utf-8")
+            if descarga:
+                self.send_header("Content-Disposition",
+                                 f"attachment; filename*=UTF-8''{quote(descarga)}.docx")
+            self.send_header("Content-Length", str(len(datos)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Security-Policy",
+                             "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'")
+            self.end_headers()
+            self.wfile.write(datos)
+
+        def propio(self):
+            """Rechaza peticiones que otra página web intente colar."""
+            p = self.server.server_address[1]
+            sitios = {f"127.0.0.1:{p}", f"localhost:{p}"}
+            origen = self.headers.get("Origin")
+            return self.headers.get("Host") in sitios and \
+                (origen is None or origen.removeprefix("http://") in sitios)
+
+        def atender(self, hacer, tipo="application/json", descarga=None):
+            if not self.propio():
+                return self.responder(403, {"error": "petición no permitida"})
+            try:
+                with taller.turno:
+                    r = hacer()
+                self.responder(200, r, tipo, descarga)
+            except (g.ErrorGhost, OSError, KeyError, TypeError, ValueError) as e:
+                self.responder(400, {"error": str(e)})
+
+        def do_GET(self):
+            taller.visto = time.monotonic()
+            u = urlparse(self.path)
+            q = {k: v[0] for k, v in parse_qs(u.query).items()}
+            if u.path == "/" and self.propio():
+                return self.responder(200, (AQUI / "interfaz.html").read_bytes(), "text/html")
+            if u.path in ("/icono.svg", "/icono-pequeno.svg") and self.propio():
+                return self.responder(200, (AQUI / u.path[1:]).read_bytes(), "image/svg+xml")
+            rutas = {"/api/archivos": taller.archivos,
+                     "/api/historia": lambda: taller.historia(q["archivo"]),
+                     "/api/estado": lambda: taller.estado(q["archivo"], q["escena"])}
+            if u.path == "/api/word":
+                return self.atender(lambda: taller.word(q["archivo"]), WORD, Path(q.get("archivo", "")).stem)
+            if u.path not in rutas:
+                return self.responder(404, {"error": "no existe"})
+            self.atender(rutas[u.path])
+
+        def do_POST(self):
+            rutas = {"/api/cambiar": taller.cambiar, "/api/proponer": taller.proponer,
+                     "/api/releer": taller.releer, "/api/relacionar": taller.relacionar,
+                     "/api/emociones": taller.emociones, "/api/trama": taller.trama,
+                     "/api/futuros": taller.futuros, "/api/descartar": taller.descartar, "/api/ensayar": taller.ensayar, "/api/crear": taller.crear,
+                     "/api/abrir_word": taller.abrir_word}
+            if self.path not in rutas or self.headers.get("Content-Type") != "application/json":
+                return self.responder(404, {"error": "no existe"})
+            cuerpo = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+            self.atender(lambda: rutas[self.path](json.loads(cuerpo)))
+
+        def log_message(self, *a):
+            pass
+
+    s = ThreadingHTTPServer(("127.0.0.1", puerto), Atender)
+    s.taller = taller
+    return s
+
+
+def cerrar_sin_pagina(s, espera=300, paso=15):
+    """Si nadie tiene la página abierta durante `espera` segundos y no hay una lectura en marcha, se cierra."""
+    def vigilar():
+        while True:
+            time.sleep(paso)
+            t = s.taller
+            if time.monotonic() - t.visto > espera and not (t.tarea and t.tarea["estado"] == "leyendo"):
+                return s.shutdown()
+    threading.Thread(target=vigilar, daemon=True).start()
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(prog="interfaz")
+    ap.add_argument("carpeta", nargs="?", default=".")
+    ap.add_argument("--puerto", type=int, default=8420)
+    ap.add_argument("--cerrar-solo", action="store_true", help="cerrarse cuando nadie tenga la página abierta")
+    a = ap.parse_args()
+    s = servidor(a.carpeta, a.puerto)
+    if a.cerrar_solo:
+        cerrar_sin_pagina(s)
+    print(f"Ghostwriter en http://localhost:{a.puerto}  (Ctrl+C para cerrar)", flush=True)
+    try:
+        s.serve_forever()
+    except KeyboardInterrupt:
+        pass

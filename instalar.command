@@ -1,0 +1,77 @@
+#!/bin/bash
+# Instala Ghostwriter en este Mac: dependencias, la app Ghostwriter.app y, si quieres, el modelo de IA.
+# Se puede repetir sin miedo: arregla lo que falte y deja tus historias como estaban.
+set -e
+cd "$(dirname "$0")"
+GW="$(pwd)"
+MODELO="qwen3:8b"
+echo "== Ghostwriter: instalación =="
+
+# 1. Python 3.9 o más nuevo (macOS lo trae con las herramientas de línea de comandos).
+PY=""
+for c in python3.13 python3.12 python3.11 python3.10 python3; do
+  p="$(command -v $c || true)"
+  [ -z "$p" ] && continue
+  if [ "$p" = /usr/bin/python3 ] && ! xcode-select -p >/dev/null 2>&1; then continue; fi
+  if "$p" -c 'import sys; sys.exit(sys.version_info < (3, 9))' 2>/dev/null; then PY="$p"; break; fi
+done
+if [ -z "$PY" ]; then
+  echo "Falta Python. Instálalo con:  xcode-select --install   (o desde python.org) y vuelve a abrir este instalador."
+  exit 1
+fi
+echo "Python: $("$PY" --version) ($PY)"
+
+# 2. Entorno propio con sus dependencias.
+if [ ! -x .venv/bin/python ] || ! .venv/bin/python -c 'pass' 2>/dev/null; then
+  rm -rf .venv
+  "$PY" -m venv .venv
+fi
+.venv/bin/python -m pip install -q --disable-pip-version-check -r requirements.txt
+.venv/bin/python -c 'import z3, ghostwriter, interfaz' && echo "Dependencias: bien"
+
+# 3. La app, con la ruta de esta carpeta dentro.
+APP="$GW/Ghostwriter.app"
+rm -rf "$APP"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp icono.icns "$APP/Contents/Resources/icono.icns"
+cat > "$APP/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleName</key><string>Ghostwriter</string>
+  <key>CFBundleDisplayName</key><string>Ghostwriter</string>
+  <key>CFBundleIdentifier</key><string>local.ghostwriter</string>
+  <key>CFBundleExecutable</key><string>Ghostwriter</string>
+  <key>CFBundleIconFile</key><string>icono</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>1.0</string>
+  <key>LSMinimumSystemVersion</key><string>11.0</string>
+  <key>NSHighResolutionCapable</key><true/>
+</dict></plist>
+PLIST
+sed "s|@GW@|$GW|" abrir.sh > "$APP/Contents/MacOS/Ghostwriter"
+chmod +x "$APP/Contents/MacOS/Ghostwriter"
+echo "App: $APP"
+
+# 4. La IA (opcional): Ollama y el modelo.
+OLLAMA="$(command -v ollama || true)"
+[ -z "$OLLAMA" ] && [ -x /Applications/Ollama.app/Contents/Resources/ollama ] && OLLAMA=/Applications/Ollama.app/Contents/Resources/ollama
+if [ -z "$OLLAMA" ]; then
+  echo "IA: falta Ollama. Ghostwriter funciona sin él, pero para los botones «con IA» instálalo desde https://ollama.com"
+  echo "    y vuelve a abrir este instalador para descargar el modelo."
+else
+  if ! curl -s -m 2 http://localhost:11434/api/tags >/dev/null; then
+    open -a Ollama 2>/dev/null || ("$OLLAMA" serve >/dev/null 2>&1 &)
+    for i in $(seq 1 30); do curl -s -m 1 http://localhost:11434/api/tags >/dev/null && break; sleep 1; done
+  fi
+  if "$OLLAMA" list 2>/dev/null | awk '{print $1}' | grep -qx "$MODELO"; then
+    echo "IA: Ollama y el modelo $MODELO, listos"
+  else
+    read -r -p "IA: falta el modelo $MODELO (unos 5 GB). ¿Lo descargo ahora? [s/N] " r
+    if [[ "$r" =~ ^[sS] ]]; then "$OLLAMA" pull "$MODELO"; else echo "    Cuando quieras: ollama pull $MODELO"; fi
+  fi
+fi
+
+echo
+echo "Listo. Abre Ghostwriter.app (puedes arrastrarla a Aplicaciones o al Dock)."
+echo "Tus historias se guardan en Documentos/Ghostwriter."

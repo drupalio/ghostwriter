@@ -1,0 +1,247 @@
+# Ejemplo completo: usa todas las opciones de Ghostwriter.
+# Tiene tres fallos puestos a propósito (escenas 15 y 16) para que veas cómo avisa.
+
+historia "La sal de Ordaz"
+manuscrito "ordaz.md"
+
+# ---------------------------------------------------------------- personajes
+personaje Elena nace 1991-02-11
+personaje Julián nace 1986-09-03
+personaje Rosa nace 1938-06-20
+personaje Andrés nace 1960-01-15
+personaje Iván                          # el notario: no sabemos cuándo nació
+
+relacion Rosa "madre de" Andrés         # se comprueba con las edades
+relacion Andrés "padre de" Elena
+relacion Andrés "padre de" Julián
+relacion Julián "hermano de" Elena
+relacion Iván "notario de" Rosa
+
+dato Julián "color de los ojos" "grises"
+
+# ---------------------------------------------------------------- lugares
+lugar Ordaz
+lugar Puerto en Ordaz
+lugar Casa en Ordaz
+lugar Faro en Ordaz
+lugar Iglesia en Ordaz
+lugar Taberna en Ordaz
+lugar Bilbao
+lugar Notaría en Bilbao
+viaje Ordaz Bilbao 2h
+
+# ---------------------------------------------------------------- secretos
+secreto testamento "Rosa escondió su testamento nuevo en el faro"
+secreto incendio "Julián provocó sin querer el incendio en que murió su padre"
+secreto venta "Julián ya tiene un comprador para la casa"
+sabe Julián incendio
+sabe Rosa testamento
+sabe Julián venta
+
+# ---------------------------------------------------------------- trama
+hilo testamento "¿Dónde está el testamento nuevo de Rosa?"
+hilo incendio "¿Quién prendió la barca de Andrés?"
+hilo comprador "¿Quién quiere comprar la casa?" abierto "se resuelve en el segundo libro"
+
+objeto llave de Rosa
+objeto testamento en Faro
+objeto mechero de Andrés
+objeto cuaderno de Iván
+
+# ---------------------------------------------------------------- reglas del mundo
+suceso temporal "un temporal azota la costa"
+suceso marea "hay marea viva"
+suceso corte "la carretera de la costa queda cortada"
+suceso inundacion "el mar entra en el puerto"
+suceso salida "alguien sale de Ordaz hacia Bilbao"
+suceso confesion "Julián confiesa lo del incendio"
+suceso perdon "Elena perdona a Julián"
+regla temporal causa corte "el desprendimiento de siempre"
+regla temporal y marea causa inundacion
+regla corte impide salida
+regla confesion puede perdon
+
+# ---------------------------------------------------------------- por dentro
+psique Elena miedo "el mar"
+psique Elena creencia "Julián nunca le ha mentido"
+psique Elena limite "entrar en el faro"
+psique Julián herida "la muerte de su padre"
+psique Julián deseo "vender la casa y marcharse"
+psique Julián necesidad "que alguien lo perdone"
+psique Julián miedo "que Elena sepa la verdad"
+psique Rosa rasgo "terca"
+psique Rosa deseo "que la casa siga en la familia"
+psique Iván rasgo "meticuloso"
+
+vinculo Elena Julián afecto 3 confianza 3
+vinculo Julián Elena afecto 3 confianza 2
+vinculo Rosa Julián afecto 2 confianza -1
+vinculo Elena Iván afecto 0 confianza 0
+
+# ================================================================ escenas
+
+escena 1 "La vuelta"
+  cuando 2025-11-14 17:00 | "a las cinco de la tarde del 14 de noviembre"
+  dura 30m
+  en Puerto | "dejó a Elena en el puerto de Ordaz"
+  presentes Elena, Julián
+  presenta Elena
+  presenta Julián
+  edad Elena 34 | "Tenía treinta y cuatro años"
+  dato Julián "color de los ojos" "grises" | "los mismos ojos grises de su padre"
+  emocion Elena "inquietud" 2 | "llevaba nueve sin volver"
+
+escena 2 "La cena"
+  tras 1 al menos 2h como mucho 6h | "Esa noche"
+  dura 2h
+  en Casa | "en la casa de la cuesta"
+  presentes Elena, Julián, Rosa
+  presenta Rosa
+  edad Rosa 87 | "a sus ochenta y siete años"
+  lector sabe venta | "llevaba doblada la oferta de un comprador de Madrid"
+  abre comprador | "la oferta de un comprador de Madrid"
+
+escena 3 "El puerto"
+  cuando 11-15                              # sin año: el año lo deduce del orden
+  tras 2 al menos 8h como mucho 1d | "A la mañana siguiente"
+  dia sábado | "Era sábado"
+  en Puerto
+  presentes Elena, Julián
+  abre incendio | "Nunca supimos quién prendió la barca"
+  lector pista incendio | "dio un rodeo largo para no pisar la grada"
+
+escena 4 "El notario"
+  cuando 2025-11-17 10:00 | "El lunes, a las diez"
+  dia lunes | "El lunes"
+  en Casa
+  presentes Elena, Iván
+  presenta Iván | "Se presentó como Iván Salas, notario de Bilbao"
+  abre testamento | "el testamento nuevo no está en la notaría"
+
+escena 5 "La llave"
+  tras 4 al menos 8h como mucho 16h | "Aquella noche"
+  en Casa
+  presentes Elena, Rosa
+  da Rosa llave a Elena | "Le puso en la mano una llave de hierro"
+  avanza testamento | "Está donde tu padre guardaba la luz"
+  lector pista testamento | "Es la llave del faro"
+  emocion Elena "desconcierto" 3 | "Elena prometió sin entender lo que prometía"
+
+escena 6 "La campana"
+  cuando 2025-11-18 06:00 | "El martes 18 de noviembre, de madrugada"
+  dia martes | "El martes"
+  en Casa
+  presentes Elena, Julián, Rosa
+  muere Rosa | "Rosa murió en su cama"
+  emocion Julián "culpa" 3 | "se quedó en la puerta, sin entrar"
+
+escena 7 "Agosto de 1999"       # salto atrás
+  cuando 1999-08-12 22:00 | "Aquella noche del 12 de agosto"
+  en Puerto | "jugaba con él en la grada"
+  presentes Julián, Andrés
+  presenta Andrés | "Cuando Andrés llegó corriendo"
+  edad Julián 12 | "Julián tenía doce años"
+  edad Andrés 39 | "Andrés tenía treinta y nueve años"
+  coge Julián mechero porque "se lo quitó a su padre" | "le había quitado a su padre el mechero de plata"
+  muestra mechero | "el mechero de plata"
+  avanza incendio | "Nadie vio cómo empezó el fuego"
+  lector ignora incendio | "Nadie vio cómo empezó el fuego"
+  muere Andrés | "Murió entre las llamas"
+  sufre Julián "quemadura en la mano" | "Julián se quemó la mano derecha"
+  dato Faro "luz" "encendida" | "la luz del faro seguía encendida"
+
+escena 8 "El funeral"
+  cuando 2025-11-20 12:00 | "El jueves enterraron a Rosa"
+  dia jueves | "El jueves"
+  en Iglesia | "en la puerta de la iglesia"
+  presentes Elena, Julián, Iván
+  revela Julián venta a Elena | "Tengo un comprador para la casa"
+  avanza comprador | "Alguien de Madrid. No quiere que se sepa su nombre todavía"
+  emocion Elena "tristeza" 3
+
+escena 9 "El faro"
+  cuando 2025-11-21 21:00 | "El viernes por la noche"
+  dia viernes | "El viernes"
+  en Faro | "Elena subió sola al faro"
+  presentes Elena
+  contradice Elena limite "entrar en el faro" porque "es la única forma de encontrar el testamento" | "era la única forma de encontrar el testamento"
+  usa Elena llave | "La llave giró con un chasquido"
+  cambia Faro "luz" "apagada" porque "cerraron el faro en 2010" | "la luz estaba apagada desde que cerraron el faro en 2010"
+  coge Elena testamento | "había un sobre lacrado"
+  descubre Elena testamento | "era el testamento de Rosa"
+  cierra testamento | "era el testamento de Rosa"
+  lector necesita testamento
+  emocion Elena "miedo" 4 | "con las manos temblando"
+
+escena 10 "El temporal"
+  cuando 2025-11-22 12:00 | "El sábado"
+  dia sábado | "El sábado"
+  en Ordaz
+  presentes Elena, Iván
+  ocurre temporal | "se levantó un temporal como no se recordaba en años"
+  ocurre corte | "un desprendimiento cortó la carretera de la costa"
+  evita salida Iván porque "la carretera está cortada" | "La carretera de la costa está cortada"
+  sufre Iván "tobillo torcido" | "se torció el tobillo"
+  deja Elena testamento en Casa | "Elena guardó el testamento en el cajón de la cómoda de la casa"
+
+escena 11 "La marea"
+  tras 10 al menos 12h como mucho 18h | "Esa misma madrugada"
+  en Puerto | "el mar entró en el puerto"
+  presentes Elena, Julián
+  ocurre marea | "la marea viva"
+  ocurre inundacion | "el mar entró en el puerto"
+  contradice Elena miedo "el mar" porque "salva las redes como hacía su padre" | "Era lo que hacía papá"
+  revela Elena testamento a Julián | "he encontrado el testamento de la abuela"
+
+escena 12 "La ceniza"
+  cuando 2025-11-23 22:00 | "El domingo por la noche"
+  dia domingo | "El domingo"
+  en Casa | "Elena oyó ruido en la casa"
+  presentes Elena, Julián
+  coge Julián testamento | "con el sobre lacrado en una mano"
+  usa Julián mechero | "el mechero de plata en la otra"
+  menciona Julián testamento | "Ya no hay testamento"
+  destruye testamento | "el testamento ardió"
+  emocion Elena "rabia" 5 | "Elena sintió una rabia que no sabía que tenía"
+
+escena 13 "La confesión"
+  cuando 2025-11-24 10:00 | "El lunes"
+  dia lunes | "El lunes"
+  en Casa | "en la cocina"
+  presentes Elena, Julián
+  ocurre confesion Julián | "Fui yo"
+  revela Julián incendio a Elena | "Estaba jugando con el mechero de papá"
+  cierra incendio | "Lo de la barca"
+  supera Elena creencia "Julián nunca le ha mentido" | "llevaba veinticinco años mintiéndole"
+  supera Julián miedo "que Elena sepa la verdad"
+  vinculo Elena Julián afecto 1 confianza -2 porque "le ocultó el incendio veinticinco años"
+  emocion Julián "vergüenza" 4 | "la mano de la cicatriz escondida en el bolsillo"
+
+escena 14 "El sueño"
+  tras 13 al menos 10h como mucho 16h | "Esa noche"
+  en Faro | "en lo alto del faro"
+  presentes Elena, Rosa
+  intencional vida "Elena lo está soñando"
+  dato Faro "luz" "encendida" | "con la luz encendida"
+  intencional dato "es un sueño"
+
+escena 15 "La carretera"
+  cuando 2025-11-26 10:30 | "a las diez y media"
+  dia miércoles | "El miércoles"
+  dura 30m
+  en Puerto | "en el puerto"
+  presentes Elena, Iván
+  evita corte porque "abren la carretera" | "abrieron la carretera a las nueve"
+  ocurre salida Iván | "se despidió de Elena"
+  sana Iván "tobillo torcido" | "ya caminaba sin cojear"
+  pendiente "¿Aceptará un juez la foto del testamento?"
+  # Fallo a propósito: el afecto salta de 0 a 3 sin un porque
+  vinculo Elena Iván afecto 3 confianza 3
+
+escena 16 "Bilbao"
+  # Fallo a propósito: de Ordaz a Bilbao hay 2 horas y solo pasa media
+  cuando 2025-11-26 11:00 | "A las once de la mañana del mismo miércoles"
+  en Notaría | "en la notaría de Bilbao"
+  presentes Elena, Iván
+  # Fallo a propósito: el cuaderno no había salido antes en el libro
+  usa Iván cuaderno | "Iván apuntaba las fechas en su cuaderno"

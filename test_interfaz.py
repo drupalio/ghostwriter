@@ -1,0 +1,334 @@
+import http.client
+import io
+import json
+import threading
+
+import pytest
+
+import ghostwriter as g
+import interfaz
+
+GHOST = """personaje A  #?
+lugar X
+escena 1 "uno"
+  en X | "en x"  #?
+  edad A 30  #?
+escena 2 "dos"
+  presentes A
+"""
+
+
+@pytest.fixture
+def taller(tmp_path):
+    (tmp_path / "h.ghost").write_text(GHOST, encoding="utf-8")
+    return interfaz.Taller(tmp_path)
+
+
+def pedir(taller, accion, linea=None, **k):
+    original = (taller.carpeta / "h.ghost").read_text(encoding="utf-8").splitlines()[linea - 1] if linea else None
+    return taller.cambiar({"archivo": "h.ghost", "accion": accion, "linea": linea, "original": original, **k})
+
+
+def test_aprobar_editar_anadir_y_deshacer(taller):
+    h = pedir(taller, "aprobar", 5)
+    assert [f["duda"] for f in h["hechos"] if f["escena"] == "1"] == [True, False]
+    pedir(taller, "editar", 5, texto="edad A 31")
+    pedir(taller, "anadir", escena="1", texto="presentes A")
+    pedir(taller, "aprobar_escena", escena="1")
+    e = g.leer((taller.carpeta / "h.ghost").read_text(encoding="utf-8")).escenas
+    assert e["1"].edades[0][1] == 31 and e["1"].presentes == ["A"] and e["2"].presentes == ["A"]
+    for _ in range(4):
+        h = pedir(taller, "deshacer")
+    assert (taller.carpeta / "h.ghost").read_text(encoding="utf-8") == GHOST and not h["deshacer"]
+
+
+def test_un_cambio_invalido_no_se_guarda(taller):
+    for accion, linea, k in [("editar", 5, {"texto": "edad Z 3"}), ("rechazar", 1, {}),
+                             ("anadir", None, {"escena": "1", "texto": 'escena 9 "x"'})]:
+        with pytest.raises(g.ErrorGhost):
+            pedir(taller, accion, linea, **k)
+    with pytest.raises(g.ErrorGhost, match="ha cambiado"):
+        taller.cambiar({"archivo": "h.ghost", "accion": "rechazar", "linea": 5, "original": "otra"})
+    assert (taller.carpeta / "h.ghost").read_text(encoding="utf-8") == GHOST
+
+
+def test_no_sale_de_la_carpeta(taller):
+    with pytest.raises(g.ErrorGhost):
+        taller.historia("../h.ghost")
+
+
+def test_rechaza_otras_paginas(taller):
+    s = interfaz.servidor(taller.carpeta, 0)
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    p = s.server_address[1]
+
+    def estado(cabeceras):
+        c = http.client.HTTPConnection("127.0.0.1", p)
+        c.request("POST", "/api/cambiar", json.dumps({"archivo": "h.ghost", "accion": "deshacer"}),
+                  {"Content-Type": "application/json", **cabeceras})
+        return c.getresponse().status
+
+    assert estado({}) == 200
+    assert estado({"Origin": "http://malo.example"}) == 403
+    assert estado({"Host": "malo.example"}) == 403
+    s.shutdown()
+
+
+@pytest.fixture
+def con_texto(tmp_path):
+    t = interfaz.Taller(tmp_path)
+    t.crear({"titulo": "Mi Novela: uno"})
+    return t
+
+
+def hacer(t, accion, **k):
+    return t.cambiar({"archivo": "mi-novela-uno.ghost", "accion": accion, **k})
+
+
+def test_escribir_desde_cero(con_texto):
+    t = con_texto
+    hacer(t, "anadir", escena=None, texto="personaje Ana")
+    hacer(t, "anadir", escena=None, texto="personaje Eva")
+    hacer(t, "escena", titulo="Alba", texto="Ana despierta.", despues_de=None)
+    h = hacer(t, "escena", titulo="Noche", texto="Eva duerme.", despues_de="1")
+    assert [(e["id"], e["prosa"]) for e in h["escenas"]] == [("1", "Ana despierta."), ("2", "Eva duerme.")]
+    h = hacer(t, "prosa", escena="1", original="Ana despierta.", texto="Ana ríe.\n\nY calla.")
+    assert h["escenas"][0]["prosa"] == "Ana ríe.\n\nY calla." and h["escenas"][1]["prosa"] == "Eva duerme."
+    md = t.carpeta / "mi-novela-uno.md"
+    antes = md.read_text(encoding="utf-8")
+    for malo in ("", "a\n\n***\n\nb", "a\n## b\nc"):
+        with pytest.raises(g.ErrorGhost):
+            hacer(t, "prosa", escena="1", original="Ana ríe.\n\nY calla.", texto=malo)
+    assert md.read_text(encoding="utf-8") == antes
+    assert hacer(t, "deshacer")["escenas"][0]["prosa"] == "Ana despierta."
+    assert len(hacer(t, "deshacer")["escenas"]) == 1 and "Eva" not in md.read_text(encoding="utf-8")
+    md.write_text("otra cosa", encoding="utf-8")
+    with pytest.raises(g.ErrorGhost, match="fuera"):
+        hacer(t, "deshacer")
+
+
+def test_tiempo_conserva_la_cita(taller):
+    pedir(taller, "anadir", escena="2", texto='cuando 2020 | "x"')
+    h = pedir(taller, "tiempo", escena="2", lineas=["cuando 2020", "dura 2h", "tras 1 al menos 1h"])
+    crudos = [f["crudo"] for f in h["hechos"] if f["escena"] == "2"]
+    assert sorted(crudos) == sorted(["dura 2h", "tras 1 al menos 1h", "presentes A", 'cuando 2020 | "x"'])
+    h = pedir(taller, "tiempo", escena="2", lineas=[])
+    assert [f["crudo"] for f in h["hechos"] if f["escena"] == "2"] == ["presentes A"]
+
+
+def test_releer_solo_anade_lo_nuevo():
+    e = g.leer('personaje A\npersonaje B\nlugar X\nescena 1 "u"\n en X\n presentes A').escenas["1"]
+    n = interfaz.Taller._no_anotadas(['en X | "x"', "presentes A, B", 'edad A 3 | "tres"', 'edad B 4 | "c"'],
+                                     ["  en X", "  presentes A", "  edad A 3  #?"], e)
+    assert n == ["presentes B", 'edad B 4 | "c"']
+
+
+ESTILOS = {"titulos": "# T\n\n## A\n\nuno\n\n## B\n\ndos\n\n## C\n\ntres\n",
+           "rayas": "# T\n\nuno\n\n***\n\ndos\n\n***\n\ntres\n",
+           "numeros": "# T\n\n**1.** uno\n\n**2.** dos\n\n**3.** tres\n"}
+
+
+@pytest.mark.parametrize("estilo", ESTILOS)
+def test_organizar_escenas(tmp_path, estilo):
+    (tmp_path / "m.md").write_text(ESTILOS[estilo], encoding="utf-8")
+    ghost = ('manuscrito "m.md"\npersonaje P\n\nescena 1 "A"\n  edad P 1\n\nescena 2 "B"\n  tras 1 al menos 2h\n\n'
+             'escena 3 "C"\n  tras 2 | "tres"\n')
+    (tmp_path / "h.ghost").write_text(ghost, encoding="utf-8")
+    t = interfaz.Taller(tmp_path)
+
+    def ver(h):
+        return [(e["id"], e["titulo"], e["prosa"], [f["crudo"] for f in h["hechos"] if f["escena"] == e["id"]])
+                for e in h["escenas"]]
+
+    # la última pasa a ser la primera: las referencias siguen a su escena
+    assert ver(pedir(t, "organizar", escena="3", titulo="Z", despues_de=None)) == [
+        ("1", "Z", "tres", ['tras 3 | "tres"']), ("2", "A", "uno", ["edad P 1"]), ("3", "B", "dos", ["tras 2 al menos 2h"])]
+    if estilo == "titulos":
+        assert "## Z" in (tmp_path / "m.md").read_text(encoding="utf-8")
+    # insertar en medio y borrar
+    h = pedir(t, "escena", titulo="N", texto="nueva", despues_de="1")
+    assert [x[:3] for x in ver(h)] == [("1", "Z", "tres"), ("2", "N", "nueva"), ("3", "A", "uno"), ("4", "B", "dos")]
+    assert ver(h)[0][3] == ['tras 4 | "tres"']
+    h = pedir(t, "borrar_escena", escena="4")
+    assert [x[2] for x in ver(h)] == ["tres", "nueva", "uno"] and ver(h)[0][3] == []
+    # deshacer sigue funcionando tras cerrar y abrir el programa
+    t = interfaz.Taller(tmp_path)
+    for _ in range(3):
+        h = pedir(t, "deshacer")
+    assert (tmp_path / "h.ghost").read_text(encoding="utf-8") == ghost and not h["deshacer"]
+    assert (tmp_path / "m.md").read_text(encoding="utf-8") == ESTILOS[estilo]
+
+
+def test_organizar_exige_archivos_iguales(tmp_path):
+    (tmp_path / "m.md").write_text(ESTILOS["rayas"], encoding="utf-8")
+    (tmp_path / "h.ghost").write_text('manuscrito "m.md"\nescena 1 "A"\n', encoding="utf-8")
+    with pytest.raises(g.ErrorGhost, match="no coinciden"):
+        pedir(interfaz.Taller(tmp_path), "borrar_escena", escena="1")
+
+
+def test_word():
+    import io
+    import xml.dom.minidom
+    import zipfile
+
+    import exportar
+    z = zipfile.ZipFile(io.BytesIO(exportar.a_word("# T\n## A & B\nuno *dos* **tres** <x>\n\n—Hola\n***\nfin", "T")))
+    for n in z.namelist():
+        xml.dom.minidom.parseString(z.read(n))
+    d = z.read("word/document.xml").decode()
+    assert "A &amp; B" in d and "<w:i/></w:rPr><w:t xml:space=\"preserve\">dos<" in d and d.count("Separador") == 1
+
+
+@pytest.mark.parametrize("linea, espera", [
+    ('usa Marta llave porque "la robó"', "Marta usa «llave», porque la robó"),
+    ("deja Marta llave en Piso", "Marta deja «llave» en Piso"),
+    ("lector pista soborno", "El lector recibe una pista de «soborno»"),
+    ('hilo carta "¿Quién?" abierto "tomo 2"', "Hilo «carta»: ¿Quién? (queda abierto: tomo 2)"),
+])
+def test_frases_de_trama(linea, espera):
+    import ghostwriter
+    import interfaz
+    assert interfaz.frase([p[0] for p in ghostwriter.trocear(linea)]) == espera
+
+
+def test_sumar_trama_sin_repetir(tmp_path):
+    import ghostwriter
+    import interfaz
+    t = interfaz.Taller(tmp_path)
+    texto = """personaje Ana
+personaje Leo
+hilo pozo "¿Quién cavó junto al pozo?"
+objeto llave de Ana
+escena 1 "a"
+  coge Ana llave
+escena 2 "b"
+"""
+    fichas = ['hilo pozo "¿Quién ha cavado junto al pozo?"', 'hilo carta "¿Quién escribió la carta?"', "objeto llaves", "objeto sobre"]
+    hechos = {"1": ['abre pozo | "x"', 'muestra llaves | "x"', 'abre carta | "x"'],
+              "2": ['da Ana llaves a Leo | "x"', 'muestra sobre | "x"', 'sufre Leo "brazo roto" | "x"', 'muere Ana | "x"']}
+    robo = t._sumar_trama(texto, [], {"2": ['coge Leo llave porque "se lo quita a otro" | "x"']})[0]
+    assert '  coge Leo llave porque "se lo quita a otro" | "x"  #?' in robo
+    assert t._sumar_trama(robo, [], {"2": ['coge Leo llave porque "otra razón" | "x"']})[1] == 0
+    nuevo, n = t._sumar_trama(texto, fichas, hechos)
+    h = ghostwriter.leer(nuevo)
+    assert list(h.hilos) == ["pozo", "carta"] and list(h.objetos) == ["llave", "sobre"] and n == 7
+    assert [(v, a) for v, a, _, _ in h.sucesos] == [
+        ("coge", ["Ana", "llave"]), ("abre", ["carta"]), ("da", ["Ana", "llave", "a", "Leo"]), ("muestra", ["sobre"]),
+        ("sufre", ["Leo", "brazo roto"]), ("muere", ["Ana"])]
+    assert t._sumar_trama(nuevo, fichas, hechos)[1] == 0
+    lineas = nuevo.splitlines()
+    i = next(i for i, l in enumerate(lineas) if l.startswith("hilo carta"))
+    t._cambiar_linea(lineas, "rechazar", {"linea": i + 1, "original": lineas[i]})
+    assert "carta" not in "\n".join(lineas) and ghostwriter.leer("\n".join(lineas))
+
+
+def test_reglas_en_la_historia(tmp_path):
+    import interfaz
+    (tmp_path / "a.ghost").write_text("""personaje Ana
+suceso magia "alguien usa magia"
+suceso luna "es luna llena"
+suceso olvido "pierde un recuerdo"
+regla magia y luna causa olvido "siempre se cobra"
+escena 1 "a"
+  ocurre luna
+  ocurre magia Ana porque "tiene prisa"
+""", encoding="utf-8")
+    h = interfaz.Taller(tmp_path).historia("a.ghost")
+    frases = [x["frase"] for x in h["hechos"]]
+    assert "Si «alguien usa magia» y «es luna llena», pasa «pierde un recuerdo»: siempre se cobra" in frases
+    assert frases[-1].startswith("Ocurre «alguien usa magia» a Ana") and "tiene prisa" in frases[-1]
+    assert len(h["momentos"]) == 2 and h["reglas"][0]["causas"] == ["magia", "luna"]
+    assert [p["suceso"] for p in h["momentos"][-1]["predicciones"]] == ["olvido"]
+
+
+def test_futuros_se_guardan_y_caducan(tmp_path, monkeypatch):
+    import time
+    import interfaz
+    (tmp_path / "a.md").write_text("**1.** Ana llegó.\n\n**2.** Ana huyó.\n", encoding="utf-8")
+    original = 'manuscrito "a.md"\npersonaje Ana\nescena 1 "a"\nescena 2 "b"\n'
+    (tmp_path / "a.ghost").write_text(original, encoding="utf-8")
+    leido = []
+    def buscar(h, escenas, *a):
+        leido.extend(i for i, _ in escenas)
+        o = lambda q, p: {"que": q, "cita": "Ana llegó.", "escena": "1", "peso": p}
+        return {"corto": [o("A", .6), o("B", .3), o("C", .1)], "medio": [], "largo": []}, []
+    monkeypatch.setattr(interfaz.extraer, "buscar_futuros", buscar)
+    monkeypatch.setattr(interfaz.extraer, "comprobar_ia", lambda m: None)
+    t = interfaz.Taller(tmp_path)
+    t.futuros({"archivo": "a.ghost", "escena": "1"})
+    while t.tarea["estado"] == "leyendo":
+        time.sleep(.01)
+    assert t.tarea["estado"] == "listo" and leido == ["1"]  # no mira el futuro ya escrito
+    h = t.historia("a.ghost")
+    assert not h["futuros"]["1"]["vieja"] and not h["deshacer"]
+    assert (tmp_path / "a.ghost").read_text(encoding="utf-8") == original
+    h = t.descartar({"archivo": "a.ghost", "escena": "1", "plazo": "corto", "que": "A"})
+    assert [round(x["peso"], 2) for x in h["futuros"]["1"]["plazos"]["corto"]] == [.75, .25]
+    (tmp_path / "a.md").write_text("**1.** Ana llegó.\n\n**2.** Otra cosa.\n", encoding="utf-8")
+    assert not t.historia("a.ghost")["futuros"]["1"]["vieja"]  # cambió algo posterior
+    (tmp_path / "a.md").write_text("**1.** Leo llegó.\n\n**2.** Otra cosa.\n", encoding="utf-8")
+    assert t.historia("a.ghost")["futuros"]["1"]["vieja"]
+
+
+def test_descartar_no_bloquea_el_servidor(taller):
+    s = interfaz.servidor(taller.carpeta, 0)
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    c = http.client.HTTPConnection("127.0.0.1", s.server_address[1], timeout=10)
+    c.request("POST", "/api/descartar", json.dumps({"archivo": "h.ghost", "escena": "1", "plazo": "corto", "que": "x"}),
+              {"Content-Type": "application/json"})
+    assert c.getresponse().status == 200
+    s.shutdown()
+
+
+def test_ensayar_no_guarda_y_escena_con_hechos(tmp_path):
+    (tmp_path / "a.md").write_text("**1.** Ana llegó.\n\n**2.** Leo huyó.\n", encoding="utf-8")
+    original = """manuscrito "a.md"
+personaje Ana
+personaje Leo
+hilo robo "¿Quién robó?"
+
+escena 1 "a"
+  abre robo
+
+escena 2 "b"
+  presentes Leo
+"""
+    (tmp_path / "a.ghost").write_text(original, encoding="utf-8")
+    t = interfaz.Taller(tmp_path)
+    r = t.ensayar({"archivo": "a.ghost", "despues_de": "1", "hechos": ["presentes Ana, Leo", "cierra robo"]})
+    assert r == {"choca": [], "duda": [], "abre": [], "cierra": ["¿Quién robó?"]}
+    assert t.ensayar({"archivo": "a.ghost", "despues_de": "1", "hechos": ["muere Leo"]})["choca"]
+    assert not t.ensayar({"archivo": "a.ghost", "escena": "2", "hechos": ["muere Leo"]})["choca"]
+    assert (tmp_path / "a.ghost").read_text(encoding="utf-8") == original
+    h = t.cambiar({"archivo": "a.ghost", "accion": "escena", "titulo": "Idea", "texto": "[Idea.]", "despues_de": "1",
+                   "hechos": ["presentes Ana, Leo", "cierra robo"]})
+    assert [e["presentes"] for e in h["escenas"]] == [[], ["Ana", "Leo"], ["Leo"]] and not h["avisos"]
+    t.cambiar({"archivo": "a.ghost", "accion": "deshacer"})
+    assert (tmp_path / "a.ghost").read_text(encoding="utf-8") == original
+
+
+def test_avisa_si_falta_la_ia(monkeypatch):
+    import extraer
+    def sin_ollama(*a, **k):
+        raise OSError("connection refused")
+    monkeypatch.setattr(extraer.urllib.request, "urlopen", sin_ollama)
+    with pytest.raises(g.ErrorGhost, match="abre Ollama"):
+        extraer.comprobar_ia("qwen3:8b")
+
+    class Respuesta(io.BytesIO):
+        def __enter__(self): return self
+        def __exit__(self, *a): pass
+    monkeypatch.setattr(extraer.urllib.request, "urlopen",
+                        lambda *a, **k: Respuesta(b'{"models": [{"name": "llama3:latest"}]}'))
+    with pytest.raises(g.ErrorGhost, match="ollama pull qwen3:8b"):
+        extraer.comprobar_ia("qwen3:8b")
+    extraer.comprobar_ia("llama3")
+
+
+def test_se_cierra_sin_pagina(tmp_path):
+    import interfaz
+    s = interfaz.servidor(tmp_path, 0)
+    s.taller.visto -= 400
+    interfaz.cerrar_sin_pagina(s, paso=0.01)
+    s.serve_forever()  # vuelve en cuanto el vigilante lo cierra
+    s.server_close()

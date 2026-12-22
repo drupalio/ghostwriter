@@ -1,0 +1,13 @@
+# Entorno y cachés
+.venv/
+__pycache__/
+.pytest_cache/
+.claude/
+
+# Lo que crea el instalador o la app en cada equipo
+Ghostwriter.app/
+.ghostwriter/
+*.propuesta.ghost
+.~*
+~$*
+.DS_Store
