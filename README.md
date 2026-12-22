@@ -230,3 +230,7 @@ A `coge`, `usa`, `da`, `deja`, `muestra`, `vinculo` y `contradice`, `porque "mot
 - Una fecha sin año encaja si hay algún año que cuadre con todo lo demás, día de la semana incluido.
 - Un viaje no declarado solo impide estar en dos sitios a la vez.
 - Solo ve los hechos escritos en el `.ghost`; la IA puede dejarse alguno.
+
+## Licencia
+
+MIT. Ver [LICENSE](LICENSE).
