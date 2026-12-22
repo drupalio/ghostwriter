@@ -80,6 +80,13 @@ escena (cuándo, dónde, quién está, qué lleva y qué sabe cada uno). «Toda 
 avisos y lo que el libro aún debe. Si una escena no dice quién está, te propone a los personajes que salen nombrados
 en ella, con un botón para añadirlos; nombrar a alguien no siempre es que esté, así que decides tú.
 
+**Pulir la escena:** debajo, en el panel, lo que se puede mejorar en la prosa de esa escena. Sin IA, al momento:
+frases hechas, muletillas, palabras repetidas muy cerca, frases todas del mismo largo o que empiezan igual. Con el
+botón «Revisar con IA» (un minuto por escena, con el texto guardado) se añaden dos lectores: uno comprueba que lo
+anotado lo cuente de verdad el texto, y otro marca lo que suena a máquina (decir en vez de mostrar, finales que
+resumen, relleno). Pulsar un hallazgo selecciona la frase; si es una decisión tuya, «Descartar…» pide el porqué y no
+vuelve a salir. Si reescribes la escena, la revisión con IA hay que repetirla.
+
 **Guardar:** se guarda solo al dejar de escribir y al cambiar de pestaña (también con Cmd+S). Deshacer recuerda los
 cambios aunque cierres el programa. Si el archivo cambió por otro lado mientras escribías, no lo pisa.
 
@@ -212,6 +219,43 @@ Para arrancar desde la terminal en lugar de con `Ghostwriter.app`, usa el comand
 
 Para las pruebas: `.venv/bin/pip install pytest`. Funciona con Python 3.9 o más nuevo.
 
+## El arnés: escribir con un modelo
+
+Ghostwriter también sirve de arnés para que una IA escriba una novela, como Lean sirve a los modelos que demuestran
+teoremas: el modelo propone y el núcleo comprueba. El modelo declara el mundo y el plan del libro, con lo que debe
+contar cada escena (`debe`); para cada escena pide el estado (quién está dónde, qué sabe cada uno, qué sabe el lector),
+la escribe con sus anotaciones y el núcleo le contesta qué choca, qué queda sin explicar y qué le falta del plan. Lo
+que no se puede leer no se guarda.
+
+[arnes.py](arnes.py) lo ofrece como servidor MCP o desde la terminal, en JSON. Las instrucciones para el modelo, con un
+ejemplo, están en [ARNES.md](ARNES.md). Los proyectos son un `.ghost` y un `.md` normales: se abren en la app, y su
+«Deshacer» deshace lo que haya escrito el modelo.
+
+```bash
+claude mcp add ghostwriter -- "$PWD/.venv/bin/python" "$PWD/arnes.py" ~/Documents/Ghostwriter mcp
+```
+
+El núcleo garantiza que la historia no se contradiga. Para la prosa hay tres revisiones más, que el modelo tiene que
+cerrar antes de que el libro cuente como terminado:
+
+- **Estilo, sin IA**, en cada `escribir`: palabras repetidas muy cerca, frases hechas (las que repiten los modelos de
+  lenguaje, como «un escalofrío le recorrió»), muletillas que vuelven en el libro, frases todas del mismo largo, tres
+  frases seguidas que empiezan igual, adverbios en -mente, verbos de habla rebuscados, el «como ya sabes» en un
+  diálogo, y fórmulas que vuelven en tres escenas o más.
+- **El auditor**, con un modelo local distinto del que escribe: si la escena cuenta lo que dicen sus anotaciones (si
+  anota `muere Andrés` y Andrés solo se marcha, lo dice) y si cuenta algo que nadie anotó, como un personaje que ya
+  sabe un secreto.
+- **El crítico**, con el mismo modelo local: lo que un editor marcaría en rojo (decir en vez de mostrar, explicar de
+  más, diálogo artificial, imágenes gastadas, finales que resumen, relleno).
+
+Cada hallazgo lleva una cita literal de la escena; si la cita no está en el texto, se tira. El auditor y el crítico
+piden además una segunda opinión al modelo, con sus probabilidades, y se callan si no está claro. Un hallazgo se cierra
+reescribiendo la escena o con «descartar» y un motivo, que queda escrito. En la app, lo mismo está en el Editor, en
+«Pulir la escena». El modelo que revisa se cambia con la variable `GHOSTWRITER_REVISOR` (por defecto, el de la IA).
+
+Esto ayuda, pero no garantiza un libro bueno: el crítico local acierta en lo evidente y a veces marca cosas que
+funcionan. Por eso se puede descartar.
+
 ## Extraer hechos con IA (en local)
 
 Necesita [Ollama](https://ollama.com) abierto con el modelo `qwen3:8b`. El manuscrito no sale del equipo.
@@ -276,12 +320,24 @@ Antes de las escenas:
 | `lugar Café [en Madrid]` | Un lugar puede estar dentro de otro |
 | `viaje Madrid Lima 12h` | Duración mínima, en ambos sentidos |
 | `secreto hermanos "descripción"` | Algo que se puede saber o ignorar |
-| `sabe Luis hermanos` | Lo sabe desde el principio |
+| `sabe Luis hermanos [desde 2010-06]` | Lo sabe desde el principio, o desde esa fecha |
 | `dato Marta "color de los ojos" "negros"` | Algo que no cambia solo, de un personaje, lugar u objeto |
 | `relacion Marta "hermana de" Luis` | Relación; dentro de una escena, vale desde ella |
 
 Entre escenas, `capitulo "título"` empieza un capítulo: las escenas que lo siguen son suyas hasta el siguiente.
 Solo agrupa; las escenas anteriores al primero no tienen capítulo.
+
+Lo que pasó fuera de las páginas va en un `trasfondo`: lleva fecha y hechos como una escena, pero no tiene texto ni
+cuenta para el lector. Cuenta para todo lo demás (quién tiene qué, quién sabe qué, quién está vivo):
+
+```
+trasfondo venta "Ramón vende el albarelo"
+  cuando 1982-03-14
+  presentes Ramón
+  deja Ramón albarelo porque "lo vende para pagar el casino"
+```
+
+En un trasfondo no van `debe`, hilos, `lector`, `presenta`, `soliloquio`, `aparte` ni `menciona`: son cosas del libro.
 
 Dentro de `escena ID "título"`:
 
@@ -301,6 +357,7 @@ Dentro de `escena ID "título"`:
 | `aparte Marta [hermanos]` | Lo dice delante de otros sin que lo oigan; lo sabe el lector, nadie más |
 | `intencional lugar "es un sueño"` | Acepta un choque (`tiempo`, `edad`, `lugar`, `conocimiento`, `vida`, `dato`) |
 | `pendiente "texto"` | Hueco de trama por resolver |
+| `debe muere Luis` | El plan: lo que la escena tiene que contar. No es cierto hasta que el texto lo anote; mientras, queda pendiente |
 
 Cualquier hecho admite una cita al final: `edad Marta 34 | "Sopló treinta y cuatro velas"`.
 `#` inicia un comentario.
@@ -332,6 +389,18 @@ La trama. Los hilos, objetos y secretos se declaran en las fichas; el resto va d
 | `sufre Luis "brazo roto"` · `sana Luis "brazo roto"` | Algo que le dura |
 | `muere Luis` | No puede estar en una escena posterior |
 
+Tipos y propiedades. Lo que puede valer algo lo declaras tú, y el núcleo rechaza lo demás («verd» no es un `Color`;
+sugiere «verde»):
+
+| Línea | Significado |
+|---|---|
+| `tipo Color := negro \| castaño \| verde` | Los valores posibles (con mayúscula). También hay `Personaje`, `Lugar`, `Objeto` y `Número` |
+| `propiedad ojos : Personaje → Color` | No cambia sin motivo: dos valores distintos chocan si no hay un `cambia` entre medias |
+| `estado herida : Personaje → Número` | Cambia cuando la historia lo dice |
+| `personaje Elena nace 1991 ojos castaño` | El valor en la ficha |
+| `ojos Elena verde` · `herida Elena 2` | El valor desde una escena (o en las fichas) |
+| `cambia ojos Elena verde porque "lentillas"` | Una propiedad que cambia, con su motivo |
+
 Las reglas del mundo. Los sucesos y las reglas van en las fichas:
 
 | Línea | Significado |
@@ -343,6 +412,25 @@ Las reglas del mundo. Los sucesos y las reglas van en las fichas:
 | `regla amuleto impide olvido` | No puede pasar mientras lo primero siga valiendo |
 | `ocurre magia [Marta]` | Pasa en esta escena |
 | `evita olvido [Marta] porque "lleva el amuleto"` | No llega a pasar, o deja de valer |
+
+Las leyes son reglas para todos a la vez: el núcleo las prueba con cada personaje (u objeto, lugar o secreto), escena a
+escena, en el orden de la cronología:
+
+| Línea | Significado |
+|---|---|
+| `ley filtro : ∀ p, usa p filtro → olvida p antes de 1d "borra la memoria"` | Si pasa lo primero, lo segundo tiene que pasar en ese plazo |
+| `ley amuleto : ∀ p, tiene p amuleto → ¬ olvida p` | Mientras valga lo primero, lo segundo no puede pasar |
+| `ley venenos : ∀ p, usa p llave → sabe p encargo` | Si lo segundo es un estado y no hay plazo, tiene que valer ya en esa escena |
+| `ley luto : ∀ p q, muere p ∧ … → ¬ … durante 7d` | Prohibido durante un tiempo |
+| `ley corte : ∀ p, rango p = plebeyo ∧ presente p → ¬ tiene p corona` | Con propiedades: `=`, `≠`, `<`, `>`, `≤`, `≥` |
+| `ley menores : ∀ p, edad p < 18 → ¬ usa p filtro` | La edad sale de la fecha de nacimiento |
+
+Lo que se puede preguntar: tus sucesos (`olvida p`), `muere`, `coge`, `usa`, `da`, `deja`, `destruye`, `muestra`,
+`descubre`, `revela`, `sufre`, `sana`, `presenta` (pasan en la escena) y `presente`, `en p Lugar`, `tiene`, `sabe`,
+`vivo`, `muerto`, `edad` y tus propiedades (valen en la escena). Se escribe igual con palabras: `para todo p,`, `y`,
+`no`, `entonces`, `->`. Una ley que no se cumple avisa como «sin explicar», con la escena; lo que debe pasar y aún no
+ha pasado queda pendiente. Como en el resto del núcleo, quien no consta que se enterara de un secreto no lo sabe.
+`intencional ley "motivo"` en la escena acepta el choque.
 
 A un hilo o a un secreto se le puede añadir `abierto "sigue en el segundo libro"` para que no avise.
 A `coge`, `usa`, `da`, `deja`, `muestra`, `vinculo` y `contradice`, `porque "motivo"`.

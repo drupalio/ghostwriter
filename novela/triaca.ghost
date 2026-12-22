@@ -1,0 +1,169 @@
+historia "La triaca"
+manuscrito "triaca.md"
+
+# ---------------------------------------------------------------- tipos
+tipo Oficio := tasadora | farmacéutico | dependienta | ama_de_llaves
+propiedad oficio : Personaje → Oficio
+
+# ---------------------------------------------------------------- personajes
+personaje Irene nace 1983-06-12 oficio tasadora         # de Valencia
+personaje Teresa nace 1964-02-20       # su madre; en 1982 trabajaba en la farmacia
+personaje Ramón nace 1938-03-03 oficio farmacéutico    # el de Cerrolobo
+personaje Pilar nace 1954-09-01 oficio ama_de_llaves    # la suya, durante cuarenta años
+personaje Andrés nace 1972-01-15       # el sobrino de Ramón, el heredero
+
+relacion Teresa "madre de" Irene
+relacion Andrés "sobrino de" Ramón
+
+psique Irene necesidad "entender a su madre"
+psique Teresa herida "la echaron del pueblo por ladrona"
+psique Pilar creencia "lo que pasa en la casa no sale de la casa"
+psique Andrés deseo "vender la casa y no volver"
+
+vinculo Teresa Ramón afecto 2 confianza 3
+vinculo Irene Andrés afecto 0 confianza 0
+
+# ---------------------------------------------------------------- lugares
+lugar Cerrolobo
+lugar Casa en Cerrolobo
+lugar Farmacia en Cerrolobo
+lugar Bar en Cerrolobo
+lugar Valencia
+lugar Piso en Valencia
+viaje Cerrolobo Valencia 2h30m
+
+# ---------------------------------------------------------------- secretos
+secreto acusacion "En 1982 Ramón echó a Teresa de la farmacia acusándola de robar el albarelo de la triaca"
+secreto venta "Fue el propio Ramón quien sacó el albarelo de la farmacia y lo vendió"
+secreto encargo "Ramón dejó dicho a Pilar que la llave del armario de los venenos solo se la diera a la hija de Teresa"
+sabe Ramón venta desde 1982-03-13
+sabe Ramón acusacion desde 1982-03
+sabe Andrés acusacion desde 1983       # se lo contaron de niño, en la familia
+sabe Teresa venta desde 1982-03        # nunca tuvo pruebas, pero lo supo desde que la echaron
+
+# ---------------------------------------------------------------- trama
+hilo eleccion "¿Por qué Ramón quiso que el inventario lo hiciera Irene?"
+hilo madre "¿Por qué Teresa no quiere oír hablar de Cerrolobo?"
+hilo albarelo "¿Qué fue del albarelo de la triaca?"
+hilo casa "¿Venderá Andrés la casa con todo lo que hay dentro?"
+
+# ---------------------------------------------------------------- reglas
+suceso nevada "nieva en la sierra"
+suceso cierre "cierran el puerto de Cerrolobo"
+suceso marcha "alguien se marcha del pueblo"
+regla nevada causa cierre
+regla cierre impide marcha
+
+objeto albarelo en Farmacia
+objeto llave de Ramón
+objeto libreta en Farmacia             # el libro de cuentas de 1982, en el armario de los venenos
+objeto carta en Farmacia               # la carta que Ramón nunca mandó
+
+dato Farmacia "botes en la lista de 1981" "cuarenta y ocho"
+
+# ---------------------------------------------------------------- leyes del mundo
+ley armario : ∀ p, coge p libreta → tiene p llave "la libreta está en el armario de los venenos, y solo abre esa llave"
+ley venenos : ∀ p, usa p llave ∧ oficio p ≠ farmacéutico → sabe p encargo "nadie abre ese armario sin saber para quién era"
+
+# ---------------------------------------------------------------- lo que pasó fuera de las páginas
+trasfondo venta "Ramón vende el albarelo en Zaragoza"
+  cuando 1982-03-14
+  presentes Ramón
+  deja Ramón albarelo porque "lo vende a Casa Lasala para pagar el casino"
+trasfondo encargo "Ramón le da la llave a Pilar"
+  cuando 2024-03
+  en Casa
+  presentes Ramón, Pilar
+  descubre Ramón encargo
+  revela Ramón encargo a Pilar
+  da Ramón llave a Pilar porque "solo para la hija de Teresa"
+
+
+# ---------------------------------------------------------------- plan
+capitulo "I. Cerrolobo"
+escena 1 "La última mañana"
+  debe en Casa
+  debe presentes Pilar, Ramón
+  debe muere Ramón
+  debe edad Pilar 70
+escena 2 "Una llamada del notario"
+  debe en Piso
+  debe presentes Irene, Teresa
+  debe abre eleccion
+  debe abre madre
+  debe edad Irene 41
+escena 3 "El botamen"
+  debe en Farmacia
+  debe presentes Irene, Andrés, Pilar
+  debe abre casa
+  debe edad Andrés 52
+escena 4 "Cuarenta y siete"
+  debe en Farmacia
+  debe presentes Irene, Pilar
+  debe abre albarelo
+  debe dato Farmacia "botes en la lista de 1981" "cuarenta y ocho"
+
+capitulo "II. Marzo de 1982"
+escena 5 "La noche del sábado"
+  debe en Farmacia
+  debe presentes Pilar, Ramón
+  debe coge Ramón albarelo
+  debe descubre Pilar venta
+  debe lector ignora venta
+  debe lector pista venta
+  debe edad Ramón 44
+escena 6 "El lunes"
+  debe en Farmacia
+  debe presentes Ramón, Teresa, Pilar
+  debe revela Ramón acusacion a Teresa, Pilar
+  debe edad Teresa 18
+  debe vinculo Teresa Ramón afecto -3 confianza -3
+
+capitulo "III. La nieve"
+escena 7 "El bar"
+  debe en Bar
+  debe presentes Irene, Andrés
+  debe revela Andrés acusacion a Irene
+  debe vinculo Irene Andrés afecto -2 confianza -2
+  debe ocurre nevada
+escena 8 "El puerto"
+  debe en Casa
+  debe presentes Irene, Andrés, Pilar
+  debe ocurre cierre
+  debe evita marcha Andrés
+  debe avanza madre
+escena 9 "La llave"
+  debe en Farmacia
+  debe presentes Irene, Pilar
+  debe revela Pilar encargo a Irene
+  debe da Pilar llave a Irene
+  debe avanza eleccion
+escena 10 "El armario de los venenos"
+  debe en Farmacia
+  debe presentes Irene
+  debe usa Irene llave
+  debe coge Irene libreta
+  debe coge Irene carta
+  debe descubre Irene venta
+  debe soliloquio Irene venta
+  debe cierra albarelo
+  debe cierra eleccion
+
+capitulo "IV. El inventario"
+escena 11 "Lo que se calló"
+  debe en Casa
+  debe presentes Irene, Andrés, Pilar
+  debe revela Irene venta a Andrés
+  debe contradice Pilar creencia "lo que pasa en la casa no sale de la casa"
+  debe cierra casa
+escena 12 "Las quitanieves"
+  debe en Cerrolobo
+  debe presentes Irene, Pilar
+  debe evita cierre
+  debe ocurre marcha Irene
+escena 13 "La carta"
+  debe en Piso
+  debe presentes Irene, Teresa
+  debe da Irene carta a Teresa
+  debe revela Irene venta a Teresa
+  debe cierra madre

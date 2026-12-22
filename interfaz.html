@@ -119,7 +119,7 @@ svg .flecha{fill:none;stroke:var(--acento);stroke-width:2}svg .flecha.puede{stro
 .camino button{display:flex;flex-direction:column;align-items:flex-start;height:auto;padding:4px 10px;font-size:13px;line-height:1.3}.camino button small{color:var(--suave);font-size:11px}
 .camino li.fin button{border-color:var(--acento);background:var(--verdef)}.camino li.aviso-g button{border:2px solid var(--ambar);background:var(--ambarf)}
 .palabras{max-width:900px;margin-top:20px}.palabras h2{font-size:16px}.palabras ul{padding-left:18px}.palabras li{margin:4px 0}.palabras button{border:0;background:transparent;padding:0;text-align:left;height:auto;color:var(--tinta)}
-.palabras button:hover{text-decoration:underline}.palabras small{display:block;color:var(--suave)}
+.palabras button:hover{text-decoration:underline}.pulir ul{padding-left:16px;margin:6px 0}.pulir li{margin:6px 0}.pulir small{display:block;color:var(--suave);font-style:italic}.pulir .mini{font-size:12px;padding:1px 6px;margin-top:2px}.palabras li.rota small{color:var(--rojo)}.palabras small{display:block;color:var(--suave)}
 @media(max-width:900px){#reglas{display:block}#futuro{border:0}}
 #futuro .plazo{margin:16px 0 4px;font-size:14px}#futuro .plazo small{margin-left:8px;color:var(--suave);font-weight:400}.idea{display:flex;gap:10px}.idea b{flex:none;min-width:42px}
 #futuro .ideas li{padding:10px 0}#futuro .ideas small button{display:inline;font-size:inherit}#futuro .ideas .acciones{margin-top:6px;gap:14px}.ideas meter{width:100%;height:8px;margin:4px 0}
@@ -512,7 +512,7 @@ function pintarReglas(){const ns=Object.keys(H.posibles),fin=H.orden.length-1,m=
  const cuando=el('select',{'aria-label':'Momento de la historia',onchange:e=>{momento=+e.target.value;pintarReglas()}},el('option',{value:-1},'antes de empezar el libro'),...H.orden.map((id,i)=>el('option',{value:i},`la escena ${id}. ${H.escenas.find(e=>e.id===id).titulo}${i===fin?' (el final)':''}`)));cuando.value=m;
  const cab=el('div',{},el('div',{class:'titular'},el('h1',{},'¿Cómo funciona tu mundo?'),el('button',{onclick:()=>reglaNueva()},'Añadir regla…')),
   el('p',{class:'dato guia'},'Tus reglas dicen qué provoca qué: «si hiela, el reloj se para». Ghostwriter sigue lo que ocurre en cada escena y te dice qué debería pasar después, o qué ha pasado sin motivo.'),
-  ns.length?problemasDe(a=>a.hechos.some(f=>['ocurre','evita','regla','suceso'].includes(verboDe(f.linea))),'Todo lo que ocurre tiene su causa y ninguna regla se contradice.'):'',
+  ns.length||(H.leyes||[]).length?problemasDe(a=>a.motivo.includes('ley «')||a.hechos.some(f=>['ocurre','evita','regla','suceso','ley'].includes(verboDe(f.linea))),(H.leyes||[]).length?'Todo lo que ocurre tiene su causa y se cumplen tus reglas y tus leyes.':'Todo lo que ocurre tiene su causa y ninguna regla se contradice.'):'',
   el('label',{class:'momento'},'Ver cómo está todo después de ',cuando));
  if(!ns.length){$('red').replaceChildren(cab,el('p',{class:'dato'},'Escribe cómo funciona tu mundo: «Si alguien usa magia, pierde un recuerdo». También vale para personas: «Si Marta descubre el soborno, puede romper con Luis». Después marca en las escenas lo que ocurre, y aquí verás qué debería pasar.'));$('futuro').replaceChildren(el('h1',{},'Qué viene ahora'),...sugerencias(m));return}
  const activos=new Set(M.activos.map(a=>a.suceso)),pred=k=>M.predicciones.filter(p=>p.suceso===k),S=caso?suponer(caso,activos):null;
@@ -537,8 +537,11 @@ function pintarReglas(){const ns=Object.keys(H.posibles),fin=H.orden.length-1,m=
   svg.append(sv('g',{class:'caso '+c+(S&&n!==caso&&!x0&&!act&&!S.frena.some(r=>r.suceso===n)?' apagado':''),tabindex:0,role:'button','aria-pressed':n===caso,'aria-label':`${H.posibles[n]}${e?', '+e:''}`,onclick:pon,onkeydown:v=>{if(v.key==='Enter'||v.key===' '){v.preventDefault();pon();document.querySelector('.caso.elegido')?.focus()}}},
    sv('title',{},H.posibles[n]),sv('rect',{x,y,width:AN,height:AL,rx:8}),...l.map((t,i)=>sv('text',{x:x+AN/2,y:y+(AL-alt)/2+13+i*16},t)),...(e?[sv('text',{class:'est',x:x+AN/2,y:y+(AL+alt)/2-3},e.length>30?e.slice(0,29)+'…':e)]:[])))}
  const ENTONCES={causa:'entonces',puede:'entonces puede que',impide:'entonces no puede ocurrir que'};
- const palabras=el('section',{class:'palabras'},el('h2',{},'Tus reglas, en palabras'),el('ul',{},...H.reglas.map(r=>{const f=H.hechos.find(x=>x.linea===r.linea),ya=M.activos.some(a=>a.suceso===r.suceso),debe=M.predicciones.some(p=>p.suceso===r.suceso&&p.seguro);
-  return el('li',{},el('button',{onclick:()=>ir(null,f.linea)},`Si ${r.causas.map(c=>H.posibles[c]).join(' y además ')}, ${ENTONCES[r.efecto]} ${H.posibles[r.suceso]}.`),el('small',{},[r.porque,ya?'ya ha pasado':debe?'debería pasar ya':''].filter(Boolean).join(' · ')))})));
+ const palabras=el('section',{class:'palabras'},...(H.reglas.length?[el('h2',{},'Tus reglas, en palabras')]:[]),el('ul',{},...H.reglas.map(r=>{const f=H.hechos.find(x=>x.linea===r.linea),ya=M.activos.some(a=>a.suceso===r.suceso),debe=M.predicciones.some(p=>p.suceso===r.suceso&&p.seguro);
+  return el('li',{},el('button',{onclick:()=>ir(null,f.linea)},`Si ${r.causas.map(c=>H.posibles[c]).join(' y además ')}, ${ENTONCES[r.efecto]} ${H.posibles[r.suceso]}.`),el('small',{},[r.porque,ya?'ya ha pasado':debe?'debería pasar ya':''].filter(Boolean).join(' · ')))})),
+  ...((H.leyes||[]).length?[el('h2',{},'Tus leyes'),el('p',{class:'dato'},'Valen para todos a la vez: el núcleo las prueba con cada personaje, objeto o lugar, escena a escena.'),
+   el('ul',{},...H.leyes.map(l=>{const rota=H.avisos.filter(a=>a.motivo.includes(`ley «${l.nombre}»`));
+    return el('li',{class:rota.length?'rota':''},el('button',{onclick:()=>ir(null,l.linea)},el('b',{},l.nombre+': '),l.frase),el('small',{},[l.porque,rota.length?`${rota.length} aviso${rota.length>1?'s':''}`:'se cumple'].filter(Boolean).join(' · ')))}))]:[]));
  $('red').replaceChildren(cab,el('p',{class:'dato',style:'margin:8px 0 4px'},'Cada caja es algo que puede pasar en tu historia; las flechas, qué provoca qué. Pulsa una caja para ver qué pasaría si ocurriera en ese momento.'),
   el('p',{class:'clave'},el('span',{},el('i',{class:'sw causa'}),'Lo provoca'),el('span',{},el('i',{class:'sw puede'}),'Puede provocarlo'),el('span',{},el('i',{class:'sw impide'}),'Lo impide'),el('span',{},el('i',{class:'sw activo'}),'Ya ha pasado'),el('span',{},el('i',{class:'sw seguro'}),'Debería pasar')),svg,palabras);
  const lis=(t,x)=>x.length?[el('h2',{},t),el('ul',{},...x)]:[],b=(t,s,f)=>el('li',{},el('button',{onclick:f},t),s?el('small',{},s):null),linea=l=>{const f=H.hechos.find(x=>x.linea===l);return()=>ir(f.escena,f.linea)};
@@ -934,8 +937,37 @@ async function pedirEstado(e){const caja=$('ed-estado');if(!e){caja.replaceChild
    ...(aqui.length?aqui.map(ficha):[el('p',{class:'dato'},'Nadie presente anotado.')]),
    fuera.length||r.lector.sabe.length||r.lector.hilos.length||r.reglas.length?el('details',{},el('summary',{class:'dato'},'Más: los demás, el lector, las reglas'),...fuera.map(ficha),
     el('p',{class:'dato'},'El lector sabe: '+(r.lector.sabe.join('; ')||'ningún secreto')+'. Espera respuesta: '+(r.lector.hilos.join('; ')||'nada')+'.'),
-    r.reglas.length?el('p',{class:'dato'},'Reglas en marcha: '+r.reglas.map(x=>x.suceso+(x.seguro?'':' (quizá)')).join('; ')):''):'')}
+    r.reglas.length?el('p',{class:'dato'},'Reglas en marcha: '+r.reglas.map(x=>x.suceso+(x.seguro?'':' (quizá)')).join('; ')):''):'',
+   ...(r.revision?.escrita?[pulir(e,r.revision)]:[]))}
  catch(err){if(t===edTurno)caja.replaceChildren(el('p',{class:'dato'},err.message))}}
+// Pulir: lo que el estilo, el auditor y el crítico ven en la escena. Cada cosa se arregla reescribiendo o se descarta
+// diciendo por qué.
+let edRevisando=null;
+function pulir(e,rv){
+ const sinGuardar=ED.md&&ED.md.texto!==ED.md.original;
+ const boton=el('button',{class:'mas',disabled:!!edRevisando||sinGuardar,title:sinGuardar?'Guarda antes: se revisa lo guardado':'',
+  onclick:async()=>{edRevisando=e;boton.disabled=true;boton.textContent='Revisando… (un minuto)';
+   try{await api('revisar',{archivo:ED.archivo,escena:e});decir('Escena revisada.',true)}catch(err){decir(err.message)}
+   finally{edRevisando=null;edVisto=null;pedirEstado(e)}}},edRevisando===e?'Revisando… (un minuto)':rv.revisada?'Revisar otra vez con IA':'Revisar con IA');
+ const item=x=>el('li',{},el('button',{class:'ir',title:'Ver en el texto',onclick:()=>verCita(x.cita)},x.motivo),
+  x.cita?el('small',{},'«'+x.cita+'»'):'',
+  el('button',{class:'mini',title:'Si no se va a arreglar, di por qué',onclick:async()=>{const m=el('textarea',{rows:3,placeholder:'Por qué se queda así (por ejemplo: es la voz del narrador)'});
+   if(!await preguntar('Dejarlo como está','Descartar',el('p',{},x.motivo),m))return;
+   try{await api('descartar',{archivo:ED.archivo,id:x.id,motivo:m.value});edVisto=null;pedirEstado(e)}catch(err){decir(err.message)}}},'Descartar…'));
+ return el('details',{class:'pulir',open:rv.abiertos.length>0},
+  el('summary',{class:'dato'},'Pulir la escena: '+(rv.abiertos.length?rv.abiertos.length+' cosa'+(rv.abiertos.length>1?'s':''):'nada')+(rv.revisada?'':' · sin revisar con IA')),
+  rv.abiertos.length?el('ul',{},...rv.abiertos.map(item)):el('p',{class:'dato'},rv.revisada?'Nada que pulir.':'El estilo está bien. El auditor y el crítico aún no la han leído.'),
+  boton)}
+// La cita viene del texto que lee el lector: sin anotaciones y con los espacios juntos. Se busca igual en el editor y
+// se selecciona el trozo original.
+function verCita(cita){if(!cita||!ED.md)return;if(ED.cual!=='md')edCambiar('md');const a=$('ed-area'),v=a.value;
+ const quiero=cita.replace(/^[…\s]+|[…\s]+$/g,'').replace(/\s+/g,' ');if(!quiero)return;
+ let limpio='',donde=[];for(let i=0;i<v.length;i++){
+  if(v.startsWith('[[',i)){const f=v.indexOf(']]',i);if(f>=0){i=f+1;continue}}
+  if(v.startsWith('<!--',i)){const f=v.indexOf('-->',i);if(f>=0){i=f+2;continue}}
+  if(/\s/.test(v[i])){if(limpio.endsWith(' '))continue;limpio+=' '}else limpio+=v[i];donde.push(i)}
+ let k=limpio.indexOf(quiero),largo=quiero.length;if(k<0){const pie=quiero.slice(0,30);k=limpio.indexOf(pie);largo=pie.length}
+ if(k<0)return;a.focus();a.setSelectionRange(donde[k],donde[k+largo-1]+1);centrarCursor()}
 // Lo básico: con estas diez palabras se comprueba casi todo lo que suele fallar en una novela.
 const BASICO=[['personaje','personaje Clara nace 1989-04-03','alguien de la historia'],['lugar','lugar Estación en Valdemora','un sitio'],
  ['viaje','viaje Valdemora Madrid 2h30m','lo mínimo que se tarda entre dos sitios'],['secreto','secreto venta "Inés vendió la maquinaria"','algo que se sabe o no'],

@@ -529,3 +529,174 @@ aparte Elena venta
     assert any("dice un aparte en la escena 2, pero no hay nadie más" in t for t in textos)
     with pytest.raises(g.ErrorGhost, match=r"soliloquio PERSONAJE \[SECRETO\]"):
         g.leer('personaje A\nescena 1 "a"\nsoliloquio A b c')
+
+
+def test_trasfondo_cuenta_para_el_tiempo_y_los_objetos_pero_no_para_el_lector():
+    t = '''historia "x"
+personaje Ana
+personaje Luis
+lugar Casa
+secreto deuda "Luis debe dinero"
+objeto reloj de Luis
+sabe Luis deuda
+trasfondo empeño "Luis empeña el reloj"
+  cuando 2001-05-01
+  presentes Luis
+  deja Luis reloj porque "lo empeña"
+  revela Luis deuda a Ana
+escena 1 "Uno"
+  cuando 2020-01-01
+  en Casa
+  presentes Ana, Luis
+  menciona Ana deuda
+'''
+    n = g.Nucleo(g.leer(t))
+    assert not n.conflictos and list(n.libro.escenas) == ["1"] and "empeño" in n.h.escenas
+    assert n.situacion["1"]["Luis"]["lleva"] == []  # el reloj se quedó en la casa de empeños
+    assert not n.sin_explicar  # Ana lo sabe por el trasfondo
+    assert n.lector["1"]["sabe"] == []  # pero el lector no lo ha vivido
+    assert any("nunca se entera" in x for x, _ in n.abiertos)
+
+
+def test_trasfondo_pide_fecha_y_no_toca_al_lector():
+    base = 'historia "x"\npersonaje Ana\nsecreto s "algo"\nhilo h "¿qué?"\n'
+    with pytest.raises(g.ErrorGhost, match="necesita «cuando» o «tras»"):
+        g.leer(base + 'trasfondo antes "Pasó"\n  presentes Ana\n')
+    with pytest.raises(g.ErrorGhost, match="no va en un trasfondo"):
+        g.leer(base + 'trasfondo antes "Pasó"\n  cuando 2000\n  abre h\n')
+    with pytest.raises(g.ErrorGhost, match="se nombra con letras"):
+        g.leer(base + 'trasfondo 7 "Pasó"\n  cuando 2000\n')
+
+
+def test_sabe_desde_una_fecha():
+    t = '''historia "x"
+personaje Ana
+personaje Luis
+secreto s "algo"
+sabe Ana s desde 2010-06-01
+escena 1 "Antes"
+  cuando 2005-01-01
+  presentes Ana, Luis
+  revela Ana s a Luis
+escena 2 "Después"
+  cuando 2011-01-01
+  presentes Ana, Luis
+  revela Ana s a Luis
+'''
+    n = g.Nucleo(g.leer(t))
+    assert [c.regla.escenas for c in n.conflictos] == [("1",)]  # en 2005 aún no lo sabía
+
+
+TIPADA = '''historia "x"
+tipo Color := negro | castaño | verde
+propiedad ojos : Personaje → Color
+estado herida : Personaje → Número
+propiedad dueño : Objeto → Personaje
+personaje Elena nace 1991 ojos castaño
+personaje Luis
+objeto barca
+dueño barca Luis
+escena 1 "Uno"
+  cuando 2020-01-01
+  presentes Elena
+  herida Elena 2
+escena 2 "Dos"
+  cuando 2020-02-01
+  presentes Elena
+  herida Elena 0
+'''
+
+
+def test_tipos_y_propiedades_comprueban_sus_valores():
+    n = g.Nucleo(g.leer(TIPADA))
+    assert not n.conflictos
+    assert n.rasgos("2") == {"Elena": {"ojos": "castaño", "herida": "2"}, "barca": {"dueño": "Luis"}}
+    for mal, error in [("ojos Elena verd", "¿querías decir verde"), ("ojos Luis 3", "no es Color"),
+                       ("herida Elena mucho", "un número"), ("dueño barca Faro", "personaje sin declarar")]:
+        with pytest.raises(g.ErrorGhost, match=error):
+            g.leer(TIPADA + "  " + mal + "\n")
+    with pytest.raises(g.ErrorGhost, match="ya es una palabra del lenguaje"):
+        g.leer('historia "x"\ntipo T := a | b\npropiedad edad : Personaje → T\n')
+
+
+def test_una_propiedad_no_cambia_sin_motivo_y_un_estado_si():
+    n = g.Nucleo(g.leer(TIPADA + "  ojos Elena verde\n"))
+    assert [c.regla.motivo for c in n.conflictos] == ["Ojos de Elena: «castaño» en su ficha, pero «verde» en la escena 2"]
+    n = g.Nucleo(g.leer(TIPADA + '  cambia ojos Elena verde porque "lentillas"\n'))
+    assert not n.conflictos and n.rasgos("2")["Elena"]["herida"] == "2"
+
+
+MAGIA = '''historia "x"
+personaje Ana nace 2000-01-01
+personaje Leo nace 1990-01-01
+lugar Torre
+objeto filtro en Torre
+objeto amuleto en Torre
+suceso olvida "olvida lo que pasó"
+tipo Rango := noble | plebeyo
+propiedad rango : Personaje → Rango
+personaje Eco rango plebeyo
+ley filtro : ∀ p, usa p filtro → olvida p antes de 1d "el filtro borra la memoria"
+ley amuleto : ∀ p, tiene p amuleto → ¬ olvida p
+ley corte : ∀ p, rango p = plebeyo ∧ presente p → ¬ tiene p amuleto
+ley menores : ∀ p, edad p < 18 → ¬ usa p filtro
+escena 1 "La torre"
+  cuando 2020-06-01 10:00
+  en Torre
+  presentes Ana, Leo
+  usa Leo filtro
+'''
+
+
+def leyes(texto):
+    """Solo lo que dicen las leyes: el resto de avisos lo prueban otras pruebas."""
+    n = g.Nucleo(g.leer(texto))
+    return [t for t, _ in n.sin_explicar if "ley «" in t], [t for t, _ in n.abiertos if "ley «" in t], n
+
+
+def test_ley_con_plazo_pendiente_cumplida_y_rota():
+    rotas, abiertas, _ = leyes(MAGIA)
+    assert not rotas and any("falta que pase «olvida Leo» antes de 1d" in x for x in abiertas)
+    cumple = MAGIA + 'escena 2 "Después"\n  cuando 2020-06-01 20:00\n  presentes Leo\n  ocurre olvida Leo\n'
+    rotas, abiertas, _ = leyes(cumple)
+    assert not rotas and not any("ley" in x for x in abiertas)
+    tarde = MAGIA + 'escena 2 "Días después"\n  cuando 2020-06-05\n  presentes Leo\n'
+    rotas, _, _ = leyes(tarde)
+    assert rotas == ["Por la ley «filtro» (el filtro borra la memoria): tras «usa Leo filtro» en la escena 1 tenía que "
+                     "pasar «olvida Leo» antes de 1d, y la escena 2 ya es después"]
+
+
+def test_ley_que_prohibe_invariante_y_edad():
+    t = MAGIA.replace("  usa Leo filtro\n", "  coge Leo amuleto\n  usa Ana filtro\n") + \
+        'escena 2 "Luego"\n  cuando 2020-06-01 12:00\n  presentes Leo, Eco\n  ocurre olvida Leo\n  coge Eco filtro\n'
+    rotas, _, _ = leyes(t)
+    assert any("ley «amuleto»" in x and "no puede ser «olvida Leo»" in x for x in rotas)  # lleva el amuleto
+    assert not any("ley «menores»" in x for x in rotas)  # Ana tiene 20 años
+    t2 = t.replace("personaje Ana nace 2000-01-01", "personaje Ana nace 2005-01-01")
+    rotas2, _, _ = leyes(t2)
+    assert any("ley «menores»" in x and "«usa Ana filtro»" in x for x in rotas2)  # con 15 años
+    t3 = t + '  coge Eco amuleto\n'
+    rotas3, _, _ = leyes(t3)
+    assert any("ley «corte»" in x and "Eco" in x for x in rotas3)
+
+
+def test_ley_intencional():
+    t = MAGIA + 'escena 2 "Días después"\n  cuando 2020-06-05\n  presentes Leo\n'
+    t = t.replace("  usa Leo filtro\n", '  usa Leo filtro\n  intencional ley "el filtro era falso"\n')
+    rotas, _, n = leyes(t)
+    assert not rotas and n.intencionales and n.intencionales[0][2] == "el filtro era falso"
+
+
+def test_ley_con_un_estado_vale_en_ese_momento():
+    """Sin plazo, «→ sabe…» o «→ tiene…» no es algo que pueda pasar luego: tiene que ser verdad al ocurrir el suceso.
+    Y como en los huecos, quien no consta que se enterara no lo sabe."""
+    base = MAGIA.replace('''ley filtro : ∀ p, usa p filtro → olvida p antes de 1d "el filtro borra la memoria"''',
+                         '''secreto receta "el filtro se hace con belladona"
+ley receta : ∀ p, usa p filtro → sabe p receta "nadie usa el filtro sin saber qué lleva"''')
+    rotas, abiertas, _ = leyes(base)
+    assert any("en la escena 1 se cumple «usa Leo filtro», así que tendría que ser «sabe Leo receta»" in x
+               for x in rotas) and not abiertas
+    sabe = base.replace("  usa Leo filtro\n", "  descubre Leo receta\n  usa Leo filtro\n")
+    assert leyes(sabe)[0] == []
+    tarde = base + 'escena 2 "Después"\n  cuando 2020-06-02\n  en Torre\n  presentes Leo\n  descubre Leo receta\n'
+    assert any("sabe Leo receta" in x for x in leyes(tarde)[0])

@@ -133,9 +133,26 @@ edita.
 
 1. **Hecha.** **Editor en vivo con anotaciones en la prosa** (`[[ ]]` y `::`), con el lenguaje de hoy. Subrayado de errores,
    estado en el cursor y «por demostrar». Es el cambio que más se nota.
-2. **Tipos, propiedades y relaciones declaradas**, con el preludio en Ghost. Lo que hoy es texto libre (relaciones,
-   heridas, colores, emociones, psique) pasa a valores con tipo.
-3. **Axiomas y leyes con `∀`**, escritos por el escritor y comprobados por Z3, con el choque mínimo explicado.
+2. **Hecha en parte.** **Tipos, propiedades y relaciones declaradas**, con el preludio en Ghost. Lo que hoy es texto
+   libre (relaciones, heridas, colores, emociones, psique) pasa a valores con tipo.
+   Hecho: `tipo`, `propiedad` (no cambia sin `cambia … porque`) y `estado` (cambia con la historia), con el valor
+   comprobado contra su tipo al leerlo y visible en el estado de cada escena. Falta: las reglas del núcleo siguen en
+   Python (no hay preludio en Ghost), y relaciones, heridas, emociones y psique siguen siendo texto.
+3. **Hecha en parte.** **Axiomas y leyes con `∀`**, escritos por el escritor y comprobados por Z3, con el choque mínimo
+   explicado.
+   Hecho: `ley` con `∀`, `∧`, `¬`, comparaciones y plazos (`antes de`, `durante`), probada con cada combinación de
+   valores escena a escena, con `intencional ley`. Falta: no pasa por Z3 (se evalúa sobre la cronología que el núcleo
+   ya ha resuelto, así que una ley no ayuda a fechar escenas), y el aviso nombra la escena y la ley, no el grupo
+   mínimo de líneas que chocan.
 4. **La IA al margen**: sugerencias en el editor y el menú «Asistente».
 
 Cada fase termina con la app funcionando y con «Las horas de Valdemora» escrito de la forma nueva.
+
+Además, fuera de las fases:
+
+- **El arnés** ([arnes.py](arnes.py), [ARNES.md](ARNES.md)): las herramientas con que un modelo escribe un libro con el
+  núcleo, el plan como especificación (`debe`), escenas que se insertan y mueven sin renumerar a mano, y
+  `trasfondo` / `sabe … desde` para lo que pasó fuera de las páginas.
+- **La revisión de la prosa**: estilo sin IA ([estilo.py](estilo.py)), y un auditor y un crítico con un modelo local
+  ([revision.py](revision.py)). Lo que digan se cierra reescribiendo o descartando con motivo; un libro no está
+  terminado hasta que no queda nada abierto.

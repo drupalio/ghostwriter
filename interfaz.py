@@ -56,6 +56,37 @@ def regla_en_frase(a):
     return f"Si {' y '.join(f'«{x}»' for x in a[:i:2])}, {dice} «{a[i + 1]}»" + (f": {a[i + 2]}" if len(a) > i + 2 else "")
 
 
+HECHO_LEY = {"usa": "{0} usa {1}", "coge": "{0} coge {1}", "da": "{0} da {1} a {2}", "deja": "{0} deja {1}",
+             "destruye": "se destruye {0}", "muestra": "se ve {0}", "descubre": "{0} descubre «{1}»",
+             "revela": "{0} cuenta «{1}»", "sufre": "{0} sufre una herida o un mal", "sana": "{0} se recupera",
+             "presenta": "aparece {0} por primera vez", "muere": "{0} muere", "presente": "{0} está en la escena",
+             "en": "{0} está en {1}", "tiene": "{0} lleva {1}", "sabe": "{0} sabe «{1}»", "vivo": "{0} está vivo",
+             "muerto": "{0} está muerto"}
+COMPARA_LEY = {"=": "es", "≠": "no es", "<": "es menor que", ">": "es mayor que", "≤": "es como mucho", "≥": "es al menos"}
+
+
+def ley_en_frase(h, ley):
+    """«Para cualquier personaje p: si p usa filtro, entonces “olvida lo que pasó” (p), antes de 1d.»"""
+    def hecho(lit, no="no es cierto que "):
+        negada, (pred, args, op, valor) = lit
+        if op:
+            v = str(valor).removesuffix(".0")
+            texto = f"{'la edad' if pred == 'edad' else pred} de {args[0]} {COMPARA_LEY[op]} {v}"
+        elif pred in HECHO_LEY:
+            texto = HECHO_LEY[pred].format(*[h.secretos.get(a, a) if pred in ("sabe", "descubre", "revela") and k
+                                             else a for k, a in enumerate(args)])
+        else:
+            texto = f"«{h.posibles.get(pred, pred)}»" + (f" ({args[0]})" if args else "")
+        return (no if negada else "") + texto
+    clases = {}
+    for v, clase in ley.variables.items():
+        clases.setdefault(clase, []).append(v)
+    para = "; ".join(f"cualquier {c} {', '.join(vs)}" for c, vs in clases.items())
+    plazo = f", {ley.modo} de {g.formato_duracion(ley.plazo)}".replace("durante de", "durante") if ley.modo else ""
+    return ((f"Para {para}: " if para else "") + f"si {' y '.join(hecho(l) for l in ley.condicion)}, entonces "
+            + hecho(ley.conclusion, "no puede ser que ") + plazo + ".")
+
+
 def frase(piezas):
     """Una línea .ghost contada en español corriente."""
     v, a = piezas[0], piezas[1:]
@@ -111,7 +142,12 @@ def frase(piezas):
             "muere": lambda: f"{a[0]} muere",
             "sufre": lambda: f"{a[0]} sufre: {a[1]}",
             "sana": lambda: f"{a[0]} se recupera de: {a[1]}",
-            "sabe": lambda: f"{a[0]} sabe «{a[1]}» desde el principio",
+            "sabe": lambda: f"{a[0]} sabe «{a[1]}» desde " + (a[3] if len(a) > 3 else "el principio"),
+            "trasfondo": lambda: f"Fuera de las páginas: {a[1]}",
+            "tipo": lambda: f"Tipo {a[0].rstrip(':')}: " + ", ".join(x for x in a[1:] if x not in (':=', ':', '|', '=')),
+            "propiedad": lambda: f"Propiedad «{a[0].rstrip(':')}»: no cambia sin motivo",
+            "estado": lambda: f"Estado «{a[0].rstrip(':')}»: cambia con la historia",
+            "ley": lambda: f"Ley «{a[0].rstrip(':')}»: " + " ".join(a[1:]).lstrip(": "),
         }[v]()
     except (KeyError, IndexError):
         return " ".join(piezas)
@@ -212,8 +248,10 @@ class Taller:
         ruta = self.ruta(nombre)
         texto, origen, md = self._todo(ruta)
         n = self._nucleo(texto)
-        h = n.h
+        h = n.libro  # las escenas del libro; los trasfondos solo cuentan para el núcleo
         prosa = dict(extraer.partir(anotaciones.limpiar(md))) if md and h.manuscrito else {}
+        dentro = [k for k, i in enumerate(n.orden()) if i in h.escenas]
+        orden, momentos = [n.orden()[k] for k in dentro], [n.momentos[k] for k in dentro] + n.momentos[-1:]
         def legible(p):  # en las reglas, el texto del suceso en vez de su nombre corto
             hasta = {"ocurre": 2, "evita": 2, "regla": len(p)}.get(p[0], 0)
             return [h.posibles.get(x, x) if 0 < j < hasta else x for j, x in enumerate(p)]
@@ -253,6 +291,7 @@ class Taller:
                    for r in n.sin_resolver]
         avisos += [aviso("abierto", "abierto", t, [f]) for t, f in n.abiertos]
         avisos += [aviso("pendiente", "pendiente", t, [f]) for t, f in h.pendientes]
+        avisos += [aviso("abierto", "plan", f"La escena {e} tiene que contar: {t}", [f], "", e) for e, t, f in n.por_escribir]
         avisos += [aviso("intencional", c.regla.tipo, f"{c.regla.motivo}. Motivo: {m}", c.hechos, "", e)
                    for c, e, m in n.intencionales]
         sitio = lambda f: {"escena": f.escena, "linea": f.linea}
@@ -262,10 +301,13 @@ class Taller:
             "personajes": list(h.personajes), "secretos": h.secretos, "lugares": list(h.lugares),
             "relaciones": [{"a": a, "tipo": t, "b": b, "escena": f.escena, "linea": f.linea}
                            for a, t, b, f in h.relaciones],
-            "orden": n.orden(), "hilos": h.hilos, "objetos": list(h.objetos),
-            "posibles": h.posibles, "momentos": n.momentos,
-            "futuros": self._futuros(nombre, n.orden(), prosa),
+            "orden": orden, "hilos": h.hilos, "objetos": list(h.objetos),
+            "posibles": h.posibles, "momentos": momentos,
+            "futuros": self._futuros(nombre, orden, prosa),
             "reglas": [{"causas": c, "efecto": e, "suceso": s, "porque": m, "linea": f.linea} for c, e, s, m, f in h.reglas],
+            "leyes": [{"nombre": l.nombre, "frase": ley_en_frase(h, l), "porque": l.explicacion, "linea": l.hecho.linea}
+                      for l in h.leyes],
+            "tipos": h.tipos, "propiedades": {k: {"de": d, "tipo": t, "cambia": c} for k, (d, t, c, _) in h.propiedades.items()},
             "abiertos": [list(k) for k in h.abiertos],
             "psique": [{"quien": p, "tipo": t, "texto": x, **sitio(f)} for p, t, x, f in h.psique],
             "giros": [{"verbo": v, "quien": p, "tipo": t, "texto": x, "porque": m, **sitio(f)}
@@ -375,7 +417,9 @@ class Taller:
         for c, _, m in n.intencionales:
             avisa("intencional", f"{c.regla.motivo}. Motivo: {m}", c.hechos)
         salida["pendiente"] = [{"texto": t, **(donde(f.linea) or {})} for t, f in n.abiertos] + \
-                              [{"texto": t, **(donde(f.linea) or {})} for t, f in n.h.pendientes]
+                              [{"texto": t, **(donde(f.linea) or {})} for t, f in n.h.pendientes] + \
+                              [{"texto": f"La escena {e} tiene que contar: {t}", **(donde(f.linea) or {})}
+                               for e, t, f in n.por_escribir]
         salida["nombres"] = sorted({*n.h.personajes, *n.h.lugares, *n.h.secretos, *n.h.hilos, *n.h.objetos, *n.h.posibles})
         salida["sugerencias"] = self._sugerir_presentes(n.h, md, tramos)
         return salida
@@ -402,21 +446,62 @@ class Taller:
         texto = self._todo(self.ruta(d["archivo"]), d["ghost"], d.get("md"))[0]
         n = self._nucleo(texto)
         e = d["escena"]
-        g.conocido(e, n.h.escenas, "escena")
+        g.conocido(e, n.libro.escenas, "escena")
         orden = n.orden()
         momento = n.momentos[orden.index(e)] if e in orden else {"activos": [], "predicciones": []}
         sit = n.situacion.get(e, {})
+        rasgos = n.rasgos(e)
         gente = [{"personaje": p, "edad": edad, "donde": donde, "sabe": [n.h.secretos[s] for s in ss],
+                  **({"rasgos": rasgos[p]} if p in rasgos else {}),
                   "lleva": sit.get(p, {}).get("lleva", []), "sufre": sit.get(p, {}).get("sufre", [])}
                  for p, edad, donde, ss in n.estado(e)]
         esc = n.h.escenas[e]
         return {"escena": e, "titulo": esc.titulo, "capitulo": esc.capitulo,
                 "cuando": " ".join(x[-1].texto.partition(" ")[2] for x in (esc.dia, esc.cuando, esc.sin_anio) if x) or None,
                 "lugar": esc.lugar[0] if esc.lugar else None, "presentes": esc.presentes, "gente": gente,
+                **({"cosas": {q: r for q, r in rasgos.items() if q not in n.h.personajes}}
+                   if any(q not in n.h.personajes for q in rasgos) else {}),
                 "lector": {"sabe": [n.h.secretos[s] for s in n.lector[e]["sabe"]],
                            "hilos": [n.h.hilos[x] for x in n.lector[e]["hilos"]]},
                 "reglas": [{"suceso": n.h.posibles.get(p["suceso"], p["suceso"]), "seguro": p["seguro"]}
-                           for p in momento["predicciones"]]}
+                           for p in momento["predicciones"]],
+                **({"revision": self._pulir(d, n, e)} if d.get("md") else {})}
+
+    def _pulir(self, d, n, e):
+        """Lo que queda por pulir en una escena: estilo (al momento) y lo que dijeron el auditor y el crítico."""
+        import revision
+        prosas = self._prosas_de(d["md"])
+        if e not in prosas:
+            return {"abiertos": [], "revisada": False, "escrita": False}
+        ruta = self.ruta(d["archivo"])  # lo revisado se guarda junto a la historia, como hace el arnés
+        abiertos, sin_revisar = revision.abiertos(ruta.parent, ruta.stem, n.libro, prosas, e)
+        return {"abiertos": abiertos, "revisada": e not in sin_revisar, "escrita": True}
+
+    @staticmethod
+    def _prosas_de(md):
+        return {i: md[a:b] for i, a, b in extraer.tramos(md) if i} if md and extraer.numerado(md) else {}
+
+    def revisar(self, d):
+        """Pasa el auditor y el crítico por la escena del cursor (tarda alrededor de un minuto) y guarda lo que digan."""
+        import revision
+        ruta = self.ruta(d["archivo"])
+        texto, origen, md = self._todo(ruta)
+        n = self._nucleo(texto)
+        prosas = self._prosas_de(md)
+        e = d["escena"]
+        if e not in prosas:
+            raise g.ErrorGhost("esta escena todavía no tiene texto guardado")
+        fallos = revision.revisar_escena(ruta.parent, ruta.stem, n, origen, e, prosas[e])
+        if fallos:
+            raise g.ErrorGhost(f"el {', '.join(fallos)} no dio una respuesta completa; prueba otra vez")
+        return {"hecho": True}
+
+    def descartar(self, d):
+        import revision
+        ruta = self.ruta(d["archivo"])
+        texto, _, md = self._todo(ruta)
+        n = self._nucleo(texto)
+        return {"quedan": revision.descartar(ruta.parent, ruta.stem, n.libro, self._prosas_de(md), d["id"], d["motivo"])}
 
     def guardar(self, d):
         """Guarda lo escrito en el editor, si nadie ha cambiado los archivos mientras tanto. Se puede deshacer."""
@@ -1318,6 +1403,7 @@ def servidor(carpeta, puerto):
                      "/api/futuros": taller.futuros, "/api/descartar": taller.descartar, "/api/ensayar": taller.ensayar, "/api/crear": taller.crear,
                      "/api/abrir_word": taller.abrir_word, "/api/comprobar": taller.comprobar,
                      "/api/estado_en": taller.estado_en, "/api/guardar": taller.guardar,
+                     "/api/revisar": taller.revisar, "/api/descartar": taller.descartar,
                      "/api/imagen": taller.imagen}
             if self.path not in rutas or self.headers.get("Content-Type") != "application/json":
                 return self.responder(404, {"error": "no existe"})

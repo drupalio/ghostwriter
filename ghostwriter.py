@@ -14,7 +14,7 @@ import difflib
 import re
 import sys
 import unicodedata
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -22,7 +22,7 @@ import z3
 
 DIA = 1440  # minutos
 ORDEN = 1000  # hueco para ordenar lo que ocurre dentro de una misma escena
-TIPOS = ("tiempo", "edad", "lugar", "conocimiento", "vida", "dato")
+TIPOS = ("tiempo", "edad", "lugar", "conocimiento", "vida", "dato", "ley")
 SEMANA = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
 PSIQUE = ("rasgo", "deseo", "necesidad", "miedo", "herida", "creencia", "limite")
 # Lo que pasa en una escena con los hilos, el lector, los objetos y los cuerpos
@@ -37,6 +37,35 @@ SUCESOS = {
 }
 EFECTOS = ("causa", "puede", "impide")
 SALTO = 3  # un vínculo que cambia tanto de golpe pide una explicación
+# Qué nombre va en cada posición de un «debe», para avisar de una errata en el plan antes de escribir.
+NOMBRES_DEBE = {"en": ["lugar"], "muere": ["personaje"], "presenta": ["personaje"], "edad": ["personaje"],
+                "sufre": ["personaje"], "sana": ["personaje"], "abre": ["hilo"], "avanza": ["hilo"], "cierra": ["hilo"],
+                "coge": ["personaje", "objeto"], "usa": ["personaje", "objeto"], "muestra": ["objeto"],
+                "destruye": ["objeto"], "descubre": ["personaje", "secreto"], "menciona": ["personaje", "secreto"],
+                "revela": ["personaje", "secreto"]}
+# Lo que puede pasar dentro de una escena: lo que un «debe» del plan puede pedir.
+EN_ESCENA = set(SUCESOS) | {"cuando", "dia", "dura", "tras", "en", "presentes", "edad", "descubre", "menciona", "revela",
+                            "soliloquio", "aparte", "intencional", "psique", "vinculo", "emocion", "supera",
+                            "contradice", "dato", "cambia"}
+# Un trasfondo es lo que pasó fuera de las páginas: cuenta para el tiempo, los objetos y lo que sabe cada uno, pero el
+# lector no lo vive. Por eso no lleva lo que toca al lector ni al plan.
+FUERA_NO = {"debe", "abre", "avanza", "cierra", "lector", "presenta", "soliloquio", "aparte", "menciona"}
+# Tipos: lo que el escritor declara (tipo Color := negro | verde) y los que trae el núcleo.
+DOMINIOS = {"Personaje": "personajes", "Lugar": "lugares", "Objeto": "objetos"}
+BASICOS = {*DOMINIOS, "Número"}
+DECLARA = {"historia", "manuscrito", "personaje", "lugar", "viaje", "secreto", "hilo", "suceso", "regla", "objeto",
+           "sabe", "tipo", "propiedad", "estado", "ley", "escena", "capitulo", "sigue", "trasfondo", "pendiente",
+           "relacion", "debe"}
+RESERVADAS = set(SUCESOS) | EN_ESCENA | DECLARA
+# Lo que una ley puede preguntar de una escena. Los sucesos pasan en ella; los estados valen en ella.
+EVENTOS_LEY = {"muere": ["personaje"], "coge": ["personaje", "objeto"], "usa": ["personaje", "objeto"],
+               "da": ["personaje", "objeto", "personaje"], "deja": ["personaje", "objeto"], "destruye": ["objeto"],
+               "muestra": ["objeto"], "descubre": ["personaje", "secreto"], "revela": ["personaje", "secreto"],
+               "sufre": ["personaje"], "sana": ["personaje"], "presenta": ["personaje"]}
+ESTADOS_LEY = {"presente": ["personaje"], "en": ["personaje", "lugar"], "tiene": ["personaje", "objeto"],
+               "sabe": ["personaje", "secreto"], "vivo": ["personaje"], "muerto": ["personaje"]}
+COMPARA = {"=": lambda a, b: a == b, "≠": lambda a, b: a != b, "<": lambda a, b: a < b, ">": lambda a, b: a > b,
+           "≤": lambda a, b: a <= b, "≥": lambda a, b: a >= b}
 
 
 class ErrorGhost(Exception):
@@ -72,6 +101,9 @@ class Escena:
     saberes: list = field(default_factory=list)  # (verbo, quién, secreto, [a], hecho)
     intencional: dict = field(default_factory=dict)  # tipo -> motivo
     capitulo: str | None = None  # solo agrupa: las comprobaciones van por escena
+    debe: list = field(default_factory=list)  # (piezas, hecho): lo que el plan pide que cuente la escena
+    lineas: list = field(default_factory=list)  # (verbo, piezas, hecho): todo lo que se afirma en ella
+    fuera: bool = False  # un trasfondo: pasó, pero no está en el libro
 
 
 @dataclass
@@ -100,6 +132,11 @@ class Historia:
     posibles: dict = field(default_factory=dict)  # nombre de suceso -> descripción
     reglas: list = field(default_factory=list)  # ([causas], causa|puede|impide, efecto, explicación, hecho)
     capitulos: list = field(default_factory=list)  # (título, hecho), en el orden del libro
+    trasfondos: dict = field(default_factory=dict)  # nombre -> Escena fuera de las páginas
+    tipos: dict = field(default_factory=dict)  # Nombre -> [valores]
+    propiedades: dict = field(default_factory=dict)  # nombre -> (dominio, tipo, cambia sola, hecho)
+    valores: list = field(default_factory=list)  # (propiedad, de quién, valor, porque, es un cambio, hecho)
+    leyes: list = field(default_factory=list)  # Ley
 
 
 def leer_fecha(texto):
@@ -157,6 +194,12 @@ def exigir(condicion, forma):
         raise ErrorGhost(f"se esperaba: {forma}")
 
 
+def negar(condicion, motivo):
+    """Como exigir, pero el motivo ya es una frase entera."""
+    if not condicion:
+        raise ErrorGhost(motivo)
+
+
 def nuevo(nombre, tabla, clase):
     if nombre in tabla:
         raise ErrorGhost(f"{clase} repetido: {nombre}")
@@ -170,7 +213,7 @@ def leer(texto):
             if not piezas:
                 continue
             cita = None
-            if ("|", False) in piezas:
+            if ("|", False) in piezas and piezas[0] != ("tipo", False):  # en «tipo», | separa los valores
                 corte = piezas.index(("|", False))
                 exigir(len(piezas) == corte + 2 and piezas[-1][1], '… | "cita del manuscrito"')
                 cita, piezas = piezas[-1][0], piezas[:corte]
@@ -180,6 +223,22 @@ def leer(texto):
             hecho = Hecho(n, visible, cita, actual.id if actual else None)
             if capitulo and verbo != "escena":
                 raise ErrorGhost("después de «capitulo» va una escena")
+            if verbo == "debe":  # el plan: lo que la escena tiene que contar; no es cierto hasta que el texto lo diga
+                exigir(actual is not None, "«debe» va dentro de una escena")
+                exigir(a and (a[0] in EN_ESCENA or a[0] in h.propiedades) and a[0] != "debe",
+                       "debe HECHO, con un hecho de escena: debe muere Andrés")
+                tablas = {"personaje": h.personajes, "lugar": h.lugares, "hilo": h.hilos, "secreto": h.secretos,
+                          "objeto": h.objetos}
+                clases = ["personaje"] * (len(a) - 1) if a[0] == "presentes" else NOMBRES_DEBE.get(a[0], [])
+                for i, clase in enumerate(clases, 1):
+                    if i < len(a):
+                        conocido(a[i], tablas[clase], clase)
+                actual.debe.append((tuple(a), hecho))
+                continue
+            if actual is not None and actual.fuera and verbo in FUERA_NO:
+                raise ErrorGhost(f"«{verbo}» no va en un trasfondo: lo que vive el lector va en las escenas")
+            if actual is not None and verbo not in ("escena", "sigue", "capitulo", "trasfondo"):
+                actual.lineas.append((verbo, tuple(a), hecho))
             if verbo == "capitulo":
                 exigir(len(a) == 1 and piezas[1][1], 'capitulo "título"')
                 capitulo, hecho.escena = a[0], None
@@ -188,9 +247,19 @@ def leer(texto):
                 exigir(len(a) == 1, "sigue ESCENA")
                 conocido(a[0], h.escenas, "escena")
                 actual = h.escenas[a[0]]
+            elif verbo == "ley":
+                exigir(actual is None, "las leyes van en la teoría, fuera de las escenas")
+                leer_ley(h, linea, hecho)
+            elif verbo == "trasfondo":
+                exigir(len(a) == 2 and piezas[2][1], 'trasfondo NOMBRE "qué pasó"')
+                exigir(not a[0].isdecimal(), "un trasfondo se nombra con letras (trasfondo venta …): los números son "
+                                             "de las escenas")
+                nuevo(a[0], {**h.escenas, **h.trasfondos}, "escena o trasfondo")
+                hecho.escena = a[0]
+                actual = h.trasfondos[a[0]] = Escena(a[0], a[1], hecho, fuera=True)
             elif verbo == "escena":
                 exigir(len(a) == 2, 'escena ID "título"')
-                nuevo(a[0], h.escenas, "escena")
+                nuevo(a[0], {**h.escenas, **h.trasfondos}, "escena")
                 hecho.escena = a[0]
                 actual = h.escenas[a[0]] = Escena(a[0], a[1], hecho, capitulo=h.capitulos[-1][0] if h.capitulos else None)
                 capitulo = None
@@ -205,6 +274,10 @@ def leer(texto):
                 h.relaciones.append((a[0], a[1], a[2], hecho))
             elif verbo in ("psique", "vinculo", "emocion", "supera", "contradice"):
                 leer_interior(h, actual, verbo, a, hecho)
+            elif verbo == "cambia" and a and a[0] in h.propiedades:
+                leer_propiedad(h, actual, a[0], a[1:], hecho, cambio=True)
+            elif verbo in h.propiedades:
+                leer_propiedad(h, actual, verbo, a, hecho)
             elif verbo in ("dato", "cambia"):
                 leer_dato(h, actual, verbo, a, hecho)
             elif verbo in SUCESOS:
@@ -221,12 +294,16 @@ def leer(texto):
     for verbo, p, tipo, texto, _, hecho in h.giros:
         if (p, tipo, texto) not in declarada:
             raise ErrorGhost(f'línea {hecho.linea}: falta declarar antes: psique {p} {tipo} "{texto}"')
-    for e in h.escenas.values():
+    for e in [*h.escenas.values(), *h.trasfondos.values()]:
         for otra, _, _, hecho in e.tras:
             try:
-                conocido(otra, h.escenas, "escena")
+                conocido(otra, {**h.escenas, **h.trasfondos}, "escena")
             except ErrorGhost as err:
                 raise ErrorGhost(f"línea {hecho.linea}: {err}") from None
+    for t in h.trasfondos.values():
+        if not (t.cuando or t.sin_anio or t.tras):
+            raise ErrorGhost(f"línea {t.hecho.linea}: el trasfondo «{t.id}» necesita «cuando» o «tras»: pasó en un "
+                             "momento")
     return h
 
 
@@ -275,6 +352,161 @@ def leer_dato(h, escena, verbo, a, hecho):
     h.datos.append((verbo, a[0], a[1], a[2], hecho))
 
 
+def valor_de(h, tipo, valor):
+    """Comprueba que el valor es de su tipo y lo deja escrito siempre igual."""
+    if tipo == "Número":
+        exigir(re.fullmatch(r"-?\d+([.,]\d+)?", valor), f"un número, no «{valor}»")
+        n = float(valor.replace(",", "."))
+        return str(int(n)) if n == int(n) else str(n)
+    if tipo in DOMINIOS:
+        return conocido(valor, getattr(h, DOMINIOS[tipo]), tipo.lower())
+    if valor not in h.tipos[tipo]:
+        parecido = difflib.get_close_matches(valor, h.tipos[tipo], 1)
+        raise ErrorGhost(f"«{valor}» no es {tipo}: {' | '.join(h.tipos[tipo])}"
+                         + (f"; ¿querías decir {parecido[0]}?" if parecido else ""))
+    return valor
+
+
+def leer_propiedad(h, escena, prop, a, hecho, cambio=False):
+    """ojos Elena castaño · cambia ojos Elena verde porque "lentillas". Una «propiedad» no cambia sola: dos valores
+    distintos piden un «cambia» entre medias. Un «estado» cambia cuando la historia lo diga."""
+    dominio, tipo, cambia_sola, _ = h.propiedades[prop]
+    porque = None
+    if len(a) > 2 and a[-2] == "porque":
+        porque, a = a[-1], a[:-2]
+    a = [x for x in a if x != "="]
+    forma = f"{'cambia ' if cambio else ''}{prop} {dominio.upper()} {tipo.upper()}" + (' [porque "motivo"]' if cambio else "")
+    exigir(len(a) == 2 and (cambio or not porque), forma)
+    exigir(not cambio or escena, "«cambia» dentro de una escena")
+    sujeto = conocido(a[0], getattr(h, DOMINIOS[dominio]), dominio.lower())
+    valor = valor_de(h, tipo, a[1])
+    h.valores.append((prop, sujeto, valor, porque, cambio, hecho))
+    if not cambia_sola:  # lo comprueba lo mismo que los «dato»
+        h.datos.append(("cambia" if cambio else "dato", sujeto, prop, valor, hecho))
+
+
+@dataclass
+class Ley:
+    """ley NOMBRE : ∀ x y, CONDICIÓN → CONCLUSIÓN [antes de DURACIÓN | durante DURACIÓN] ["explicación"]"""
+    nombre: str
+    variables: dict  # variable -> clase (personaje, objeto, lugar, secreto)
+    condicion: list  # [(negada, átomo)]; átomo = (predicado, [argumentos], operador, valor)
+    conclusion: tuple  # (negada, átomo)
+    modo: str | None  # None, "antes" o "durante"
+    plazo: int | None
+    explicacion: str | None
+    hecho: Hecho
+
+
+FICHAS_LEY = {"personaje": "personajes", "objeto": "objetos", "lugar": "lugares", "secreto": "secretos"}
+
+
+def trocear_ley(linea):
+    piezas = []
+    for m in re.finditer(r'"([^"]*)"|#.*|∀|¬|∧|→|->|=>|>=|<=|!=|≥|≤|≠|[=<>:,]|[^\s"#,:=<>¬∧→≥≤≠!]+', linea):
+        if m[0].startswith("#"):
+            break
+        t = {"->": "→", "=>": "→", ">=": "≥", "<=": "≤", "!=": "≠"}.get(m[0], m[0])
+        piezas.append((m[1], True) if m[1] is not None else (t, False))
+    return piezas
+
+
+def leer_ley(h, linea, hecho):
+    forma = 'ley NOMBRE : ∀ x y, CONDICIÓN → CONCLUSIÓN [antes de 1d | durante 1d] ["explicación"]'
+    p = trocear_ley(linea)[1:]
+    explicacion = p.pop()[0] if p and p[-1][1] else None
+    t = [x for x, _ in p]
+    exigir(t and not p[0][1], forma)
+    nombre = t.pop(0)
+    exigir(not any(l.nombre == nombre for l in h.leyes), f"ley repetida: {nombre}")
+    if t[:1] == [":"]:
+        t.pop(0)
+    variables = {}
+    if t[:1] == ["∀"] or t[:2] == ["para", "todo"]:
+        t = t[1:] if t[0] == "∀" else t[2:]
+        while t and t[0] != ",":
+            v = t.pop(0)
+            exigir(re.fullmatch(r"[a-zñ]\w{0,2}", v), "variables cortas y en minúscula (∀ p o, …), y una coma tras ellas")
+            variables[v] = None
+        exigir(t and variables, forma)
+        t.pop(0)
+    exigir("→" in t or "entonces" in t, forma)
+    i = t.index("→") if "→" in t else t.index("entonces")
+    cabeza, cola = t[:i], t[i + 1:]
+    modo = plazo = None
+    for clave in ("antes", "durante"):
+        if clave in cola:
+            j = cola.index(clave)
+            resto = cola[j + 1:]
+            if resto[:1] == ["de"]:
+                resto = resto[1:]
+            exigir(len(resto) == 1, f"{clave} [de] DURACIÓN, al final")
+            modo, plazo, cola = clave, leer_duracion(resto[0]), cola[:j]
+    literales, actual = [], []
+    for x in cabeza + [None]:
+        if x in ("∧", "y", ",", None):
+            exigir(actual, forma)
+            literales.append(actual)
+            actual = []
+        else:
+            actual.append(x)
+    condicion = [leer_literal(h, l, variables) for l in literales]
+    conclusion = leer_literal(h, cola, variables)
+    negar(modo != "antes" or not conclusion[0], "«antes de» pide que algo pase: no va con ¬")
+    negar(modo != "durante" or conclusion[0], "«durante» prohíbe algo un tiempo: va con ¬")
+    sin_uso = [v for v, clase in variables.items() if clase is None]
+    negar(not sin_uso, f"la variable {', '.join(sin_uso)} no se usa")
+    h.leyes.append(Ley(nombre, variables, condicion, conclusion, modo, plazo, explicacion, hecho))
+
+
+def leer_literal(h, t, variables):
+    """[¬] predicado argumentos [operador valor]"""
+    negada = bool(t) and t[0] in ("¬", "no")
+    t = t[1:] if negada else t
+    exigir(t, "un hecho tras «¬»")
+    pred, args = t[0], t[1:]
+    op = valor = None
+    ops = [k for k, x in enumerate(args) if x in COMPARA]
+    if ops:
+        k = ops[0]
+        exigir(k == len(args) - 2, f"{pred} ARGUMENTO {args[k]} VALOR")
+        op, valor, args = args[k], args[k + 1], args[:k]
+    def poner(arg, clase):
+        if arg in variables:
+            negar(variables[arg] in (None, clase), f"«{arg}» no puede ser {variables[arg]} y {clase} a la vez")
+            variables[arg] = clase
+        else:
+            conocido(arg, getattr(h, FICHAS_LEY[clase]), clase)
+    if pred in h.propiedades or pred == "edad":
+        dominio, tipo = (h.propiedades[pred][:2]) if pred != "edad" else ("Personaje", "Número")
+        if op is None and len(args) == 2:  # «ojos p verde» es «ojos p = verde»
+            op, valor, args = "=", args[1], args[:1]
+        exigir(len(args) == 1 and op, f"{pred} {dominio.upper()} [= | < | > | ≤ | ≥ | ≠] VALOR")
+        poner(args[0], dominio.lower())
+        if tipo in DOMINIOS and valor in variables:
+            poner(valor, tipo.lower())
+        else:
+            valor = valor_de(h, tipo, valor)
+            if tipo == "Número":
+                valor = float(valor)
+            else:
+                negar(op in ("=", "≠"), f"{tipo} solo se compara con = o ≠")
+        return negada, (pred, args, op, valor)
+    negar(op is None, f"«{pred}» no se compara")
+    if pred in EVENTOS_LEY or pred in ESTADOS_LEY:
+        clases = {**EVENTOS_LEY, **ESTADOS_LEY}[pred]
+        exigir(len(args) == len(clases), f"{pred} {' '.join(c.upper() for c in clases)}")
+    elif pred in h.posibles:
+        clases = ["personaje"] * len(args)
+        exigir(len(args) <= 1, f"{pred} [PERSONAJE]")
+    else:
+        conocido(pred, {**dict.fromkeys(EVENTOS_LEY), **dict.fromkeys(ESTADOS_LEY), **h.posibles,
+                        **h.propiedades}, "suceso, estado o propiedad")
+    for arg, clase in zip(args, clases):
+        poner(arg, clase)
+    return negada, (pred, args, None, None)
+
+
 def leer_suceso(h, escena, verbo, a, hecho):
     exigir(escena, f"«{verbo}» dentro de una escena")
     forma, porque = SUCESOS[verbo], None
@@ -306,9 +538,35 @@ def leer_declaracion(h, verbo, a, hecho):
         h.manuscrito = (a[0], hecho)
         h.origen = a[2] if len(a) == 3 else None
     elif verbo == "personaje":
-        exigir(len(a) == 1 or len(a) == 3 and a[1] == "nace", "personaje NOMBRE [nace FECHA]")
+        forma = "personaje NOMBRE [nace FECHA] [PROPIEDAD VALOR…]"
+        exigir(a, forma)
+        resto, nace = a[1:], None
+        if resto[:1] == ["nace"]:
+            exigir(len(resto) >= 2, forma)
+            nace, resto = resto[1], resto[2:]
+        exigir(len(resto) % 2 == 0 and all(x in h.propiedades for x in resto[::2]), forma + " (propiedades declaradas)")
         nuevo(a[0], h.personajes, "personaje")
-        h.personajes[a[0]] = (*leer_fecha(a[2]), hecho) if len(a) == 3 else None
+        h.personajes[a[0]] = (*leer_fecha(nace), hecho) if nace else None
+        for prop, valor in zip(resto[::2], resto[1::2]):
+            leer_propiedad(h, None, prop, [a[0], valor], hecho)
+    elif verbo == "tipo":
+        nombre = a[0].rstrip(":") if a else ""
+        valores = [x for x in a[1:] if x not in (":=", ":", "|", "=")]
+        forma = "tipo Nombre := valor | valor | …"
+        exigir(nombre[:1].isupper() and valores, forma + " (con mayúscula, como Color)")
+        nuevo(nombre, {**h.tipos, **dict.fromkeys(BASICOS)}, "tipo")
+        exigir(len(set(valores)) == len(valores), "valores distintos")
+        h.tipos[nombre] = valores
+    elif verbo in ("propiedad", "estado"):
+        partes = [x.rstrip(":") for x in a if x not in (":", "→", "->")]
+        forma = f"{verbo} nombre : Personaje|Lugar|Objeto → Tipo"
+        exigir(len(partes) == 3 and partes[1] in DOMINIOS, forma)
+        nombre, dominio, tipo = partes
+        exigir(nombre not in RESERVADAS, f"«{nombre}» ya es una palabra del lenguaje: elige otro nombre")
+        nuevo(nombre, h.propiedades, "propiedad")
+        if tipo not in BASICOS:
+            conocido(tipo, h.tipos, "tipo")
+        h.propiedades[nombre] = (dominio, tipo, verbo == "estado", hecho)
     elif verbo == "lugar":
         exigir(len(a) == 1 or len(a) == 3 and a[1] == "en", "lugar NOMBRE [en LUGAR]")
         nuevo(a[0], h.lugares, "lugar")
@@ -352,9 +610,19 @@ def leer_declaracion(h, verbo, a, hecho):
             ("persona", conocido(a[2], h.personajes, "personaje")) if a[1] == "de" else \
             ("lugar", conocido(a[2], h.lugares, "lugar"))
     elif verbo == "sabe":
-        exigir(len(a) == 2, "sabe PERSONAJE SECRETO")
-        h.sabidos.append((conocido(a[0], h.personajes, "personaje"),
-                          conocido(a[1], h.secretos, "secreto"), hecho))
+        exigir(len(a) == 2 or len(a) == 4 and a[2] == "desde", "sabe PERSONAJE SECRETO [desde FECHA]")
+        p, s = conocido(a[0], h.personajes, "personaje"), conocido(a[1], h.secretos, "secreto")
+        if len(a) == 2:  # desde siempre
+            h.sabidos.append((p, s, hecho))
+            return
+        # Desde una fecha: es un trasfondo de una línea, en el que se entera.
+        d1, d2 = leer_fecha(a[3])
+        ident = f"sabe-{p}-{s}"
+        nuevo(ident, h.trasfondos, "«sabe … desde»")
+        hecho.escena = ident
+        t = h.trasfondos[ident] = Escena(ident, f"{p} se entera", hecho, fuera=True)
+        t.cuando = (d1.toordinal() * DIA, (d2.toordinal() + 1) * DIA - 1, hecho)
+        t.saberes.append(("descubre", p, s, [], hecho))
     else:
         raise ErrorGhost(f"no entiendo «{verbo}» fuera de una escena")
 
@@ -419,6 +687,9 @@ def leer_en_escena(h, e, verbo, a, hecho):
     elif verbo == "intencional":
         exigir(len(a) == 2 and a[0] in TIPOS, f'intencional {"|".join(TIPOS)} "motivo"')
         e.intencional[a[0]] = a[1]
+    elif verbo in DECLARA:
+        raise ErrorGhost(f"«{verbo}» es una ficha y va antes de las escenas y los trasfondos, no dentro de "
+                         f"{'un trasfondo' if e.fuera else 'una escena'}")
     else:
         raise ErrorGhost(f"no entiendo «{verbo}» dentro de una escena")
 
@@ -450,12 +721,24 @@ def hace_anios(d, n):
         return d.replace(year=d.year - n, day=28)
 
 
+def cumplido(debe, lineas):
+    """Si lo que afirma la escena cubre lo que pide el plan. Basta con empezar igual: «coge Clara llave» queda
+    cubierto por «coge Clara llave porque "…"». Los presentes se suman: «presentes Clara» lo cubre cualquier línea
+    que la ponga en escena."""
+    if debe[0] == "presentes":
+        hay = {p for v, a, _ in lineas if v == "presentes" for p in a}
+        return set(debe[1:]) <= hay
+    return any(((v,) + a)[:len(debe)] == debe for v, a, _ in lineas)
+
+
 class Nucleo:
     """Añade las reglas una a una, en orden de lectura. La que no cabe con las
     anteriores es una contradicción: se informa y se deja fuera."""
 
     def __init__(self, historia):
-        self.h = historia
+        # El núcleo razona con todo lo que pasó, también fuera de las páginas; «libro» es lo que se lee.
+        self.libro = historia
+        self.h = historia = replace(historia, escenas={**historia.trasfondos, **historia.escenas})
         self.solver = z3.Solver()
         self.solver.set("timeout", 5000)
         self.aceptadas = {}  # marca -> regla
@@ -476,10 +759,13 @@ class Nucleo:
         self._buscar_huecos()
         self._buscar_giros()
         self.abiertos = []  # (texto, hecho): lo que el libro aún debe al lector
+        self.por_escribir = [(e.id, " ".join(d), f) for e in historia.escenas.values()
+                             for d, f in e.debe if not cumplido(d, e.lineas)]  # el plan que el texto aún no cuenta
         self.lector, self.situacion = {}, {}  # escena -> cómo están las cosas al empezarla
         self._seguir_lector()
         self._seguir_estado()
         self._seguir_reglas()
+        self._seguir_leyes()
 
     # -- motor
 
@@ -775,14 +1061,22 @@ class Nucleo:
                             f"{o} oye «{secreto}» en la escena {e.id}, pero lo descubre después",
                             (e.id,), pista)
 
+    def _fuentes(self):
+        """Por cada (personaje, secreto), los momentos en que alguien se lo cuenta o lo descubre; None si lo sabe desde
+        siempre. Lo que no está aquí, no consta que lo sepa."""
+        if getattr(self, "_fuentes_saber", None) is None:
+            fuentes = {(p, s): None for p, s, _ in self.h.sabidos}
+            for e in self.h.escenas.values():
+                for i, (verbo, p, s, oyentes, _) in enumerate(e.saberes, 1):
+                    for quien in oyentes + ([p] if verbo == "descubre" else []):
+                        if fuentes.get((quien, s), []) is not None:
+                            fuentes.setdefault((quien, s), []).append(self._momento(e, i))
+            self._fuentes_saber = fuentes
+        return self._fuentes_saber
+
     def _buscar_huecos(self):
         """No es contradicción, pero nadie ha contado cómo lo supo."""
-        fuentes = {(p, s): None for p, s, _ in self.h.sabidos}
-        for e in self.h.escenas.values():
-            for i, (verbo, p, s, oyentes, _) in enumerate(e.saberes, 1):
-                for quien in oyentes + ([p] if verbo == "descubre" else []):
-                    if fuentes.get((quien, s), []) is not None:
-                        fuentes.setdefault((quien, s), []).append(self._momento(e, i))
+        fuentes = self._fuentes()
         ya = {c.regla.hechos[0].linea for c in self.conflictos}
         ya |= {f.linea for c in self.conflictos for f in c.hechos}
         for e in self.h.escenas.values():
@@ -838,7 +1132,7 @@ class Nucleo:
 
     def _seguir_lector(self):
         """Hilos y secretos en el orden del libro, que es como los vive quien lee."""
-        h = self.h
+        h = replace(self.h, escenas=self.libro.escenas)  # el lector solo vive lo que está en el libro
         num = {e: i for i, e in enumerate(h.escenas)}
         hilos = {n: {"abre": [], "avanza": [], "cierra": []} for n in h.hilos}
         sabe, calla, citados, necesita, presenta = {}, set(), [], [], {}
@@ -846,6 +1140,8 @@ class Nucleo:
             for verbo, p, s, _, f in e.saberes:
                 citados.append((verbo, p, s, f))
         for verbo, a, _, f in h.sucesos:
+            if f.escena not in num:
+                continue
             if verbo in ("abre", "avanza", "cierra"):
                 hilos[a[0]][verbo].append(f)
             elif verbo == "presenta":
@@ -1085,6 +1381,178 @@ class Nucleo:
             if seguro:
                 self.abiertos.append((f"Por tus reglas, tras la escena {f.escena} debería pasar {decir(k)}, y no pasa", f))
 
+    # Leyes del escritor: cada una se prueba con todos sus valores (∀), escena a escena, en orden cronológico.
+
+    def _leyes_preparar(self):
+        """Lo que pasa en cada escena, una vez: (suceso, argumentos…) -> hecho."""
+        pasa = {e: {} for e in self.h.escenas}
+        for verbo, a, _, f in self.h.sucesos:
+            clave = {"da": lambda: (a[0], a[1], a[3]), "deja": lambda: tuple(a[:2]), "sufre": lambda: (a[0],),
+                     "sana": lambda: (a[0],), "ocurre": lambda: (a[0], a[1] if len(a) > 1 else None)}.get(
+                verbo, lambda: tuple(a))()
+            pasa[f.escena].setdefault((verbo, *clave), f)
+        for e in self.h.escenas.values():
+            for verbo, p, s, _, f in e.saberes:
+                if verbo in ("descubre", "revela"):
+                    pasa[e.id].setdefault((verbo, p, s), f)
+        return pasa
+
+    def _leyes_valor(self, ident, atomo, b, pasa, cache):
+        """(verdad, hecho): verdad es True, False o None si no se puede saber."""
+        pred, args, op, valor = atomo
+        x = [b.get(a, a) for a in args]
+        e = self.h.escenas[ident]
+        aqui = pasa[ident]
+        if pred in EVENTOS_LEY:
+            f = aqui.get((pred, *x))
+            return f is not None, f
+        if pred in self.h.posibles:
+            f = next((g for k, g in aqui.items() if k[:2] == ("ocurre", pred) and (not x or k[2] in (x[0], None))), None)
+            return f is not None, f
+        sit = self.situacion.get(ident, {})
+        if pred == "presente":
+            return x[0] in e.presentes, e.quienes.get(x[0])
+        if pred == "en":
+            si = x[0] in e.presentes and bool(e.lugar) and self._dentro(e.lugar[0], x[1])
+            return si, e.lugar[1] if si else None
+        if pred == "tiene":
+            f = next((g for k, g in aqui.items() if k[0] in ("coge", "usa") and k[1:3] == (x[0], x[1])
+                      or k[0] == "da" and k[2:4] == (x[1], x[0])), None)
+            return f is not None or x[1] in sit.get(x[0], {}).get("lleva", []), f
+        if pred in ("vivo", "muerto"):
+            f = aqui.get(("muere", x[0]))
+            muerto = f is not None or bool(sit.get(x[0], {}).get("muerto"))
+            return muerto == (pred == "muerto"), f
+        if pred == "sabe":
+            clave = ("sabe", ident, *x)
+            if clave not in cache:
+                # Como en los huecos: si nada cuenta cómo lo supo, no lo sabe.
+                fin = (self.inicio[ident] + 1) * ORDEN
+                origen = self._fuentes().get(tuple(x), [])
+                k = self._sabe_desde(*x) if origen is None else z3.Or([m < fin for m in origen]) if origen else None
+                cond = k < fin if origen is None else k
+                cache[clave] = False if cond is None else True if self.seguro(cond) else \
+                    False if not self.posible(cond) else None
+            return cache[clave], None
+        if pred == "edad":
+            clave = ("dias", ident)
+            if clave not in cache:
+                cache[clave] = self.extremos(self.inicio[ident])
+            m = re.fullmatch(r"(?:entre (\d+) y )?(\d+) años", self._edad(x[0], cache[clave]))
+            if not m:
+                return None, None
+            lo, hi = int(m[1] or m[2]), int(m[2])
+            si = {COMPARA[op](n, valor) for n in range(lo, hi + 1)}
+            return (si.pop() if len(si) == 1 else None), None
+        # una propiedad o un estado: lo último que se dijo, contando esta escena
+        clave = ("rasgos", ident)
+        if clave not in cache:
+            cache[clave] = self.rasgos(ident, incluida=True)
+        tiene = cache[clave].get(x[0], {}).get(pred)
+        if tiene is None:
+            return None, None
+        quiero = b.get(valor, valor)
+        tipo = self.h.propiedades[pred][1]
+        if tipo == "Número":
+            return COMPARA[op](float(tiene), quiero), None
+        return COMPARA[op](tiene, quiero), None
+
+    def _leyes_literal(self, ident, lit, b, pasa, cache):
+        verdad, f = self._leyes_valor(ident, lit[1], b, pasa, cache)
+        return (None if verdad is None else verdad != lit[0]), f
+
+    @staticmethod
+    def _leyes_decir(lit, b):
+        pred, args, op, valor = lit[1]
+        partes = [pred, *[b.get(a, a) for a in args]] + ([op, str(b.get(valor, valor)).removesuffix(".0")] if op else [])
+        return ("¬ " if lit[0] else "") + " ".join(partes)
+
+    def _seguir_leyes(self):
+        if not self.h.leyes:
+            return
+        pasa, cache = self._leyes_preparar(), {}
+        orden = self._orden
+        eventos = set(EVENTOS_LEY) | set(self.h.posibles)
+        dominio = {c: list(getattr(self.h, FICHAS_LEY[c])) for c in FICHAS_LEY}
+        for ley in self.h.leyes:
+            nombres = list(ley.variables)
+            combinaciones = [{}]
+            for v in nombres:
+                combinaciones = [{**b, v: x} for b in combinaciones for x in dominio[ley.variables[v]]]
+            if len(combinaciones) * len(orden) > 200000:
+                self.sin_explicar.append((f"La ley «{ley.nombre}» tiene demasiadas combinaciones para comprobarla",
+                                          ley.hecho))
+                continue
+            # Con un suceso en la condición, la consecuencia «tiene que pasar» después. Pero si la consecuencia es un
+            # estado (sabe, tiene, está, una propiedad) y no lleva plazo, tiene que ser verdad ya en ese momento: se
+            # comprueba como una invariante.
+            al_momento = ley.modo is None and ley.conclusion[1][0] not in eventos
+            con_suceso = any(l[1][0] in eventos for l in ley.condicion) and not al_momento
+            for b in combinaciones:
+                self._probar_ley(ley, b, orden, pasa, cache, con_suceso)
+
+    def _probar_ley(self, ley, b, orden, pasa, cache, con_suceso):
+        decir = lambda lit: self._leyes_decir(lit, b)
+        si = " y ".join(decir(l) for l in ley.condicion)
+        cosa = decir((False, ley.conclusion[1]))  # la conclusión sin su ¬
+        por = f"Por la ley «{ley.nombre}»" + (f" ({ley.explicacion})" if ley.explicacion else "")
+        desde = None  # escena en que se cumplió la condición, si sigue pidiendo algo
+        for ident in orden:
+            e = self.h.escenas[ident]
+            valores = [self._leyes_literal(ident, l, b, pasa, cache) for l in ley.condicion]
+            cumple = all(v is True for v, _ in valores)
+            hecho_si = next((f for _, f in valores if f), e.hecho)
+            fin, a, z = self.ventanas[ident][0], self.ventanas[ident][0], self.ventanas[ident][1]
+            def fuera_de_plazo():
+                t0 = self.ventanas[desde][1] + self.h.escenas[desde].dura + ley.plazo
+                return a > t0
+            def en_plazo():
+                return z <= self.ventanas[desde][0] + self.h.escenas[desde].dura + ley.plazo
+            if not con_suceso:  # invariante: en cada escena en que vale la condición
+                if not cumple:
+                    continue
+                v, f = self._leyes_literal(ident, ley.conclusion, b, pasa, cache)
+                if v is False:
+                    self._ley_rota(ley, ident, f or hecho_si,
+                                   f"{por}: en la escena {ident} se cumple «{si}», así que "
+                                   + (f"no puede ser «{cosa}», y lo es" if ley.conclusion[0]
+                                      else f"tendría que ser «{cosa}», y no lo es"))
+                continue
+            if cumple and desde is None:
+                desde = ident
+            if desde is None:
+                continue
+            v, f = self._leyes_literal(ident, ley.conclusion, b, pasa, cache)
+            if not ley.conclusion[0]:  # tiene que pasar
+                if v is True:
+                    desde = None
+                elif ley.modo == "antes" and fuera_de_plazo():
+                    self._ley_rota(ley, desde, self.h.escenas[desde].hecho,
+                                   f"{por}: tras «{si}» en la escena {desde} tenía que pasar «{cosa}» antes de "
+                                   f"{formato_duracion(ley.plazo)}, y la escena {ident} ya es después")
+                    desde = None
+            else:  # no puede pasar
+                if ley.modo == "durante" and ident != desde and not en_plazo():
+                    if fuera_de_plazo():
+                        desde = None
+                    continue
+                if v is False:
+                    self._ley_rota(ley, ident, f or e.hecho,
+                                   f"{por}: desde «{si}» en la escena {desde} no puede pasar «{cosa}»"
+                                   + ("" if ley.modo is None else f" durante {formato_duracion(ley.plazo)}")
+                                   + f", y pasa en la escena {ident}")
+        if desde is not None and not ley.conclusion[0]:
+            plazo = f" antes de {formato_duracion(ley.plazo)}" if ley.modo == "antes" else ""
+            self.abiertos.append((f"{por}: tras «{si}» en la escena {desde} falta que pase «{cosa}»{plazo}",
+                                  self.h.escenas[desde].hecho))
+
+    def _ley_rota(self, ley, ident, hecho, texto):
+        if "ley" in self.h.escenas[ident].intencional:
+            c = Conflicto(Regla("ley", z3.BoolVal(True), [ley.hecho, hecho], texto, (ident,)), [ley.hecho, hecho])
+            self.intencionales.append((c, ident, self.h.escenas[ident].intencional["ley"]))
+        else:
+            self.sin_explicar.append((texto, hecho))
+
     # -- estado en un punto de la historia
 
     def extremos(self, v):
@@ -1126,6 +1594,18 @@ class Nucleo:
                     if self.seguro(self._sabe_desde(p, s) < t * ORDEN)]
             filas.append((p, self._edad(p, dias), donde, sabe))
         return filas
+
+    def rasgos(self, ident, incluida=False):
+        """Lo que valen las propiedades y estados al empezar una escena (o al acabarla, con «incluida»): lo de la ficha
+        y lo dicho antes."""
+        puesto = {e: i for i, e in enumerate(self._orden)}
+        dichos = sorted((-1 if f.escena is None else puesto[f.escena], f.linea, prop, quien, valor)
+                        for prop, quien, valor, _, _, f in self.h.valores)
+        salida = {}
+        for pos, _, prop, quien, valor in dichos:
+            if pos < puesto[ident] or incluida and pos == puesto[ident]:
+                salida.setdefault(quien, {})[prop] = valor
+        return salida
 
     def _edad(self, p, dias):
         nac = self.extremos(self.nace[p])
@@ -1194,12 +1674,14 @@ def revisar(h, nombre, carpeta, origen=None, md=None):
         print(f"… {sitio(f.linea)} [abierto] {texto}\n")
     for texto, f in h.pendientes:
         print(f"… {sitio(f.linea)} [pendiente] {texto}\n")
+    for escena, texto, f in n.por_escribir:
+        print(f"… {sitio(f.linea)} [plan] la escena {escena} tiene que contar: {texto}\n")
     for f in perdidas:
         print(f"! {sitio(f.linea)} [cita] no está en el manuscrito: «{f.cita}»\n")
     for r in n.sin_resolver:
         print(f"! {sitio(r.hechos[-1].linea)} [sin resolver] Z3 no pudo decidir: {r.motivo}\n")
     print(f"{len(n.conflictos)} contradicciones · {len(n.sin_explicar)} sin explicar · "
-          f"{len(n.intencionales)} intencionales · {len(h.pendientes) + len(n.abiertos)} pendientes")
+          f"{len(n.intencionales)} intencionales · {len(h.pendientes) + len(n.abiertos) + len(n.por_escribir)} pendientes")
     if n.conflictos:
         return 1
     if n.sin_resolver:
