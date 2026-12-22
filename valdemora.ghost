@@ -1,0 +1,155 @@
+# Ejemplo completo: «Las horas de Valdemora», una novela corta que usa todas las opciones de Ghostwriter.
+#
+# Aquí está la teoría del mundo: personajes, lugares, secretos, hilos, objetos, reglas, psique y vínculos.
+# Lo que pasa en cada escena está anotado dentro del texto, en valdemora.md: [[hecho]] pegado a la frase que lo
+# prueba, y «:: hecho» para toda la escena. Abre el Editor para verlo.
+#
+# Tiene tres fallos puestos a propósito, en las escenas 23 y 24, para que veas cómo avisa.
+
+historia "Las horas de Valdemora"
+manuscrito "valdemora.md"
+
+# ---------------------------------------------------------------- personajes
+personaje Clara nace 1989-04-03
+personaje Tomás nace 1955-10-21
+personaje Inés nace 1958-02-14
+personaje Julia nace 1960-05-30
+personaje Mateo nace 1987-07-09
+personaje Lucía nace 2011-06-18
+personaje Vidal                         # el coleccionista: nadie sabe cuántos años tiene
+
+relacion Tomás "padre de" Clara         # se comprueba con las edades
+relacion Julia "madre de" Clara
+relacion Julia "esposa de" Tomás
+relacion Inés "hermana de" Tomás
+relacion Mateo "padre de" Lucía
+
+dato Tomás "mano buena" "la izquierda"
+
+# ---------------------------------------------------------------- lugares
+lugar Valdemora
+lugar Estación en Valdemora
+lugar Taller en Valdemora
+lugar Casa en Valdemora
+lugar Torre en Valdemora
+lugar Plaza en Valdemora
+lugar Ayuntamiento en Valdemora
+lugar Finca en Valdemora
+lugar Madrid
+lugar Estudio en Madrid
+viaje Valdemora Madrid 2h30m
+dato Taller "rótulo" "Relojería Ibarra, desde 1887"
+
+# ---------------------------------------------------------------- secretos
+secreto copia "El reloj de la torre lleva veinte años andando con una copia de la maquinaria"
+secreto venta "Inés vendió la maquinaria original a Vidal en 2004 para pagar las deudas del taller"
+secreto olvido "Tomás está perdiendo la memoria"
+secreto carta "Julia supo lo de la venta y perdonó a Inés antes de morir"
+secreto planos "Tomás guardó los planos de la maquinaria original en la tapa de su cuaderno"
+sabe Inés venta
+sabe Inés copia
+sabe Inés olvido
+sabe Vidal venta
+sabe Tomás venta
+sabe Tomás copia
+sabe Tomás olvido
+sabe Tomás planos
+sabe Julia carta
+
+# ---------------------------------------------------------------- trama
+hilo memoria "¿Qué le pasa a Tomás?"
+hilo festival "¿Sonará el reloj de la torre en las fiestas?"
+hilo maquinaria "¿Dónde está la maquinaria original del reloj?"
+hilo carta "¿Qué escribió Julia antes de morir?"
+hilo vidal "¿Devolverá Vidal la maquinaria al pueblo?" abierto "se resuelve en el segundo libro"
+
+objeto llave de Tomás
+objeto cuaderno en Taller
+objeto escape en Torre
+objeto maquinaria en Taller
+objeto carta de Julia
+objeto lupa de Clara
+
+# ---------------------------------------------------------------- reglas del mundo
+suceso helada "hiela de noche en la meseta"
+suceso parada "el reloj de la torre se para"
+suceso tormenta "cae una tormenta de nieve"
+suceso aislamiento "el puerto de montaña queda cerrado"
+suceso apagon "se va la luz en todo el pueblo"
+suceso marcha "alguien se marcha a Madrid"
+suceso confesion "Inés confiesa la venta"
+suceso perdon "Clara perdona a Inés"
+regla helada causa parada "con el frío, el aceite del escape se espesa"
+regla tormenta causa aislamiento
+regla helada y tormenta causa apagon
+regla aislamiento impide marcha
+regla confesion puede perdon
+
+# ---------------------------------------------------------------- por dentro
+psique Clara miedo "las alturas"
+psique Clara creencia "Inés nunca le ha mentido"
+psique Clara deseo "que su padre la reconozca"
+psique Clara limite "vender nada del taller"
+psique Tomás herida "la muerte de Julia"
+psique Tomás miedo "olvidar a Clara"
+psique Tomás rasgo "orgulloso"
+psique Inés necesidad "que la perdonen"
+psique Inés miedo "que Clara descubra la venta"
+psique Inés deseo "salvar el taller"
+psique Vidal rasgo "paciente"
+psique Lucía rasgo "curiosa"
+psique Mateo deseo "que Clara se quede"
+
+vinculo Clara Inés afecto 3 confianza 3
+vinculo Inés Clara afecto 3 confianza 2
+vinculo Clara Tomás afecto 2 confianza 1
+vinculo Tomás Clara afecto 3 confianza 3
+vinculo Clara Mateo afecto -1 confianza -1   # se dejaron mal hace once años
+vinculo Clara Vidal afecto 0 confianza 0
+
+# ================================================================ escenas
+# Los títulos van aquí; los hechos de cada escena, en el texto.
+
+capitulo "I. El regreso"
+escena 1 "La estación"
+escena 2 "El taller"
+escena 3 "La torre"
+
+capitulo "II. La copia"
+escena 4 "El ayuntamiento"
+escena 5 "Las piezas"
+escena 6 "Inés, a solas"
+
+capitulo "III. Marzo de 2004"
+escena 7 "La venta"
+escena 8 "Abril"
+
+capitulo "IV. La finca"
+escena 9 "Vidal"
+escena 10 "El cuaderno"
+escena 11 "La carta"
+
+capitulo "V. La helada"
+escena 12 "La helada"
+escena 13 "La verdad"
+escena 14 "La nieve"
+
+capitulo "VI. Los planos"
+escena 15 "Tomás recuerda"
+escena 16 "Tomás, a solas"
+
+capitulo "VII. La vitrina"
+escena 17 "La oferta"
+escena 18 "El deshielo"
+
+capitulo "VIII. La víspera"
+escena 19 "La noche en el taller"
+escena 20 "El sueño"
+
+capitulo "IX. Las doce"
+escena 21 "La subida"
+escena 22 "Las campanadas"
+
+capitulo "X. Madrid"
+escena 23 "El andén"
+escena 24 "Madrid"

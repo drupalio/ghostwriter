@@ -2,9 +2,9 @@
 """La IA lee el manuscrito y propone hechos. No decide nada: cada hecho lleva
 la frase que lo respalda y queda marcado con «#?» hasta que alguien lo aprueba.
 
-    python extraer.py proponer ordaz.md --base ordaz.ghost   # usa tus fichas
-    python extraer.py proponer ordaz.md                       # las deduce
-    python extraer.py aprobar  ordaz.propuesta.ghost
+    python extraer.py proponer valdemora.md --base valdemora.ghost   # usa tus fichas
+    python extraer.py proponer valdemora.md                   # las deduce
+    python extraer.py aprobar  valdemora.propuesta.ghost
 
 Usa Ollama en este equipo: el manuscrito no sale de él.
 """

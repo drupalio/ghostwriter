@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 import argparse
+import base64
 import hashlib
 import json
 import re
@@ -13,8 +14,9 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, quote, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlparse
 
+import anotaciones
 import exportar
 import extraer
 import ghostwriter as g
@@ -22,6 +24,7 @@ import ghostwriter as g
 AQUI = Path(__file__).resolve().parent
 MARCA = extraer.MARCA
 WORD = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+IMAGENES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp"}
 OMITIR = {".venv", "node_modules", ".git", ".ghostwriter"}
 MAXIMO = 200  # cambios que se pueden deshacer por historia
 
@@ -70,6 +73,8 @@ def frase(piezas):
             "edad": lambda: f"{a[0]} tiene {a[1]} años",
             "descubre": lambda: f"{a[0]} descubre «{a[1]}»",
             "menciona": lambda: f"{a[0]} ya sabe «{a[1]}» y lo menciona",
+            "soliloquio": lambda: f"{a[0]} habla para sí" + (f" y revela «{a[1]}»: lo sabe el lector, nadie más" if len(a) > 1 else ""),
+            "aparte": lambda: f"{a[0]} dice un aparte" + (f" y revela «{a[1]}»: lo sabe el lector, no quien está delante" if len(a) > 1 else ""),
             "revela": lambda: f"{a[0]} cuenta «{a[1]}» a {unir(a[3:])}",
             "intencional": lambda: f"Choque de {a[0]} intencional: {a[1]}",
             "pendiente": lambda: f"Pendiente: {a[0]}",
@@ -147,6 +152,31 @@ class Taller:
         words = [w for w in self._lista(".docx") if not Path(w).name.startswith("~$")]  # ~$: el bloqueo de Word
         return {"historias": self._lista(".ghost"), "manuscritos": textos, "words": words, "tarea": self.tarea}
 
+    def imagen(self, d):
+        """Guarda una imagen en la carpeta «imagenes» de las historias y devuelve su ruta para el Markdown."""
+        nombre = Path(d.get("nombre") or "imagen.png").name
+        base, ext = Path(nombre).stem, Path(nombre).suffix.lower()
+        if ext not in IMAGENES:
+            raise g.ErrorGhost("solo imágenes PNG, JPG, GIF o WebP")
+        datos = base64.b64decode(d["datos"])
+        if len(datos) > 15_000_000:
+            raise g.ErrorGhost("la imagen pesa más de 15 MB")
+        base = re.sub(r"[^\w-]+", "-", base, flags=re.UNICODE).strip("-")[:60] or "imagen"
+        carpeta = self.carpeta / "imagenes"
+        carpeta.mkdir(exist_ok=True)
+        destino, n = carpeta / f"{base}{ext}", 1
+        while destino.exists() and destino.read_bytes() != datos:
+            n += 1
+            destino = carpeta / f"{base}-{n}{ext}"
+        destino.write_bytes(datos)
+        return {"ruta": f"imagenes/{destino.name}"}
+
+    def leer_imagen(self, nombre):
+        ruta = (self.carpeta / "imagenes" / Path(nombre).name)
+        if ruta.suffix.lower() not in IMAGENES or not ruta.is_file():
+            return None
+        return ruta.read_bytes(), IMAGENES[ruta.suffix.lower()]
+
     def ruta(self, nombre, final=".ghost"):
         if nombre not in self._lista(final):  # solo lo que hay en la carpeta
             raise g.ErrorGhost(f"no encuentro {nombre}")
@@ -158,18 +188,32 @@ class Taller:
             self.memoria = (texto, g.Nucleo(h))
         return self.memoria[1]
 
+    def _md_de(self, ruta, ghost):
+        """El manuscrito (con anotaciones) que nombra este .ghost, o None."""
+        m = re.search(r'(?m)^\s*manuscrito\s+"([^"]+)"', ghost)
+        if not m:
+            return None
+        md = (ruta.parent / m[1]).resolve()
+        if not md.is_relative_to(self.carpeta) or not md.is_file():
+            return None
+        return md
+
+    def _todo(self, ruta, ghost=None, md=None):
+        """(.ghost con las anotaciones del texto al final, origen de esas líneas en el texto, texto con anotaciones)."""
+        ghost = ruta.read_text(encoding="utf-8") if ghost is None else ghost
+        if md is None:
+            camino = self._md_de(ruta, ghost)
+            md = camino.read_text(encoding="utf-8") if camino else ""
+        texto, origen = anotaciones.combinar(ghost, md)
+        return texto, origen, md
+
     def historia(self, nombre):
         aviso_word = self._seguir_word(nombre)
         ruta = self.ruta(nombre)
-        texto = ruta.read_text(encoding="utf-8")
+        texto, origen, md = self._todo(ruta)
         n = self._nucleo(texto)
         h = n.h
-        prosa = {}
-        if h.manuscrito:
-            try:
-                prosa = dict(extraer.partir((ruta.parent / h.manuscrito[0]).read_text(encoding="utf-8")))
-            except OSError:
-                pass
+        prosa = dict(extraer.partir(anotaciones.limpiar(md))) if md and h.manuscrito else {}
         def legible(p):  # en las reglas, el texto del suceso en vez de su nombre corto
             hasta = {"ocurre": 2, "evita": 2, "regla": len(p)}.get(p[0], 0)
             return [h.posibles.get(x, x) if 0 < j < hasta else x for j, x in enumerate(p)]
@@ -179,7 +223,7 @@ class Taller:
             piezas = g.trocear(l)
             if not piezas or piezas[0][0] in ("historia", "manuscrito", "capitulo"):
                 continue
-            if piezas[0][0] == "escena":
+            if piezas[0][0] in ("escena", "sigue"):
                 escena = piezas[1][0]
                 continue
             cita = None
@@ -190,7 +234,8 @@ class Taller:
             hechos.append({"linea": i, "escena": escena, "cita": cita, "duda": duda, "original": l,
                            "crudo": (l.rstrip()[:-len(MARCA)] if duda else l).strip(),
                            "frase": frase(legible([p[0] for p in piezas])), "verbo": piezas[0][0],
-                           "args": [p[0] for p in piezas[1:] if p != (MARCA, False)]})
+                           "args": [p[0] for p in piezas[1:] if p != (MARCA, False)],
+                           "texto": origen.get(i)})  # [línea, desde, hasta] si está anotado en el texto
         por_linea = {x["linea"]: x["frase"] for x in hechos}
 
         def aviso(clase, tipo, motivo, lineas, pista="", escena=None):
@@ -203,7 +248,7 @@ class Taller:
                         c.regla.escenas[0] if c.regla.escenas else None) for c in n.conflictos]
         avisos += [aviso("hueco", "sin explicar", t, [f]) for t, f in n.sin_explicar]
         avisos += [aviso("cita", "cita", "Esta cita no está en el manuscrito", [f])
-                   for f in g.citas_perdidas(h, ruta.parent)] if prosa else []
+                   for f in g.citas_perdidas(h, ruta.parent) if f.linea not in origen] if prosa else []
         avisos += [aviso("cita", "sin resolver", "No se pudo decidir: " + r.motivo, r.hechos)
                    for r in n.sin_resolver]
         avisos += [aviso("abierto", "abierto", t, [f]) for t, f in n.abiertos]
@@ -234,13 +279,159 @@ class Taller:
                          "lugar": e.lugar[0] if e.lugar else None, "presentes": e.presentes,
                          "lector": n.lector[e.id], "situacion": n.situacion[e.id],
                          "cuando": " ".join([x[-1].texto.partition(" ")[2] for x in (e.dia, e.cuando, e.sin_anio) if x]) or None,
+                         "momento": self._momento(n, e),
                          "numero": i} for i, e in enumerate(h.escenas.values())]}
 
+    @staticmethod
+    def _momento(n, e):
+        """Cuándo empieza la escena, en minutos (día ordinal × 1440), para dibujarla en el calendario.
+        «exacta» si se sabe la hora; si solo se sabe el día, «dia»; si el núcleo lo deduce, «deducida»; si no, None."""
+        a, b = n.ventanas[e.id]
+        if b - a < g.DIA:
+            return {"minuto": a, "precision": "exacta" if a == b else "dia"}
+        if e.sin_anio and n.modelo is not None:  # el año lo pone el orden de las escenas
+            try:
+                v = n.modelo.eval(n.inicio[e.id], model_completion=True).as_long()
+                return {"minuto": v, "precision": "deducida"}
+            except Exception:
+                return None
+        return None
+
     def estado(self, nombre, escena):
-        n = self._nucleo(self.ruta(nombre).read_text(encoding="utf-8"))
+        n = self._nucleo(self._todo(self.ruta(nombre))[0])
         g.conocido(escena, n.h.escenas, "escena")
         return [{"personaje": p, "edad": e, "donde": d, "sabe": [n.h.secretos[s] for s in ss]}
                 for p, e, d, ss in n.estado(escena)]
+
+    # -- el editor: se escribe el texto y el .ghost, y el núcleo contesta mientras tanto
+
+    def editor(self, nombre):
+        """Los dos archivos que se editan: el .ghost y, si lo hay, su manuscrito con anotaciones."""
+        ruta = self.ruta(nombre)
+        ghost = ruta.read_text(encoding="utf-8")
+        md = self._md_de(ruta, ghost)
+        try:
+            origen = g.leer(ghost).origen
+        except g.ErrorGhost:
+            origen = None
+        return {"ghost": {"nombre": ruta.name, "texto": ghost},
+                "md": {"nombre": md.name, "texto": md.read_text(encoding="utf-8")} if md else None,
+                "origen": origen}
+
+    def comprobar(self, d):
+        """Revisa lo que hay en el editor, guardado o no. Cada aviso dice en qué archivo, línea y columnas está."""
+        ruta = self.ruta(d["archivo"])
+        ghost = d["ghost"]
+        md = d.get("md")
+        texto, origen, md = self._todo(ruta, ghost, md)
+        lineas_ghost = ghost.count("\n") + (not ghost.endswith("\n"))
+        tramos = extraer.tramos(md) if md else []
+        escenas_md = [{"id": i, "linea": md.count("\n", 0, a) + 1} for i, a, _ in tramos]
+        escenas_ghost = [{"id": m[1], "linea": ghost.count("\n", 0, m.start()) + 1}
+                         for m in re.finditer(r'(?m)^\s*escena\s+"?([^"\s]+)', ghost)]
+        salida = {"diagnosticos": [], "escenas": {"md": escenas_md, "ghost": escenas_ghost}, "pendiente": []}
+
+        def donde(linea):
+            if linea in origen:
+                return {"fichero": "md", "linea": origen[linea][0], "desde": origen[linea][1], "hasta": origen[linea][2]}
+            if linea <= lineas_ghost:
+                l = ghost.split("\n")[linea - 1]
+                return {"fichero": "ghost", "linea": linea, "desde": len(l) - len(l.lstrip()), "hasta": len(l)}
+            return None
+        try:
+            n = self._nucleo(texto)
+        except g.ErrorGhost as e:
+            m = re.match(r"línea (\d+): (.*)", str(e), re.DOTALL)
+            sitio = donde(int(m[1])) if m else None
+            salida["diagnosticos"].append({**(sitio or {"fichero": "ghost", "linea": 1, "desde": 0, "hasta": 0}),
+                                           "clase": "error", "texto": m[2] if m else str(e)})
+            return salida
+
+        def avisa(clase, texto, hechos):
+            sitios = [x for x in map(donde, (f.linea for f in hechos)) if x]
+            for i, x in enumerate(sitios):  # el aviso se subraya en cada línea que interviene
+                otros = [y for y in sitios if y is not x]
+                salida["diagnosticos"].append({**x, "clase": clase, "texto": texto,
+                                               "con": otros, "principal": i == len(sitios) - 1})
+        for c in n.conflictos:
+            avisa("choque", c.regla.motivo, c.hechos)
+        for t, f in n.sin_explicar:
+            avisa("hueco", t, [f])
+        for r in n.sin_resolver:
+            avisa("hueco", "No se pudo decidir: " + r.motivo, r.hechos)
+        if md:
+            for f in g.citas_perdidas(n.h, ruta.parent) if n.h.manuscrito else []:
+                if f.linea not in origen:
+                    avisa("hueco", "Esta cita no está en el manuscrito", [f])
+        for c, _, m in n.intencionales:
+            avisa("intencional", f"{c.regla.motivo}. Motivo: {m}", c.hechos)
+        salida["pendiente"] = [{"texto": t, **(donde(f.linea) or {})} for t, f in n.abiertos] + \
+                              [{"texto": t, **(donde(f.linea) or {})} for t, f in n.h.pendientes]
+        salida["nombres"] = sorted({*n.h.personajes, *n.h.lugares, *n.h.secretos, *n.h.hilos, *n.h.objetos, *n.h.posibles})
+        salida["sugerencias"] = self._sugerir_presentes(n.h, md, tramos)
+        return salida
+
+    @staticmethod
+    def _sugerir_presentes(h, md, tramos):
+        """Sin IA: en una escena sin «presentes», propone a los personajes declarados cuyo nombre sale en su texto.
+        Solo es una propuesta: nombrar a alguien no siempre es que esté."""
+        salida = []
+        for ident, a, b in tramos:
+            e = h.escenas.get(ident)
+            if not e or e.presentes:
+                continue
+            limpio = anotaciones.limpiar(md[a:b])
+            nombrados = [p for p in h.personajes if re.search(rf"(?<![\w]){re.escape(p)}(?![\w])", limpio)]
+            if nombrados:
+                fin = a + len(md[a:b].rstrip())
+                salida.append({"escena": ident, "linea": md.count("\n", 0, fin) + 1,  # se añade tras esta línea
+                               "texto": ":: presentes " + ", ".join(nombrados)})
+        return salida
+
+    def estado_en(self, d):
+        """Cómo están las cosas al empezar una escena: lo que Lean llama el estado de la prueba."""
+        texto = self._todo(self.ruta(d["archivo"]), d["ghost"], d.get("md"))[0]
+        n = self._nucleo(texto)
+        e = d["escena"]
+        g.conocido(e, n.h.escenas, "escena")
+        orden = n.orden()
+        momento = n.momentos[orden.index(e)] if e in orden else {"activos": [], "predicciones": []}
+        sit = n.situacion.get(e, {})
+        gente = [{"personaje": p, "edad": edad, "donde": donde, "sabe": [n.h.secretos[s] for s in ss],
+                  "lleva": sit.get(p, {}).get("lleva", []), "sufre": sit.get(p, {}).get("sufre", [])}
+                 for p, edad, donde, ss in n.estado(e)]
+        esc = n.h.escenas[e]
+        return {"escena": e, "titulo": esc.titulo, "capitulo": esc.capitulo,
+                "cuando": " ".join(x[-1].texto.partition(" ")[2] for x in (esc.dia, esc.cuando, esc.sin_anio) if x) or None,
+                "lugar": esc.lugar[0] if esc.lugar else None, "presentes": esc.presentes, "gente": gente,
+                "lector": {"sabe": [n.h.secretos[s] for s in n.lector[e]["sabe"]],
+                           "hilos": [n.h.hilos[x] for x in n.lector[e]["hilos"]]},
+                "reglas": [{"suceso": n.h.posibles.get(p["suceso"], p["suceso"]), "seguro": p["seguro"]}
+                           for p in momento["predicciones"]]}
+
+    def guardar(self, d):
+        """Guarda lo escrito en el editor, si nadie ha cambiado los archivos mientras tanto. Se puede deshacer."""
+        ruta = self.ruta(d["archivo"])
+        with self.turno:
+            ghost_antes = ruta.read_text(encoding="utf-8")
+            if ghost_antes != d["ghost_original"]:
+                raise g.ErrorGhost("el .ghost ha cambiado mientras escribías; recarga el editor")
+            md = self._md_de(ruta, ghost_antes)
+            md_antes = md.read_text(encoding="utf-8") if md else None
+            if md and d.get("md") is not None and md_antes != d.get("md_original"):
+                raise g.ErrorGhost("el texto ha cambiado mientras escribías; recarga el editor")
+            try:
+                word = g.leer(ghost_antes).origen
+            except g.ErrorGhost:  # se puede guardar un .ghost a medio escribir, como en cualquier editor
+                word = None
+            if word and d.get("md") is not None and d["md"] != md_antes:
+                raise g.ErrorGhost("el texto sale de Word: cámbialo allí")
+            nuevo_md = self._md_de(ruta, d["ghost"])
+            if md and nuevo_md != md:
+                raise g.ErrorGhost("el editor no cambia de manuscrito; hazlo en el .ghost a mano")
+            self._guardar(d["archivo"], [(ruta, ghost_antes, d["ghost"]),
+                                         (md, md_antes, d["md"] if d.get("md") is not None else md_antes)])
+        return self.editor(d["archivo"])
 
     # -- cambios
 
@@ -254,9 +445,11 @@ class Taller:
         manuscrito, prosa = self._manuscrito(ruta, antes)
         nueva_prosa, escenas = prosa, len(antes.escenas)
         accion = d["accion"]
-        if antes.origen and accion in ("prosa", "escena", "organizar", "borrar_escena", "capitulo"):
+        if antes.origen and accion in ("prosa", "escena", "organizar", "borrar_escena", "capitulo", "nuevo_capitulo", "partir"):
             raise g.ErrorGhost(f"El texto sale de {antes.origen}: cámbialo en Word y Ghostwriter lo seguirá.")
         if accion in ("aprobar", "rechazar", "editar"):
+            if d["linea"] > len(lineas):
+                raise g.ErrorGhost("este hecho está anotado en el texto: cámbialo en el Editor")
             self._cambiar_linea(lineas, accion, d)
         elif accion == "anadir":
             a, b = self._tramo(lineas, d.get("escena"))
@@ -266,11 +459,27 @@ class Taller:
             lineas[a:b] = map(sin_marca, lineas[a:b])
         elif accion == "tiempo":
             self._cambiar_tiempo(lineas, d)
+        elif accion == "fecha":
+            nueva_prosa = self._cambiar_fecha(ruta, texto, lineas, prosa, d)
         elif accion == "prosa":
+            if any(i == d.get("escena") and ("[[" in t or re.search(r"(?m)^\s*::", t)) for i, t in extraer.partir(prosa or "")):
+                raise g.ErrorGhost("esta escena tiene anotaciones en el texto: edítala en el Editor")
             nueva_prosa = self._cambiar_prosa(prosa, d)
-        elif accion in ("escena", "organizar", "borrar_escena", "capitulo"):
+        elif accion == "partir":  # una escena nueva empieza donde está el cursor del Editor
+            if prosa is None or prosa != d["md"]:
+                raise g.ErrorGhost("el texto ha cambiado; vuelve a intentarlo")
+            sitio = next((t for t in extraer.tramos(prosa) if t[1] <= d["en"] <= t[2]), None)
+            if sitio is None:
+                raise g.ErrorGhost("pon el cursor dentro del texto de una escena")
+            ident, ini, fin = sitio
+            antes_, despues_ = prosa[ini:d["en"]].strip(), prosa[d["en"]:fin].strip()
+            if not antes_ or not despues_:
+                raise g.ErrorGhost("pon el cursor donde empieza lo que irá en la escena nueva, no al principio ni al final")
+            lineas, nueva_prosa = self._organizar(lineas, prosa, {**d, "escena": ident, "antes": antes_, "despues": despues_})
+            escenas += 1
+        elif accion in ("escena", "organizar", "borrar_escena", "capitulo", "nuevo_capitulo"):
             lineas, nueva_prosa = self._organizar(lineas, prosa, d)
-            escenas += {"escena": 1, "organizar": 0, "borrar_escena": -1, "capitulo": 0}[accion]
+            escenas += {"escena": 1, "organizar": 0, "borrar_escena": -1, "capitulo": 0, "nuevo_capitulo": 0}[accion]
         else:
             raise g.ErrorGhost("acción desconocida")
         nuevo = "\n".join(lineas).rstrip() + "\n"
@@ -453,8 +662,11 @@ class Taller:
     def _tramo(lineas, escena):
         """Líneas de una escena (o de las fichas, si no se indica), sin blancos al final."""
         cabeceras = [i for i, l in enumerate(lineas) if re.match(r"\s*escena\b", l)]
-        if escena is None:
-            a, b = 0, cabeceras[0] if cabeceras else len(lineas)
+        if escena is None:  # las fichas acaban en la primera escena o capítulo, y antes de los comentarios que los anuncian
+            b = next((i for i, l in enumerate(lineas) if re.match(r"\s*(escena|capitulo)\b", l)), len(lineas))
+            a = 0
+            while b > 0 and b < len(lineas) and (not lineas[b - 1].strip() or lineas[b - 1].lstrip().startswith("#")):
+                b -= 1
         else:
             a = next((i for i in cabeceras if g.trocear(lineas[i])[1][0] == escena), None)
             if a is None:
@@ -483,6 +695,32 @@ class Taller:
                     return bool(p) and l.rstrip().endswith(MARCA) and p[0] in verbos and \
                         piezas[1] == p[1 if p[0] in ("abre", "avanza", "cierra", "muestra", "destruye") else 2]
                 lineas[:] = [l for l in lineas if not suya(l)]
+
+    def _cambiar_fecha(self, ruta, texto, lineas, prosa, d):
+        """Pone a la escena otra fecha (y hora, si se da), allí donde esté escrito su «cuando»: en el .ghost o
+        anotado dentro del texto. Si no tenía, se añade en el .ghost. Devuelve el texto, cambiado o no."""
+        fecha, hora = d["fecha"], d.get("hora")
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", fecha) or hora and not re.fullmatch(r"\d{1,2}:\d{2}", hora):
+            raise g.ErrorGhost("fecha AAAA-MM-DD y hora HH:MM")
+        nuevo = f"cuando {fecha}" + (f" {hora}" if hora else "")
+        junto, origen = anotaciones.combinar(texto, prosa or "")
+        e = g.leer(junto).escenas.get(d["escena"])
+        if e is None:
+            raise g.ErrorGhost(f"no encuentro la escena {d['escena']}")
+        viejo = e.cuando or e.sin_anio
+        if viejo and viejo[-1].linea in origen:  # anotado en el texto: se cambia allí mismo
+            n, desde, hasta = origen[viejo[-1].linea]
+            ls = prosa.split("\n")
+            trozo = ls[n - 1][desde:hasta]
+            ls[n - 1] = ls[n - 1][:desde] + re.sub(r"cuando\s+[^\]|]*?(?=\s*(\]\]|\||$))", nuevo, trozo, count=1) + ls[n - 1][hasta:]
+            return "\n".join(ls)
+        if viejo:  # en el .ghost: se cambia la línea y se conserva su cita
+            l = lineas[viejo[-1].linea - 1]
+            lineas[viejo[-1].linea - 1] = re.sub(r"cuando\s+[^|#]*?(?=\s*(\||#|$))", nuevo, l, count=1)
+            return prosa
+        a, b = self._tramo(lineas, d["escena"])  # no tenía fecha
+        lineas[b:b] = ["  " + nuevo]
+        return prosa
 
     def _cambiar_tiempo(self, lineas, d):
         """Sustituye cuándo ocurre la escena; lo que no cambia conserva su cita."""
@@ -533,7 +771,33 @@ class Taller:
         titulo = extraer.limpio(d.get("titulo") or "")
         capitulo = extraer.limpio(d["capitulo"]) or None if "capitulo" in d else False  # False: no se toca
         borrada = None
-        if d["accion"] == "capitulo":
+        if d["accion"] == "nuevo_capitulo":  # empieza en una escena y se lleva las que la siguen en su capítulo
+            nuevo = extraer.limpio(d["titulo"])
+            if not nuevo:
+                raise g.ErrorGhost("el capítulo necesita un título")
+            if nuevo in {e[3] for e in escenas}:
+                raise g.ErrorGhost(f"ya hay un capítulo «{nuevo}»")
+            if d["desde"] not in ids:
+                raise g.ErrorGhost(f"no encuentro la escena {d['desde']}")
+            k = ids.index(d["desde"])
+            viejo = escenas[k][3]
+            while k < len(escenas) and escenas[k][3] == viejo:
+                escenas[k][3] = nuevo
+                k += 1
+        elif d["accion"] == "partir":
+            k = ids.index(d["escena"])
+            viejo = escenas[k][3]
+            nuevo = extraer.limpio(d.get("capitulo_nuevo") or "") or None
+            if nuevo and nuevo in {e[3] for e in escenas}:
+                raise g.ErrorGhost(f"ya hay un capítulo «{nuevo}»")
+            escenas[k][2] = d["antes"]
+            escenas.insert(k + 1, [None, [f'escena 0 "{titulo or "Escena nueva"}"', ""], d["despues"], nuevo or viejo])
+            if nuevo:  # el capítulo nuevo se lleva también las escenas que seguían en el viejo
+                j = k + 2
+                while j < len(escenas) and escenas[j][3] == viejo:
+                    escenas[j][3] = nuevo
+                    j += 1
+        elif d["accion"] == "capitulo":
             viejo, nuevo = d["viejo"], extraer.limpio(d["nuevo"])
             if not nuevo:
                 raise g.ErrorGhost("el capítulo necesita un título")
@@ -636,7 +900,7 @@ class Taller:
         h = g.leer(ruta.read_text(encoding="utf-8"))
         if not h.personajes:
             raise g.ErrorGhost("añade antes los personajes en Fichas")
-        escena = dict(extraer.partir(self._manuscrito(ruta, h)[1] or "")).get(d["escena"])
+        escena = dict(extraer.partir(anotaciones.limpiar(self._manuscrito(ruta, h)[1] or ""))).get(d["escena"])
         if not escena:
             raise g.ErrorGhost("esta escena no tiene texto")
         tarea = self.tarea = {"estado": "leyendo", "hecho": 0, "total": 0, "archivo": d["archivo"],
@@ -667,7 +931,7 @@ class Taller:
         self._en_marcha()
         ruta = self.ruta(d["archivo"])
         h = g.leer(ruta.read_text(encoding="utf-8"))
-        prosa = self._manuscrito(ruta, h)[1]
+        prosa = anotaciones.limpiar(self._manuscrito(ruta, h)[1] or "") or None
         if len(h.personajes) < 2 or not prosa or not extraer.partir(prosa):
             raise g.ErrorGhost("hacen falta al menos dos personajes y algo de texto")
         tarea = self.tarea = {"estado": "leyendo", "hecho": 0, "total": 0, "archivo": d["archivo"],
@@ -704,7 +968,7 @@ class Taller:
         self._en_marcha()
         ruta = self.ruta(d["archivo"])
         h = g.leer(ruta.read_text(encoding="utf-8"))
-        textos = dict(extraer.partir(self._manuscrito(ruta, h)[1] or ""))
+        textos = dict(extraer.partir(anotaciones.limpiar(self._manuscrito(ruta, h)[1] or "")))
 
         def faltan(h, e):
             hechas = {p for p, _, _, f in h.emociones if f.escena == e.id}
@@ -751,7 +1015,7 @@ class Taller:
         self._en_marcha()
         ruta = self.ruta(d["archivo"])
         h = g.leer(ruta.read_text(encoding="utf-8"))
-        escenas = [(i, t) for i, t in extraer.partir(self._manuscrito(ruta, h)[1] or "") if i in h.escenas]
+        escenas = [(i, t) for i, t in extraer.partir(anotaciones.limpiar(self._manuscrito(ruta, h)[1] or "")) if i in h.escenas]
         if not escenas or not h.personajes:
             raise g.ErrorGhost("hacen falta personajes en Fichas y escenas con texto")
         tarea = self.tarea = {"estado": "leyendo", "hecho": 0, "total": 3 * len(escenas) + 1, "archivo": d["archivo"],
@@ -801,10 +1065,10 @@ class Taller:
         """Sugiere qué podría pasar después de una escena, a corto, medio y largo plazo."""
         self._en_marcha()
         ruta = self.ruta(d["archivo"])
-        n = self._nucleo(ruta.read_text(encoding="utf-8"))
+        n = self._nucleo(self._todo(ruta)[0])
         h, orden, escena = n.h, n.orden(), d["escena"]
         g.conocido(escena, h.escenas, "escena")
-        prosa = dict(extraer.partir(self._manuscrito(ruta, h)[1] or ""))
+        prosa = dict(extraer.partir(anotaciones.limpiar(self._manuscrito(ruta, h)[1] or "")))
         leidas = [(i, prosa[i]) for i in orden[:orden.index(escena) + 1] if prosa.get(i)]
         if not leidas or not h.personajes:
             raise g.ErrorGhost("hacen falta personajes en Fichas y texto hasta esa escena")
@@ -849,7 +1113,9 @@ class Taller:
 
     def ensayar(self, d):
         """Qué avisos nuevos daría el motor si esos hechos ocurrieran ahí. No guarda nada."""
-        lineas = self.ruta(d["archivo"]).read_text(encoding="utf-8").splitlines()
+        ruta = self.ruta(d["archivo"])
+        # con las anotaciones del texto, salvo para una escena nueva: renumerar rompería sus «sigue»
+        lineas = (self._todo(ruta)[0] if d.get("escena") else ruta.read_text(encoding="utf-8")).splitlines()
 
         def avisos(hechos):
             copia = list(lineas)
@@ -935,7 +1201,7 @@ class Taller:
     def word(self, nombre):
         ruta = self.ruta(nombre)
         h = g.leer(ruta.read_text(encoding="utf-8"))
-        prosa = self._manuscrito(ruta, h)[1]
+        prosa = anotaciones.limpiar(self._manuscrito(ruta, h)[1] or "")
         if not prosa:
             raise g.ErrorGhost("esta historia no tiene manuscrito")
         return exportar.a_word(prosa, h.titulo)
@@ -986,7 +1252,7 @@ def servidor(carpeta, puerto):
         def responder(self, codigo, cuerpo, tipo="application/json", descarga=None):
             datos = cuerpo if isinstance(cuerpo, bytes) else json.dumps(cuerpo, ensure_ascii=False).encode()
             self.send_response(codigo)
-            self.send_header("Content-Type", tipo if descarga else tipo + "; charset=utf-8")
+            self.send_header("Content-Type", tipo if descarga or tipo.startswith("image/") else tipo + "; charset=utf-8")
             if descarga:
                 self.send_header("Content-Disposition",
                                  f"attachment; filename*=UTF-8''{quote(descarga)}.docx")
@@ -1025,7 +1291,11 @@ def servidor(carpeta, puerto):
                 return self.responder(200, (AQUI / u.path[1:]).read_bytes(), "image/svg+xml")
             rutas = {"/api/archivos": taller.archivos,
                      "/api/historia": lambda: taller.historia(q["archivo"]),
-                     "/api/estado": lambda: taller.estado(q["archivo"], q["escena"])}
+                     "/api/estado": lambda: taller.estado(q["archivo"], q["escena"]),
+                     "/api/editor": lambda: taller.editor(q["archivo"])}
+            if u.path.startswith("/imagenes/") and self.propio():
+                hay = taller.leer_imagen(unquote(u.path[len("/imagenes/"):]))
+                return self.responder(200, hay[0], hay[1]) if hay else self.responder(404, {"error": "no existe"})
             if u.path == "/api/word":
                 return self.atender(lambda: taller.word(q["archivo"]), WORD, Path(q.get("archivo", "")).stem)
             if u.path not in rutas:
@@ -1037,7 +1307,9 @@ def servidor(carpeta, puerto):
                      "/api/releer": taller.releer, "/api/relacionar": taller.relacionar,
                      "/api/emociones": taller.emociones, "/api/trama": taller.trama,
                      "/api/futuros": taller.futuros, "/api/descartar": taller.descartar, "/api/ensayar": taller.ensayar, "/api/crear": taller.crear,
-                     "/api/abrir_word": taller.abrir_word}
+                     "/api/abrir_word": taller.abrir_word, "/api/comprobar": taller.comprobar,
+                     "/api/estado_en": taller.estado_en, "/api/guardar": taller.guardar,
+                     "/api/imagen": taller.imagen}
             if self.path not in rutas or self.headers.get("Content-Type") != "application/json":
                 return self.responder(404, {"error": "no existe"})
             cuerpo = self.rfile.read(int(self.headers.get("Content-Length", 0)))

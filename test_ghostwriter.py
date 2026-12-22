@@ -471,17 +471,20 @@ escena 2 "b"
 
 
 def test_ejemplo_completo():
-    """ordaz.ghost usa todas las órdenes y solo avisa de sus tres fallos puestos a propósito."""
-    texto = (AQUI / "ordaz.ghost").read_text(encoding="utf-8")
+    """valdemora.ghost usa todas las órdenes y solo avisa de sus tres fallos puestos a propósito."""
+    import anotaciones
+    texto, origen = anotaciones.combinar((AQUI / "valdemora.ghost").read_text(encoding="utf-8"),
+                                         (AQUI / "valdemora.md").read_text(encoding="utf-8"))
+    assert len(origen) > 10  # las escenas 1 y 2 se anotan dentro del texto
     usadas = {l.split()[0] for l in texto.splitlines() if l.strip() and not l.lstrip().startswith("#")}
     ordenes = {"historia", "manuscrito", "personaje", "lugar", "viaje", "secreto", "sabe", "dato", "relacion", "escena",
                "cuando", "dura", "dia", "cambia", "tras", "en", "presentes", "edad", "descubre", "menciona", "revela",
                "intencional", "pendiente", "psique", "vinculo", "emocion", "supera", "contradice", "hilo", "objeto",
-               "suceso", "regla", "capitulo", *g.SUCESOS}
+               "suceso", "regla", "capitulo", "soliloquio", "aparte", *g.SUCESOS}
     assert ordenes <= usadas
     h = g.leer(texto)
     n = g.Nucleo(h)
-    assert [(c.regla.tipo, sorted(c.regla.escenas)) for c in n.conflictos] == [("lugar", ["15", "16"])]
+    assert [(c.regla.tipo, sorted(c.regla.escenas)) for c in n.conflictos] == [("lugar", ["23", "24"])]
     assert len(n.sin_explicar) == 2 and len(n.intencionales) == 2 and not n.sin_resolver
     assert g.citas_perdidas(h, AQUI) == []
 
@@ -494,3 +497,35 @@ def test_capitulos_agrupan_escenas():
         g.leer('capitulo "Uno"\npersonaje A\nescena 1 "a"')
     with pytest.raises(g.ErrorGhost, match="no tiene escenas"):
         g.leer('escena 1 "a"\ncapitulo "Uno"')
+
+
+def test_soliloquios_y_apartes():
+    base = '''personaje Elena
+personaje Rosa
+secreto venta "Julián quiere vender la casa"
+escena 1 "a"
+cuando 2025-01-01 10:00
+presentes Elena
+descubre Elena venta
+soliloquio Elena venta
+escena 2 "b"
+cuando 2025-01-02 10:00
+presentes Elena, Rosa
+aparte Elena venta
+'''
+    n = g.Nucleo(g.leer(base))
+    assert not n.conflictos and not n.sin_explicar
+    assert n.lector["2"]["sabe"] == ["venta"]  # el lector lo oye, aunque nadie más lo oiga
+    # Quien no lo oyó no puede saberlo: el aviso dice que solo se dijo a solas.
+    n = g.Nucleo(g.leer(base + 'escena 3 "c"\ncuando 2025-01-03 10:00\npresentes Rosa\nmenciona Rosa venta\n'))
+    assert [t for t, _ in n.sin_explicar] == [
+        "Rosa habla de «Julián quiere vender la casa» en la escena 3, pero no consta cómo lo supo; "
+        "Elena solo lo dijo en un aparte en la escena 2, y nadie lo oyó"]
+    # Un soliloquio con gente delante es un aparte; un aparte sin nadie, un soliloquio.
+    n = g.Nucleo(g.leer(base.replace("presentes Elena\n", "presentes Elena, Rosa\n", 1)
+                        .replace("presentes Elena, Rosa\naparte", "presentes Elena\naparte")))
+    textos = [t for t, _ in n.sin_explicar]
+    assert any("habla para sí en la escena 1, pero está Rosa" in t for t in textos)
+    assert any("dice un aparte en la escena 2, pero no hay nadie más" in t for t in textos)
+    with pytest.raises(g.ErrorGhost, match=r"soliloquio PERSONAJE \[SECRETO\]"):
+        g.leer('personaje A\nescena 1 "a"\nsoliloquio A b c')

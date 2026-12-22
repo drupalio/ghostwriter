@@ -5,6 +5,7 @@ import re
 import zipfile
 from xml.sax.saxutils import escape
 
+import anotaciones
 import extraer
 
 W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
@@ -49,6 +50,7 @@ def _parrafo(texto, estilo=None):
 
 
 def a_word(texto, titulo):
+    texto = anotaciones.limpiar(texto)  # el lector no ve las anotaciones
     cuerpo = [_parrafo(titulo, "Title")]
     capitulos, previo = extraer.capitulos_de(texto), None
     for i, ((_, prosa), capitulo) in enumerate(zip(extraer.partir(texto), capitulos)):

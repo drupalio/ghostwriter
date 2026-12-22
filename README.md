@@ -11,7 +11,7 @@ Tú escribes la historia. El fantasma vigila que no se contradiga.
 3. Para los botones «con IA», instala [Ollama](https://ollama.com). El instalador ofrece descargar el modelo `qwen3:8b`
    (unos 5 GB). Sin Ollama todo lo demás funciona, y la app avisa de qué falta si pulsas un botón de IA.
 4. Abre `Ghostwriter.app`. Puedes arrastrarla a Aplicaciones o al Dock. Tus historias se guardan en
-   Documentos/Ghostwriter (la primera vez trae el ejemplo «La sal de Ordaz», y macOS pide permiso para usar Documentos).
+   Documentos/Ghostwriter (la primera vez trae el ejemplo «Las horas de Valdemora», y macOS pide permiso para usar Documentos).
 
 La app abre la página en tu navegador. El programa se cierra solo unos cinco minutos después de cerrar la página,
 salvo que la IA esté leyendo. Si algo falla, el detalle está en `~/Library/Logs/Ghostwriter.log`. Si mueves la carpeta,
@@ -19,16 +19,139 @@ vuelve a abrir `instalar.command`.
 
 ## Ejemplo completo
 
-`ordaz.md` y `ordaz.ghost` («La sal de Ordaz») son un relato de 16 escenas en 7 capítulos que usa todas las opciones: cada orden del
-lenguaje, los siete tipos de psique, hilos, objetos, secretos, el lector, reglas del mundo, fechas sin año, un salto
-atrás y un sueño. Ábrelo para ver qué enseña cada vista. Tiene tres fallos puestos a propósito, comentados en el
-`.ghost`, para que veas los avisos:
+`valdemora.md` y `valdemora.ghost` («Las horas de Valdemora») son una novela corta de 24 escenas en 10 capítulos que
+usa todas las opciones: cada orden del lenguaje, los siete tipos de psique, soliloquios y apartes, hilos (uno abierto
+para un segundo libro), objetos que cambian de manos o se rompen, secretos, lo que sabe el lector, reglas del mundo
+encadenadas (la helada y la nieve juntas dejan sin luz al pueblo), fechas sin año, un salto atrás a 2004, un sueño,
+notas para ti, cursivas y diálogos con raya. Ábrelo para ver qué enseña cada vista.
 
-- Elena está en el puerto de Ordaz a las 10:30 y en una notaría de Bilbao a las 11:00, con dos horas de viaje.
-- Lo que Elena siente por Iván pasa de 0 a 3 sin explicación.
-- Iván usa un cuaderno que no había salido antes en el libro.
+Todos los hechos de las escenas están anotados dentro del texto (`valdemora.md`), con `[[hecho]]` pegado a la frase
+que lo prueba y `:: hecho` para toda la escena. En `valdemora.ghost` está la teoría del mundo: personajes, lugares,
+secretos, hilos, objetos, reglas, psique y vínculos.
 
-## Interfaz
+Tiene tres fallos puestos a propósito, comentados en el texto, para que veas los avisos:
+
+- Clara está en la estación de Valdemora a las 9:00 y en su estudio de Madrid a las 10:00, con dos horas y media de
+  viaje.
+- Lo que Clara siente por Mateo pasa de 0 a 3 sin explicación.
+- Clara usa una lupa que no había salido antes en el libro.
+
+## Cómo se usa
+
+Arriba tienes seis pestañas: **Escribir · Escenas · Personajes · Línea de tiempo · Trama · Reglas**. Puedes trabajar
+escribiendo, con clics, o mezclando las dos cosas: todo acaba en los mismos archivos y el núcleo lo comprueba igual.
+
+### Escribir
+
+Tu texto. Escribes, y entre corchetes anotas lo que es cierto en él. El núcleo lo comprueba mientras escribes, sin
+IA, como Lean con una demostración. Se guarda solo al dejar de escribir.
+
+**Sin escribir el lenguaje:** el panel de la derecha tiene botones para la escena donde está el cursor:
+«Cuándo…», «Dónde…», «Quién está…» y «Otro hecho…» (muere, descubre un secreto, una emoción, un objeto, un hilo…),
+y «Nueva ficha…» para personajes, lugares, secretos, viajes, psique o vínculos. Rellenas el formulario y la
+anotación se escribe sola en su sitio. Si antes seleccionas una frase, el hecho queda pegado a ella.
+
+```markdown
+**1.** Clara llegó a la estación de Valdemora[[en Estación]]. Tenía treinta y seis años[[edad Clara 36]].
+:: presentes Clara, Inés
+```
+
+- `[[…]]` va pegado a una frase, y esa frase es su prueba. Al escribir `[[` se cierra solo.
+- Una línea que empieza por `::` vale para toda la escena.
+- El lector no ve las anotaciones: desaparecen al exportar a Word.
+
+**Lo básico son diez palabras.** Al empezar una anotación, la barra de abajo te las enseña y Tab completa la palabra
+y los nombres:
+
+| En el texto, para cada escena | En «Fichas y reglas», una vez |
+|---|---|
+| `cuando 2025-12-03 18:00` · cuándo pasa | `personaje Clara nace 1989-04-03` |
+| `en Estación` · dónde pasa | `lugar Estación en Valdemora` |
+| `presentes Clara, Inés` · quién está | `viaje Valdemora Madrid 2h30m` · lo mínimo que se tarda |
+| `edad Clara 36` · la edad que dice el texto | `secreto venta "Inés vendió la maquinaria"` |
+| `muere Julia` · `descubre Clara venta` | |
+
+Con eso ya avisa de lo que más falla: alguien en dos sitios a la vez, una edad que no cuadra, un muerto que vuelve o
+alguien que sabe algo antes de enterarse. El resto del lenguaje (hilos, objetos, psique, reglas del mundo…) está
+abajo, por si lo necesitas.
+
+**El panel de la derecha** habla solo de donde está el cursor: el aviso de esa línea, si lo hay, y cómo está la
+escena (cuándo, dónde, quién está, qué lleva y qué sabe cada uno). «Toda la historia» tiene, plegados, todos los
+avisos y lo que el libro aún debe. Si una escena no dice quién está, te propone a los personajes que salen nombrados
+en ella, con un botón para añadirlos; nombrar a alguien no siempre es que esté, así que decides tú.
+
+**Guardar:** se guarda solo al dejar de escribir y al cambiar de pestaña (también con Cmd+S). Deshacer recuerda los
+cambios aunque cierres el programa. Si el archivo cambió por otro lado mientras escribías, no lo pisa.
+
+### Las vistas gráficas
+
+- **Escenas:** cada escena con su texto y sus hechos en lista, para revisar, aprobar lo que propone la IA y añadir
+  hechos con formularios. También organiza escenas y capítulos.
+- **Personajes:** el grafo de vínculos y la ficha de cada uno (psique, vínculos, relaciones, edades, secretos, dónde
+  aparece), en el momento de la historia que elijas. Todo se añade con botones.
+- **Línea de tiempo:** quién está en cada escena y dónde, en el orden del libro o en el cronológico.
+- **Trama:** hilos, secretos, lo que sabe el lector y dónde está cada objeto.
+- **Reglas:** el grafo de cómo funciona tu mundo y qué podría pasar.
+
+Desde cualquiera de ellas, un enlace a una escena te lleva a ella en Escribir. **Más ▾** tiene la lectura con IA y
+exportar a Word.
+
+### La cinta de opciones
+
+Encima del texto, todas las opciones del editor están en una cinta con pestañas, como en Word. A la derecha eliges
+qué editas (**Texto** o **Fichas y reglas**) y guardas. Doble clic en una pestaña, o la flecha ⌃, oculta la cinta.
+
+| Pestaña | Grupos |
+|---|---|
+| **Inicio** | Prosa (Cursiva, Diálogo, Nota, Soliloquio) · Estructura (Escena aquí, Capítulo aquí) · Anotar (Cuándo, Dónde, Quién, Muere, Descubre, Más…) · Buscar (Buscar, Reemplazar) |
+| **Insertar** | Novela (Escena aquí, Capítulo aquí, Nota) · Prosa (Raya) · Contenido (Imagen, Texto de archivo) |
+| **Anotar** | La escena (Cuándo, Dónde, Quién está) · Personajes (Edad, Muere, Descubre, Soliloquio) · Más (Otro hecho, Nueva ficha) |
+| **Vista** | Ver (Vista previa, Modo zen) · Opciones (Modo noche, Sincronizar scroll, Guardar solo, Contar palabras, Contar caracteres, Ajustes…) · Ayuda (Atajos) |
+| **Archivo** | Guardar · Exportar como (PDF, Word, Markdown, HTML, HTML con estilo), sin anotaciones ni notas |
+
+Qué hace cada cosa:
+
+- **Cursiva** (Cmd+I): énfasis, pensamientos, títulos de obras. **Diálogo / Raya** (Alt+-): al empezar la línea abre el
+  diálogo y convierte un guion en raya; dentro, abre o cierra el inciso. **Nota** (Cmd+/): para ti; el lector no la ve
+  y no sale al exportar. **Soliloquio:** un personaje habla para sí o dice un aparte; lo que revela lo
+  sabe el lector, pero ningún otro personaje.
+- **Escena aquí:** lo que sigue al cursor pasa a ser una escena nueva, con sus anotaciones. **Capítulo aquí:** además
+  empieza ahí un capítulo, que se lleva las escenas que seguían en el de antes. Todo se renumera; «Deshacer» lo devuelve.
+- **Anotar:** cada botón abre su formulario; lo que anotas se pega a la frase seleccionada o, sin selección, a la escena
+  del cursor. Si el cursor no está en una escena, los botones se apagan y la cinta dice por qué.
+- **Imagen:** desde tu equipo o una dirección web; se guarda en la carpeta `imagenes`. También puedes soltarla sobre el
+  texto o pegarla. **Texto de archivo:** mete un `.md` o `.txt` en el cursor (o suéltalo sobre el texto).
+- **Buscar** (Cmd+F) y **Reemplazar** (Cmd+Alt+F), con todas las coincidencias resaltadas.
+- **Vista previa:** el texto como lo leerá el lector, al lado. **Modo zen** (Cmd+Shift+F, Esc para salir).
+- **Ajustes…:** además de los interruptores de la cinta, el tamaño del tabulador (2, 4 u 8) y los atajos Normal, Vim o
+  Emacs. Todo se recuerda en este equipo.
+- **Atajos** (o la tecla ?): Cmd+S guardar, Cmd+Z / Cmd+Shift+Z deshacer y rehacer, Cmd+X sin selección corta la línea,
+  Cmd+D la duplica, Tab completa un nombre.
+- Abajo, las palabras y los caracteres del texto que lee el lector, y el modo de atajos.
+
+Ghostwriter no guarda en GitHub, Dropbox ni otros servicios: tus historias son archivos en tu carpeta. Vim y Emacs
+cubren lo básico.
+
+### Arrastrar y soltar
+
+Lo que tiene el icono ⠿ o forma de ficha se puede arrastrar:
+
+- **Fichas al texto (Escribir):** a la derecha están tus personajes, lugares y objetos. Suelta uno sobre una frase y
+  queda anotado en esa escena: un personaje, que está; un lugar, que la escena pasa ahí; un objeto, que se ve. Va al
+  final de la frase, pegado a ella. Cmd+Z lo quita.
+- **Escenas (Escenas):** arrastra una escena de la lista delante de otra, sobre el nombre de un capítulo para que lo
+  empiece, o al final. Se mueve con su texto y sus hechos, y todo se renumera.
+- **Calendario (Línea de tiempo):** cada escena está en su día. Arrástrala a otro día para cambiarle la fecha (conserva
+  la hora). Las escenas que dependen de ella se mueven con ella, y si alguien ya no llega a tiempo, se marca en rojo.
+- **Grafo (Personajes):** arrastra un personaje sobre otro para anotar lo que siente por él o su relación. Si lo
+  sueltas en un hueco, se queda ahí; «Recolocar» vuelve a ordenarlos.
+
+«Deshacer» devuelve cualquier cambio hecho arrastrando.
+
+En una historia que sigue un Word, el texto es de solo lectura (se escribe en Word) y las anotaciones van en
+«Fichas y reglas».
+
+## Detalle de las vistas
 
 ```bash
 .venv/bin/python interfaz.py
@@ -38,12 +161,15 @@ Abre http://localhost:8420. Muestra las historias `.ghost` y los manuscritos `.m
 indiques: `interfaz.py mi_novela`). Solo responde a tu equipo. Los cambios se guardan al momento, y «Deshacer»
 recuerda los últimos 200 de cada historia aunque cierres el programa (están en la carpeta `.ghostwriter`).
 
-- **Texto:** lee y edita cada escena, revisa sus hechos, indica cuándo ocurre y pide a la IA que busque hechos.
-- **Mapa:** quién está en cada escena y dónde.
+Para arrancar desde la terminal en lugar de con `Ghostwriter.app`, usa el comando de arriba.
+
+- **Escenas:** revisa y aprueba lo que propone la IA, edita el texto de una escena sin anotaciones, indica
+  cuándo ocurre y organiza escenas y capítulos.
+- **Línea de tiempo:** quién está en cada escena y dónde.
 - **Personajes:** vínculos, psique y arco de cada uno, en el momento de la historia que elijas.
 - **Trama:** hilos abiertos y cerrados, lo que sabe el lector y dónde está cada objeto.
 - **Reglas:** el grafo de cómo funciona tu mundo. Pulsa un suceso para ver qué pasaría si ocurriera en ese momento.
-  El ejemplo «La sal de Ordaz» tiene unas cuantas.
+  El ejemplo «Las horas de Valdemora» tiene unas cuantas.
 - **¿Qué podría pasar?** (en cada escena, o en Reglas) sugiere dos o tres consecuencias a corto, medio y largo plazo.
   La IA solo lee hasta esa escena, y cada idea nace de una frase tuya. Trae los hechos que supondría.
   «Llevar a una escena» te deja elegir cuáles y los ensaya antes de guardar: avisa si contradicen lo que ya hay escrito,
@@ -60,7 +186,8 @@ recuerda los últimos 200 de cada historia aunque cierres el programa (están en
   (`* * *`), y las muy largas en varias partes.
 - **Capítulos:** agrupan escenas en la lista de la izquierda, en el texto (`## título`) y al exportar a Word. Las
   comprobaciones son siempre por escena, porque una escena pasa en un sitio y un momento; un capítulo puede saltar de
-  uno a otro. Pulsa el nombre de un capítulo para renombrarlo.
+  uno a otro. **+ Capítulo** (en Escenas, bajo «Fichas») lo empieza en una escena, y se lleva las que la siguen
+  hasta el próximo capítulo, o al final del libro con una escena nueva. Pulsa el nombre de un capítulo para renombrarlo.
 - **Organizar** mueve, renombra o borra una escena, o la cambia de capítulo. Se renumeran las demás y sus hechos las siguen.
   Una escena nueva entra en el capítulo de la de antes.
 - **Exportar a Word** crea un `.docx` con el texto. `*cursiva*` y `**negrita**` se convierten.
@@ -72,8 +199,8 @@ recuerda los últimos 200 de cada historia aunque cierres el programa (están en
 ## Uso en la terminal
 
 ```bash
-.venv/bin/python ghostwriter.py revisar ordaz.ghost
-.venv/bin/python ghostwriter.py estado ordaz.ghost 9
+.venv/bin/python ghostwriter.py revisar valdemora.ghost
+.venv/bin/python ghostwriter.py estado valdemora.ghost 9
 .venv/bin/python -m pytest -q
 ```
 
@@ -84,9 +211,9 @@ Para las pruebas: `.venv/bin/pip install pytest`. Funciona con Python 3.9 o más
 Necesita [Ollama](https://ollama.com) abierto con el modelo `qwen3:8b`. El manuscrito no sale del equipo.
 
 ```bash
-.venv/bin/python extraer.py proponer ordaz.md --base ordaz.ghost
-.venv/bin/python extraer.py aprobar ordaz.propuesta.ghost
-.venv/bin/python ghostwriter.py revisar ordaz.propuesta.ghost
+.venv/bin/python extraer.py proponer valdemora.md --base valdemora.ghost
+.venv/bin/python extraer.py aprobar valdemora.propuesta.ghost
+.venv/bin/python ghostwriter.py revisar valdemora.propuesta.ghost
 ```
 
 - `--base` toma de un `.ghost` tus personajes, lugares, viajes y secretos. Sin esa opción los deduce la IA, con peor resultado.
@@ -138,7 +265,7 @@ Antes de las escenas:
 
 | Línea | Significado |
 |---|---|
-| `historia "título"` · `manuscrito "ordaz.md"` | Título y texto donde se buscan las citas |
+| `historia "título"` · `manuscrito "valdemora.md"` | Título y texto donde se buscan las citas |
 | `personaje Marta [nace 1992-05-02]` | La fecha puede ser año, mes o día |
 | `lugar Café [en Madrid]` | Un lugar puede estar dentro de otro |
 | `viaje Madrid Lima 12h` | Duración mínima, en ambos sentidos |
@@ -164,6 +291,8 @@ Dentro de `escena ID "título"`:
 | `descubre Marta hermanos` | Se entera por primera vez |
 | `menciona Marta hermanos` | Demuestra que ya lo sabe |
 | `revela Marta hermanos a Inés` | Lo sabe y se lo cuenta a otro |
+| `soliloquio Marta [hermanos]` | Habla para sí; lo que revela lo sabe el lector, nadie más |
+| `aparte Marta [hermanos]` | Lo dice delante de otros sin que lo oigan; lo sabe el lector, nadie más |
 | `intencional lugar "es un sueño"` | Acepta un choque (`tiempo`, `edad`, `lugar`, `conocimiento`, `vida`, `dato`) |
 | `pendiente "texto"` | Hueco de trama por resolver |
 
@@ -216,7 +345,12 @@ A `coge`, `usa`, `da`, `deja`, `muestra`, `vinculo` y `contradice`, `porque "mot
 
 - Los hilos y el lector siguen el orden del libro. Los objetos, las heridas y las muertes, la cronología.
 - Un muerto en una escena posterior es una contradicción. Lo demás de la trama son preguntas.
-- El lector se entera de un secreto cuando alguien lo `descubre` o lo `revela`, salvo `lector ignora`.
+- El lector se entera de un secreto cuando alguien lo `descubre`, lo `revela` o lo dice en un `soliloquio` o un
+  `aparte`, salvo `lector ignora`. Un soliloquio o un aparte no se lo cuenta a ningún personaje: si después otro lo
+  sabe sin que nadie se lo haya contado, avisa («Inés solo lo dijo para sí en la escena 6, y nadie lo oyó»).
+  También avisa de un soliloquio con gente delante (es un aparte), de un aparte sin nadie (es un soliloquio) y de
+  quien habla sin estar entre los presentes. El ejemplo tiene soliloquios de Inés (escena 6) y de Tomás (escena 16), y
+  apartes de Vidal (escena 9) y de Inés (escena 22).
 - Usar un objeto que no había salido antes en el libro avisa: parece caído del cielo.
 - Las presentaciones solo se revisan si usas `presenta` al menos una vez.
 - Una herida sin curar no avisa; el Médium la recuerda en cada escena.

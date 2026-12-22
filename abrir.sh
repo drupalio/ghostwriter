@@ -12,7 +12,7 @@ aviso() { osascript -e "display alert \"Ghostwriter\" message \"$1\" as critical
 [ -x "$GW/.venv/bin/python" ] || aviso "Falta instalarlo: abre instalar.command en la carpeta de Ghostwriter."
 if [ ! -d "$HISTORIAS" ]; then
   mkdir -p "$HISTORIAS" || aviso "No puedo crear la carpeta Documentos/Ghostwriter."
-  cp "$GW/ordaz.md" "$GW/ordaz.ghost" "$HISTORIAS/" 2>/dev/null
+  cp "$GW/valdemora.md" "$GW/valdemora.ghost" "$HISTORIAS/" 2>/dev/null
 fi
 if ! curl -s -m 2 "$URL/api/archivos" >/dev/null; then
   mkdir -p "$(dirname "$REGISTRO")"

@@ -57,10 +57,12 @@ def test_lo_que_no_es_un_word(tmp_path):
 def test_ida_y_vuelta_con_el_exportador(tmp_path):
     import exportar
     md = (tmp_path / "x.md")
-    texto = open("ordaz.md", encoding="utf-8").read()
+    import anotaciones
+    texto = open("valdemora.md", encoding="utf-8").read()
     (tmp_path / "r.docx").write_bytes(exportar.a_word(texto, "R"))
     vuelta = extraer.a_manuscrito(*extraer.desde_word(tmp_path / "r.docx"))
-    assert [t for _, t in extraer.partir(vuelta)] == [t for _, t in extraer.partir(texto)]
+    assert "[[" not in vuelta and "::" not in vuelta  # las anotaciones no llegan al Word
+    assert [t for _, t in extraer.partir(vuelta)] == [t for _, t in extraer.partir(anotaciones.limpiar(texto))]
 
 
 def test_emparejar_por_contenido():

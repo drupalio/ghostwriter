@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Ghostwriter: comprueba la continuidad de una historia descrita en .ghost.
 
-    python ghostwriter.py revisar ordaz.ghost
-    python ghostwriter.py estado  ordaz.ghost 5
+    python ghostwriter.py revisar valdemora.ghost
+    python ghostwriter.py estado  valdemora.ghost 5
 
 Salida: 0 = coherente, 1 = hay contradicciones, 2 = archivo no válido o
 alguna comprobación sin resolver.
@@ -65,6 +65,7 @@ class Escena:
     dura: int = 0
     lugar: tuple | None = None  # (nombre, hecho)
     presentes: list = field(default_factory=list)
+    a_solas: list = field(default_factory=list)  # (verbo, personaje, secreto o None, hecho): soliloquios y apartes
     quienes: dict = field(default_factory=dict)  # personaje -> hecho que lo sitúa aquí
     tras: list = field(default_factory=list)  # (escena, mínimo, máximo, hecho)
     edades: list = field(default_factory=list)  # (personaje, años, hecho)
@@ -183,6 +184,10 @@ def leer(texto):
                 exigir(len(a) == 1 and piezas[1][1], 'capitulo "título"')
                 capitulo, hecho.escena = a[0], None
                 h.capitulos.append((a[0], hecho))
+            elif verbo == "sigue":  # vuelve a una escena ya declarada: así se añaden las anotaciones del texto
+                exigir(len(a) == 1, "sigue ESCENA")
+                conocido(a[0], h.escenas, "escena")
+                actual = h.escenas[a[0]]
             elif verbo == "escena":
                 exigir(len(a) == 2, 'escena ID "título"')
                 nuevo(a[0], h.escenas, "escena")
@@ -402,6 +407,15 @@ def leer_en_escena(h, e, verbo, a, hecho):
         e.saberes.append((verbo, conocido(a[0], h.personajes, "personaje"),
                           conocido(a[1], h.secretos, "secreto"),
                           [conocido(p, h.personajes, "personaje") for p in a[3:]], hecho))
+    elif verbo in ("soliloquio", "aparte"):
+        # Habla sola (soliloquio) o lo dice delante de otros sin que lo oigan (aparte): lo que revela
+        # lo sabe el lector, pero ningún otro personaje.
+        exigir(len(a) in (1, 2), f"{verbo} PERSONAJE [SECRETO]")
+        p = conocido(a[0], h.personajes, "personaje")
+        s = conocido(a[1], h.secretos, "secreto") if len(a) == 2 else None
+        e.a_solas.append((verbo, p, s, hecho))
+        if s:
+            e.saberes.append((verbo, p, s, [], hecho))
     elif verbo == "intencional":
         exigir(len(a) == 2 and a[0] in TIPOS, f'intencional {"|".join(TIPOS)} "motivo"')
         e.intencional[a[0]] = a[1]
@@ -753,7 +767,8 @@ class Nucleo:
                             (e.id,), pista)
             else:
                 yield Regla("conocimiento", k < t, [hecho],
-                            f"{p} habla de «{secreto}» en la escena {e.id} sin saberlo aún",
+                            f"{p} {'habla para sí de' if verbo == 'soliloquio' else 'dice en un aparte' if verbo == 'aparte' else 'habla de'}"
+                            f" «{secreto}» en la escena {e.id} sin saberlo aún",
                             (e.id,), pista)
             for o in oyentes:
                 yield Regla("conocimiento", self._sabe_desde(o, s) <= t, [hecho],
@@ -777,9 +792,33 @@ class Nucleo:
                 f = fuentes.get((p, s), [])
                 if f is not None and not self.posible(
                         z3.Or([x < self._momento(e, i) for x in f])):
+                    solos = [(p not in x.presentes, x.id, v, otro) for x in self.h.escenas.values()
+                             for v, otro, t, _ in x.a_solas if t == s and otro != p]
+                    solo = min(solos, key=lambda x: x[0], default=None)
+                    solo = solo and solo[1:]
+                    nadie = (f"; {solo[2]} solo lo dijo {'para sí' if solo[1] == 'soliloquio' else 'en un aparte'}"
+                             f" en la escena {solo[0]}, y nadie lo oyó") if solo else ""
+                    habla = {"soliloquio": "habla para sí de", "aparte": "dice en un aparte"}.get(verbo, "habla de")
                     self.sin_explicar.append(
-                        (f"{p} habla de «{self.h.secretos[s]}» en la escena {e.id}, "
-                         "pero no consta cómo lo supo", hecho))
+                        (f"{p} {habla} «{self.h.secretos[s]}» en la escena {e.id}, "
+                         "pero no consta cómo lo supo" + nadie, hecho))
+        unir = lambda x: " y ".join(filter(None, [", ".join(x[:-1]), x[-1]]))
+        for e in self.h.escenas.values():
+            if "conocimiento" in e.intencional:
+                continue
+            for verbo, p, s, hecho in e.a_solas:
+                otros = [o for o in dict.fromkeys(e.presentes) if o != p]
+                if verbo == "soliloquio" and otros:
+                    self.sin_explicar.append((
+                        f"{p} habla para sí en la escena {e.id}, pero {'está' if len(otros) == 1 else 'están'} "
+                        f"{unir(otros)}: si los demás no lo oyen, es un aparte", hecho))
+                elif verbo == "aparte" and e.presentes and not otros:
+                    self.sin_explicar.append((
+                        f"{p} dice un aparte en la escena {e.id}, pero no hay nadie más: es un soliloquio", hecho))
+                if e.presentes and p not in e.presentes:
+                    self.sin_explicar.append((
+                        f"{p} habla {'para sí' if verbo == 'soliloquio' else 'en un aparte'} en la escena {e.id}, "
+                        "pero no está entre los presentes", hecho))
 
     def orden(self):
         """Escenas en orden cronológico; donde no se sabe, en el orden del libro."""
@@ -1111,7 +1150,9 @@ def citas_perdidas(h, carpeta):
         return []
     ruta = carpeta / h.manuscrito[0]
     try:
-        limpio = " ".join(ruta.read_text(encoding="utf-8").split())
+        texto = ruta.read_text(encoding="utf-8")
+        texto = re.sub(r"\[\[.*?\]\]", "", re.sub(r"(?m)^[ \t]*::.*$", "", texto))  # sin anotaciones
+        limpio = " ".join(texto.split())
     except OSError:
         raise ErrorGhost(f"línea {h.manuscrito[1].linea}: no puedo leer {h.manuscrito[0]}") from None
     hechos = [x[-1] for x in h.pendientes + h.sabidos + h.relaciones + h.psique + h.giros
@@ -1125,36 +1166,38 @@ def citas_perdidas(h, carpeta):
 
 # ---------------------------------------------------------------- consola
 
-def mostrar_hecho(f):
+def mostrar_hecho(f, sitio=None):
     donde = f"escena {f.escena}, " if f.escena else ""
-    print(f"    {donde}línea {f.linea}: {f.texto}")
+    print(f"    {donde}{sitio(f.linea) if sitio else f'línea {f.linea}'}: {f.texto}")
     if f.cita:
         print(f"        «{f.cita}»")
 
 
-def revisar(h, nombre, carpeta):
+def revisar(h, nombre, carpeta, origen=None, md=None):
+    origen = origen or {}
     n = Nucleo(h)
+    sitio = lambda l: f"{md}:{origen[l][0]}" if l in origen else f"{nombre}:{l}"
     perdidas = citas_perdidas(h, carpeta)
     print(f"Ghostwriter · {h.titulo} · {len(h.escenas)} escenas\n")
     for c in n.conflictos:
-        print(f"✗ {nombre}:{c.regla.hechos[-1].linea} [{c.regla.tipo}] {c.regla.motivo}")
+        print(f"✗ {sitio(c.regla.hechos[-1].linea)} [{c.regla.tipo}] {c.regla.motivo}")
         for f in c.hechos:
-            mostrar_hecho(f)
+            mostrar_hecho(f, sitio)
         print(f"    Opciones: {c.regla.pista or 'corrige uno de los hechos'}\n")
     for texto, f in n.sin_explicar:
-        print(f"? {nombre}:{f.linea} [sin explicar] {texto}")
-        mostrar_hecho(f)
+        print(f"? {sitio(f.linea)} [sin explicar] {texto}")
+        mostrar_hecho(f, sitio)
         print()
     for c, escena, motivo in n.intencionales:
         print(f"~ [intencional] {c.regla.motivo}\n    Motivo (escena {escena}): {motivo}\n")
     for texto, f in n.abiertos:
-        print(f"… {nombre}:{f.linea} [abierto] {texto}\n")
+        print(f"… {sitio(f.linea)} [abierto] {texto}\n")
     for texto, f in h.pendientes:
-        print(f"… {nombre}:{f.linea} [pendiente] {texto}\n")
+        print(f"… {sitio(f.linea)} [pendiente] {texto}\n")
     for f in perdidas:
-        print(f"! {nombre}:{f.linea} [cita] no está en el manuscrito: «{f.cita}»\n")
+        print(f"! {sitio(f.linea)} [cita] no está en el manuscrito: «{f.cita}»\n")
     for r in n.sin_resolver:
-        print(f"! {nombre}:{r.hechos[-1].linea} [sin resolver] Z3 no pudo decidir: {r.motivo}\n")
+        print(f"! {sitio(r.hechos[-1].linea)} [sin resolver] Z3 no pudo decidir: {r.motivo}\n")
     print(f"{len(n.conflictos)} contradicciones · {len(n.sin_explicar)} sin explicar · "
           f"{len(n.intencionales)} intencionales · {len(h.pendientes) + len(n.abiertos)} pendientes")
     if n.conflictos:
@@ -1189,12 +1232,18 @@ def main(argv=None):
     ruta = Path(a.archivo)
     try:
         texto = ruta.read_text(encoding="utf-8")
+        origen, md = {}, None
+        m = re.search(r'(?m)^\s*manuscrito\s+"([^"]+)"', texto)
+        if m and (ruta.parent / m[1]).is_file():  # las anotaciones escritas dentro del texto cuentan igual
+            import anotaciones
+            md = m[1]
+            texto, origen = anotaciones.combinar(texto, (ruta.parent / md).read_text(encoding="utf-8"))
         h = leer(texto)
         dudosos = sum(l.rstrip().endswith("#?") for l in texto.splitlines())
         if dudosos:
             print(f"Aviso: {dudosos} hechos propuestos por la IA siguen sin aprobar.\n")
         if a.orden == "revisar":
-            return revisar(h, ruta.name, ruta.parent)
+            return revisar(h, ruta.name, ruta.parent, origen, md)
         return mostrar_estado(h, a.escena)
     except (ErrorGhost, OSError) as e:
         print(f"{ruta.name}: {e}", file=sys.stderr)

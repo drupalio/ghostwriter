@@ -353,3 +353,23 @@ def test_organizar_capitulos(tmp_path):
     assert caps(h)[2:] == [("3", "Final"), ("4", "Final")]
     assert (tmp_path / "m.md").read_text(encoding="utf-8") == \
         "# T\n\n## Uno\n\n**1.** uno\n\n**2.** dos\n\n## Final\n\n**3.** nueva\n\n**4.** tres\n"
+
+
+def test_nuevo_capitulo(tmp_path):
+    (tmp_path / "m.md").write_text("# T\n\n## Uno\n\n**1.** uno\n\n**2.** dos\n\n**3.** tres\n\n## Dos\n\n**4.** cuatro\n",
+                                   encoding="utf-8")
+    (tmp_path / "h.ghost").write_text('manuscrito "m.md"\n\ncapitulo "Uno"\nescena 1 "A"\nescena 2 "B"\nescena 3 "C"\n\n'
+                                      'capitulo "Dos"\nescena 4 "D"\n', encoding="utf-8")
+    t = interfaz.Taller(tmp_path)
+    h = pedir(t, "nuevo_capitulo", titulo="Medio", desde="2")
+    assert [e["capitulo"] for e in h["escenas"]] == ["Uno", "Medio", "Medio", "Dos"]
+    assert "## Medio\n\n**2.** dos" in (tmp_path / "m.md").read_text(encoding="utf-8")
+    with pytest.raises(g.ErrorGhost, match="ya hay un capítulo"):
+        pedir(t, "nuevo_capitulo", titulo="Dos", desde="1")
+
+
+def test_ficha_nueva_con_capitulos(tmp_path):
+    (tmp_path / "h.ghost").write_text('personaje A\n\n# --- escenas\ncapitulo "Uno"\nescena 1 "a"\n', encoding="utf-8")
+    t = interfaz.Taller(tmp_path)
+    t.cambiar({"archivo": "h.ghost", "accion": "anadir", "escena": None, "texto": "personaje B"})
+    assert (tmp_path / "h.ghost").read_text(encoding="utf-8").startswith("personaje A\npersonaje B\n\n# --- escenas")
