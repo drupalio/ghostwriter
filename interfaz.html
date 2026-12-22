@@ -65,6 +65,8 @@ dialog textarea{min-height:120px;font-size:16px;margin-top:4px}
 .acciones{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 28px}.dato+.acciones{margin-top:-8px}
 .pareja{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 nav .mas{border:1px dashed var(--raya);margin-top:8px}
+nav .cap{margin:14px 0 4px;padding:2px 8px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--suave,#8a8f98)}
+nav .cap:hover{color:inherit}nav .encap{padding-left:16px}
 #gente{grid-column:1/-1;overflow:auto;background:var(--hoja);display:grid;grid-template-columns:minmax(0,1fr) 380px}
 #grafo{padding:16px;min-width:0}#grafo{overflow:auto}#grafo svg{width:100%;height:auto;max-height:max(380px,calc(100vh - 360px));display:block}
 #ficha{border-left:1px solid var(--raya);padding:24px;background:var(--fondo);overflow:auto}
@@ -155,9 +157,10 @@ function pintar(){if(!H)return;const dudas=H.hechos.filter(f=>f.duda).length,ch=
  for(const x of document.querySelectorAll('nav,#centro,aside'))x.hidden=vista!=='texto';$('mapa').hidden=vista!=='mapa';$('gente').hidden=vista!=='gente';$('trama').hidden=vista!=='trama';$('reglas').hidden=vista!=='reglas';
  if(vista==='mapa')return pintarMapa();if(vista==='gente')return pintarGente();if(vista==='trama')return pintarTrama();if(vista==='reglas')return pintarReglas();pintarEscenas();pintarCentro();pintarAvisos();pintarMedium()}
 
-function pintarEscenas(){const b=[];const gen=deEscena(null);
+function pintarEscenas(){const b=[];const gen=deEscena(null);let previo=null;
  b.push(boton(null,'Fichas','Personajes, secretos, hilos…'));
- for(const e of H.escenas)b.push(boton(e.id,`${e.id}. ${e.titulo}`,e.lugar));
+ for(const e of H.escenas){if(e.capitulo&&e.capitulo!==previo)b.push(el('button',{class:'cap',title:H.origen?'Los capítulos salen de los títulos de tu Word':'Renombrar el capítulo',disabled:!!H.origen,onclick:()=>renombrarCapitulo(e.capitulo)},e.capitulo));
+  previo=e.capitulo;const x=boton(e.id,`${e.id}. ${e.titulo}`,e.lugar);if(e.capitulo)x.classList.add('encap');b.push(x)}
  if(!H.origen)b.push(el('button',{class:'mas',onclick:escenaNueva},'Nueva escena…'));$('escenas').replaceChildren(...b);
  function boton(id,t,sub){const c=H.avisos.filter(a=>a.clase==='choque'&&a.hechos.some(f=>f.escena===id)).length,d=deEscena(id).filter(f=>f.duda).length;
   return el('button',{'aria-current':esc===id,onclick:()=>ir(id)},t,el('small',{},sub||'Lugar sin indicar'),
@@ -453,18 +456,26 @@ async function hechoNuevo(tipos,empezar,valores=[]){const op=k=>el('option',{val
 async function guardarTexto(){const b=borrador;if(!sucio()){borrador=null;return pintarCentro()}borrador=null;
  if(!await cambiar({accion:'prosa',escena:esc,original:b.original,texto:b.texto})){borrador=b;pintarCentro()}}
 const sitios=(excepto,actual)=>{const l=H.escenas.filter(e=>e.id!==excepto);const c=el('select',{},el('option',{value:''},'Al principio'),...l.map(e=>el('option',{value:e.id},`Después de ${e.id}. ${e.titulo}`)));c.value=actual??'';return c};
+const capitulos=()=>[...new Set(H.escenas.map(e=>e.capitulo).filter(Boolean))];
+function campoCapitulo(valor){const l=el('datalist',{id:'lcaps'},...capitulos().map(c=>el('option',{value:c})));
+ const i=el('input',{list:'lcaps',placeholder:'Sin capítulo'});i.value=valor||'';return [el('label',{},'Capítulo',i,l),i]}
+async function renombrarCapitulo(viejo){if(!libre())return;const t=el('input',{required:true});t.value=viejo;
+ if(!await preguntar('Renombrar capítulo','Guardar',el('label',{},'Título',t),el('p',{class:'dato',style:'margin:0'},'Para mover una escena a otro capítulo, ábrela y pulsa «Organizar…».')))return;
+ if(t.value.trim()!==viejo)cambiar({accion:'capitulo',viejo,nuevo:t.value})}
 async function escenaNueva(){if(!libre())return;const t=el('input',{placeholder:'La confesión',required:true}),x=el('textarea',{required:true}),d=sitios(null,esc??H.escenas.at(-1)?.id);
- const c=[el('label',{},'Título',t)];if(H.manuscrito)c.push(el('label',{},'Texto',x));if(H.escenas.length)c.push(el('label',{},'Posición',d));
+ const vecina=()=>H.escenas.find(e=>e.id===d.value)??H.escenas[0],[cl,ci]=campoCapitulo(vecina()?.capitulo);
+ d.addEventListener('change',()=>{ci.value=vecina()?.capitulo||''});
+ const c=[el('label',{},'Título',t)];if(H.manuscrito)c.push(el('label',{},'Texto',x));if(H.escenas.length)c.push(el('label',{},'Posición',d));c.push(cl);
  if(!await preguntar('Nueva escena','Crear',...c))return;
- if(await cambiar({accion:'escena',titulo:t.value,texto:x.value,despues_de:d.value||null})){const i=d.value?H.escenas.findIndex(e=>e.id===d.value)+1:0;ir(H.escenas[i].id)}}
+ if(await cambiar({accion:'escena',titulo:t.value,texto:x.value,despues_de:d.value||null,capitulo:ci.value})){const i=d.value?H.escenas.findIndex(e=>e.id===d.value)+1:0;ir(H.escenas[i].id)}}
 async function organizar(){if(!libre())return;const i=H.escenas.findIndex(e=>e.id===esc),e=H.escenas[i];
- const t=el('input',{required:true}),d=sitios(esc,H.escenas[i-1]?.id);t.value=e.titulo;
- const ok=await preguntar('Organizar escena','Guardar',el('label',{},'Título',t),el('label',{},'Posición',d),el('p',{class:'dato',style:'margin:0'},'Al moverla, las escenas se renumeran y los hechos la siguen.'),
+ const t=el('input',{required:true}),d=sitios(esc,H.escenas[i-1]?.id);t.value=e.titulo;const [cl,ci]=campoCapitulo(e.capitulo);
+ const ok=await preguntar('Organizar escena','Guardar',el('label',{},'Título',t),el('label',{},'Posición',d),cl,el('p',{class:'dato',style:'margin:0'},'Al moverla, las escenas se renumeran y los hechos la siguen.'),
   el('button',{type:'button',style:'margin-top:12px;color:var(--rojo)',onclick:()=>$('dlg').close('borrar')},'Borrar esta escena…'));
  if($('dlg').returnValue==='borrar'){const n=H.hechos.filter(f=>f.verbo==='tras'&&f.args[0]===esc).length;
   if(!await preguntar(`Borrar «${e.titulo}»`,'Borrar',el('p',{},'Se quitan su texto y sus hechos.'+(n?` También se quita el orden de ${plural(n,'escena que va','escenas que van')} después de ella.`:'')+' Puedes recuperarla con «Deshacer».')))return;
   const ant=H.escenas.length;if(await cambiar({accion:'borrar_escena',escena:esc})&&H.escenas.length<ant)ir(H.escenas[Math.min(i,H.escenas.length-1)]?.id??null);return}
- if(ok){const antes=d.value||null;if(await cambiar({accion:'organizar',escena:esc,titulo:t.value,despues_de:antes})){
+ if(ok){const antes=d.value||null;if(await cambiar({accion:'organizar',escena:esc,titulo:t.value,despues_de:antes,capitulo:ci.value})){
   let j=0;if(antes){const k=+H.escenas.findIndex(x=>x.id===antes);j=i<k+0?k:k+1}ir(H.escenas[j].id)}}}
 async function cuandoOcurre(){const de=v=>deEscena(esc).filter(f=>f.verbo===v);
  const [c,d,...tr]=[de('cuando')[0],de('dura').at(-1),...de('tras')],ds=['lunes','martes','miércoles','jueves','viernes','sábado','domingo'],s=el('select',{},el('option',{value:''},'No lo indico'),...ds.map(x=>el('option',{value:x},x)));s.value=ds.find(x=>x===de('dia')[0]?.args[0])||'';const ta=tr[0]?.args.join(' ')||'';const saca=k=>(ta.match(new RegExp(k+' (\\S+)'))||[])[1]||'';

@@ -19,7 +19,7 @@ vuelve a abrir `instalar.command`.
 
 ## Ejemplo completo
 
-`ordaz.md` y `ordaz.ghost` («La sal de Ordaz») son un relato de 16 escenas que usa todas las opciones: cada orden del
+`ordaz.md` y `ordaz.ghost` («La sal de Ordaz») son un relato de 16 escenas en 7 capítulos que usa todas las opciones: cada orden del
 lenguaje, los siete tipos de psique, hilos, objetos, secretos, el lector, reglas del mundo, fechas sin año, un salto
 atrás y un sueño. Ábrelo para ver qué enseña cada vista. Tiene tres fallos puestos a propósito, comentados en el
 `.ghost`, para que veas los avisos:
@@ -53,11 +53,16 @@ recuerda los últimos 200 de cada historia aunque cierres el programa (están en
   texto, así que insertar, mover o retocar capítulos no descoloca los hechos: cada uno sigue a su escena. Te dice qué
   escenas son nuevas, cuáles han cambiado y cuáles has quitado (sus hechos se van con ellas), y las citas que ya no
   están salen en Avisos. Los capítulos salen de los títulos con estilo (Título 1…), de los párrafos cortos en negrita o
-  más grandes, de líneas como «Capítulo 4» o de separadores como `* * *`. El texto y el orden de las escenas se
+  más grandes o de líneas como «Capítulo 4»; dentro de un capítulo, un separador como `* * *` empieza otra escena. El texto y el orden de las escenas se
   cambian en Word («Abrir en Word»); en Ghostwriter, solo los hechos. Lo que tachas con control de cambios no cuenta.
 - **Nueva historia** crea un `.md` para el texto y un `.ghost` para los hechos. Puede partir de un libro en `.txt` o `.md`:
-  lo copia y lo divide por capítulos (Capítulo IV, Chapter Four, IV…), y los muy largos en varias partes.
-- **Organizar** mueve, renombra o borra una escena. Se renumeran las demás y sus hechos las siguen.
+  lo copia y lo divide por capítulos (Capítulo IV, Chapter Four, IV…), cada capítulo en escenas por sus separadores
+  (`* * *`), y las muy largas en varias partes.
+- **Capítulos:** agrupan escenas en la lista de la izquierda, en el texto (`## título`) y al exportar a Word. Las
+  comprobaciones son siempre por escena, porque una escena pasa en un sitio y un momento; un capítulo puede saltar de
+  uno a otro. Pulsa el nombre de un capítulo para renombrarlo.
+- **Organizar** mueve, renombra o borra una escena, o la cambia de capítulo. Se renumeran las demás y sus hechos las siguen.
+  Una escena nueva entra en el capítulo de la de antes.
 - **Exportar a Word** crea un `.docx` con el texto. `*cursiva*` y `**negrita**` se convierten.
 - **Buscar relaciones con IA** solo propone las que una frase nombra de forma explícita, así que se deja algunas.
 - **Buscar emociones con IA** propone una por personaje y escena. La psique no: la decides tú.
@@ -87,7 +92,7 @@ Necesita [Ollama](https://ollama.com) abierto con el modelo `qwen3:8b`. El manus
 - `--base` toma de un `.ghost` tus personajes, lugares, viajes y secretos. Sin esa opción los deduce la IA, con peor resultado.
 - Cada hecho propuesto acaba en `#?` hasta que lo apruebas.
 - Se descarta todo hecho cuya cita no aparezca literalmente en la escena.
-- Las escenas se separan con `**1.**`, con títulos `##` o con `***`.
+- Las escenas se separan con `**1.**`, con `***` o con un título `##`, que además empieza un capítulo.
 - La IA no propone `tras`, `dura`, `viaje` ni fechas de nacimiento: eso lo añades tú.
 
 De la trama, el código busca los nombres repetidos y las frases de muertes o heridas, y la IA solo las juzga. Por eso no ve:
@@ -141,6 +146,9 @@ Antes de las escenas:
 | `sabe Luis hermanos` | Lo sabe desde el principio |
 | `dato Marta "color de los ojos" "negros"` | Algo que no cambia solo, de un personaje, lugar u objeto |
 | `relacion Marta "hermana de" Luis` | Relación; dentro de una escena, vale desde ella |
+
+Entre escenas, `capitulo "título"` empieza un capítulo: las escenas que lo siguen son suyas hasta el siguiente.
+Solo agrupa; las escenas anteriores al primero no tienen capítulo.
 
 Dentro de `escena ID "título"`:
 

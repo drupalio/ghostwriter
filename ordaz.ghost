@@ -80,6 +80,7 @@ vinculo Elena Iván afecto 0 confianza 0
 
 # ================================================================ escenas
 
+capitulo "I. La vuelta"
 escena 1 "La vuelta"
   cuando 2025-11-14 17:00 | "a las cinco de la tarde del 14 de noviembre"
   dura 30m
@@ -110,6 +111,7 @@ escena 3 "El puerto"
   abre incendio | "Nunca supimos quién prendió la barca"
   lector pista incendio | "dio un rodeo largo para no pisar la grada"
 
+capitulo "II. La llave"
 escena 4 "El notario"
   cuando 2025-11-17 10:00 | "El lunes, a las diez"
   dia lunes | "El lunes"
@@ -135,6 +137,7 @@ escena 6 "La campana"
   muere Rosa | "Rosa murió en su cama"
   emocion Julián "culpa" 3 | "se quedó en la puerta, sin entrar"
 
+capitulo "III. Agosto de 1999"
 escena 7 "Agosto de 1999"       # salto atrás
   cuando 1999-08-12 22:00 | "Aquella noche del 12 de agosto"
   en Puerto | "jugaba con él en la grada"
@@ -150,6 +153,7 @@ escena 7 "Agosto de 1999"       # salto atrás
   sufre Julián "quemadura en la mano" | "Julián se quemó la mano derecha"
   dato Faro "luz" "encendida" | "la luz del faro seguía encendida"
 
+capitulo "IV. El faro"
 escena 8 "El funeral"
   cuando 2025-11-20 12:00 | "El jueves enterraron a Rosa"
   dia jueves | "El jueves"
@@ -173,6 +177,7 @@ escena 9 "El faro"
   lector necesita testamento
   emocion Elena "miedo" 4 | "con las manos temblando"
 
+capitulo "V. El temporal"
 escena 10 "El temporal"
   cuando 2025-11-22 12:00 | "El sábado"
   dia sábado | "El sábado"
@@ -204,6 +209,7 @@ escena 12 "La ceniza"
   destruye testamento | "el testamento ardió"
   emocion Elena "rabia" 5 | "Elena sintió una rabia que no sabía que tenía"
 
+capitulo "VI. La confesión"
 escena 13 "La confesión"
   cuando 2025-11-24 10:00 | "El lunes"
   dia lunes | "El lunes"
@@ -225,6 +231,7 @@ escena 14 "El sueño"
   dato Faro "luz" "encendida" | "con la luz encendida"
   intencional dato "es un sueño"
 
+capitulo "VII. Bilbao"
 escena 15 "La carretera"
   cuando 2025-11-26 10:30 | "a las diez y media"
   dia miércoles | "El miércoles"

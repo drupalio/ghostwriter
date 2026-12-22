@@ -1,5 +1,7 @@
 # La sal de Ordaz
 
+## I. La vuelta
+
 **1.** El autobús de Bilbao dejó a Elena en el puerto de Ordaz a las cinco de la tarde del 14 de noviembre. Tenía treinta y cuatro años y llevaba nueve sin volver. Julián la esperaba junto a las redes, con las manos en los bolsillos y los mismos ojos grises de su padre.
 
 —La abuela no está bien —dijo él, y le cogió la maleta.
@@ -16,6 +18,8 @@ Julián no levantó la vista del plato. En el bolsillo de su chaqueta llevaba do
 
 Julián dio un rodeo largo para no pisar la grada, como hacía desde niño, y se frotó la cicatriz de la mano.
 
+## II. La llave
+
 **4.** El lunes, a las diez, llamó a la puerta un hombre con gabardina y una cartera de piel. Se presentó como Iván Salas, notario de Bilbao. Rosa lo había hecho venir.
 
 —Su abuela redactó un testamento nuevo en septiembre —le explicó a Elena en el recibidor—. Pero el testamento nuevo no está en la notaría. Ella se lo llevó.
@@ -28,11 +32,15 @@ Elena prometió sin entender lo que prometía.
 
 **6.** El martes 18 de noviembre, de madrugada, Rosa murió en su cama. La campana de la iglesia tocó a las ocho. Elena le cerró los ojos y Julián se quedó en la puerta, sin entrar, con la mirada en el suelo.
 
+## III. Agosto de 1999
+
 **7.** Agosto de 1999. Julián tenía doce años y le había quitado a su padre el mechero de plata. Aquella noche del 12 de agosto jugaba con él en la grada, entre las redes secas. Nadie vio cómo empezó el fuego. Cuando Andrés llegó corriendo, la barca ya ardía de proa a popa.
 
 Andrés tenía treinta y nueve años y no sabía nadar. Saltó a la barca para salvar los aparejos. Murió entre las llamas, a la vista de medio pueblo. Al fondo, la luz del faro seguía encendida, girando como cada noche.
 
 Julián se quemó la mano derecha y nunca contó cómo.
+
+## IV. El faro
 
 **8.** El jueves enterraron a Rosa. Después del funeral, en la puerta de la iglesia, Julián sacó un papel doblado.
 
@@ -49,6 +57,8 @@ Iván Salas lo escuchaba todo desde los escalones, con la cartera bajo el brazo.
 En el hueco donde su padre guardaba la lámpara de repuesto había un sobre lacrado. Elena lo abrió con las manos temblando: era el testamento de Rosa. Dejaba la casa a Elena, con una condición: que no se vendiera nunca.
 
 Antes de bajar, le hizo una foto con el móvil.
+
+## V. El temporal
 
 **10.** El sábado se levantó un temporal como no se recordaba en años. Al mediodía un desprendimiento cortó la carretera de la costa. Iván Salas, que tenía que volver a Bilbao, se torció el tobillo al bajar de la taberna y tuvo que quedarse.
 
@@ -68,6 +78,8 @@ Elena guardó el testamento en el cajón de la cómoda de la casa.
 
 Elena sintió una rabia que no sabía que tenía.
 
+## VI. La confesión
+
 **13.** El lunes Julián la buscó en la cocina. Tenía los ojos rojos y la mano de la cicatriz escondida en el bolsillo.
 
 —Fui yo —dijo—. Lo de la barca. Estaba jugando con el mechero de papá. Él saltó por mi culpa.
@@ -77,6 +89,8 @@ Elena se quedó callada mucho rato. Siempre había creído que Julián no le men
 **14.** Esa noche soñó con Rosa. Estaban las dos en lo alto del faro, con la luz encendida.
 
 —La casa da igual —le decía la abuela—. Lo que importa es quién se queda.
+
+## VII. Bilbao
 
 **15.** El miércoles abrieron la carretera a las nueve. Iván, que ya caminaba sin cojear, se despidió de Elena a las diez y media en el puerto. Ella le enseñó la foto del testamento.
 

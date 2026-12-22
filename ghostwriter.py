@@ -70,6 +70,7 @@ class Escena:
     edades: list = field(default_factory=list)  # (personaje, años, hecho)
     saberes: list = field(default_factory=list)  # (verbo, quién, secreto, [a], hecho)
     intencional: dict = field(default_factory=dict)  # tipo -> motivo
+    capitulo: str | None = None  # solo agrupa: las comprobaciones van por escena
 
 
 @dataclass
@@ -97,6 +98,7 @@ class Historia:
     sucesos: list = field(default_factory=list)  # (verbo, [argumentos], porque, hecho)
     posibles: dict = field(default_factory=dict)  # nombre de suceso -> descripción
     reglas: list = field(default_factory=list)  # ([causas], causa|puede|impide, efecto, explicación, hecho)
+    capitulos: list = field(default_factory=list)  # (título, hecho), en el orden del libro
 
 
 def leer_fecha(texto):
@@ -160,7 +162,7 @@ def nuevo(nombre, tabla, clase):
 
 
 def leer(texto):
-    h, actual = Historia(), None
+    h, actual, capitulo = Historia(), None, None
     for n, linea in enumerate(texto.splitlines(), 1):
         try:
             piezas = trocear(linea)
@@ -175,11 +177,18 @@ def leer(texto):
             verbo, a = piezas[0][0], [p[0] for p in piezas[1:]]
             visible = " ".join(f'"{t}"' if q else t for t, q in piezas)
             hecho = Hecho(n, visible, cita, actual.id if actual else None)
-            if verbo == "escena":
+            if capitulo and verbo != "escena":
+                raise ErrorGhost("después de «capitulo» va una escena")
+            if verbo == "capitulo":
+                exigir(len(a) == 1 and piezas[1][1], 'capitulo "título"')
+                capitulo, hecho.escena = a[0], None
+                h.capitulos.append((a[0], hecho))
+            elif verbo == "escena":
                 exigir(len(a) == 2, 'escena ID "título"')
                 nuevo(a[0], h.escenas, "escena")
                 hecho.escena = a[0]
-                actual = h.escenas[a[0]] = Escena(a[0], a[1], hecho)
+                actual = h.escenas[a[0]] = Escena(a[0], a[1], hecho, capitulo=h.capitulos[-1][0] if h.capitulos else None)
+                capitulo = None
             elif verbo == "pendiente":
                 exigir(len(a) == 1, 'pendiente "texto"')
                 h.pendientes.append((a[0], hecho))
@@ -201,6 +210,8 @@ def leer(texto):
                 leer_en_escena(h, actual, verbo, a, hecho)
         except ErrorGhost as e:
             raise ErrorGhost(f"línea {n}: {e}") from None
+    if capitulo:
+        raise ErrorGhost(f"línea {h.capitulos[-1][1].linea}: el capítulo «{capitulo}» no tiene escenas")
     declarada = {x[:3] for x in h.psique}
     for verbo, p, tipo, texto, _, hecho in h.giros:
         if (p, tipo, texto) not in declarada:

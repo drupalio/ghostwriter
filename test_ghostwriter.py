@@ -477,10 +477,20 @@ def test_ejemplo_completo():
     ordenes = {"historia", "manuscrito", "personaje", "lugar", "viaje", "secreto", "sabe", "dato", "relacion", "escena",
                "cuando", "dura", "dia", "cambia", "tras", "en", "presentes", "edad", "descubre", "menciona", "revela",
                "intencional", "pendiente", "psique", "vinculo", "emocion", "supera", "contradice", "hilo", "objeto",
-               "suceso", "regla", *g.SUCESOS}
+               "suceso", "regla", "capitulo", *g.SUCESOS}
     assert ordenes <= usadas
     h = g.leer(texto)
     n = g.Nucleo(h)
     assert [(c.regla.tipo, sorted(c.regla.escenas)) for c in n.conflictos] == [("lugar", ["15", "16"])]
     assert len(n.sin_explicar) == 2 and len(n.intencionales) == 2 and not n.sin_resolver
     assert g.citas_perdidas(h, AQUI) == []
+
+
+
+def test_capitulos_agrupan_escenas():
+    h = g.leer('escena 0 "Prólogo"\ncapitulo "Uno"\nescena 1 "a"\nescena 2 "b"\ncapitulo "Dos"\nescena 3 "c"\n')
+    assert [(e.id, e.capitulo) for e in h.escenas.values()] == [("0", None), ("1", "Uno"), ("2", "Uno"), ("3", "Dos")]
+    with pytest.raises(g.ErrorGhost, match="después de «capitulo» va una escena"):
+        g.leer('capitulo "Uno"\npersonaje A\nescena 1 "a"')
+    with pytest.raises(g.ErrorGhost, match="no tiene escenas"):
+        g.leer('escena 1 "a"\ncapitulo "Uno"')

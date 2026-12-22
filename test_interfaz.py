@@ -332,3 +332,24 @@ def test_se_cierra_sin_pagina(tmp_path):
     interfaz.cerrar_sin_pagina(s, paso=0.01)
     s.serve_forever()  # vuelve en cuanto el vigilante lo cierra
     s.server_close()
+
+
+
+def test_organizar_capitulos(tmp_path):
+    (tmp_path / "m.md").write_text("# T\n\n## Uno\n\n**1.** uno\n\n**2.** dos\n\n## Dos\n\n**3.** tres\n", encoding="utf-8")
+    (tmp_path / "h.ghost").write_text('manuscrito "m.md"\npersonaje P\n\ncapitulo "Uno"\nescena 1 "A"\n  edad P 1\n\n'
+                                      'escena 2 "B"\n\ncapitulo "Dos"\nescena 3 "C"\n', encoding="utf-8")
+    t = interfaz.Taller(tmp_path)
+    caps = lambda h: [(e["id"], e["capitulo"]) for e in h["escenas"]]
+    # una escena nueva entra en el capítulo de la de antes, y los hechos se añaden en su sitio
+    h = pedir(t, "escena", titulo="N", texto="nueva", despues_de="2")
+    assert caps(h) == [("1", "Uno"), ("2", "Uno"), ("3", "Uno"), ("4", "Dos")]
+    h = pedir(t, "anadir", escena="3", texto="edad P 2")
+    assert [f["crudo"] for f in h["hechos"] if f["escena"] == "3"] == ["edad P 2"]
+    # se cambia de capítulo, y el texto sigue al .ghost
+    h = pedir(t, "organizar", escena="3", despues_de="2", capitulo="Dos")
+    assert caps(h) == [("1", "Uno"), ("2", "Uno"), ("3", "Dos"), ("4", "Dos")]
+    h = pedir(t, "capitulo", viejo="Dos", nuevo="Final")
+    assert caps(h)[2:] == [("3", "Final"), ("4", "Final")]
+    assert (tmp_path / "m.md").read_text(encoding="utf-8") == \
+        "# T\n\n## Uno\n\n**1.** uno\n\n**2.** dos\n\n## Final\n\n**3.** nueva\n\n**4.** tres\n"

@@ -50,11 +50,13 @@ def _parrafo(texto, estilo=None):
 
 def a_word(texto, titulo):
     cuerpo = [_parrafo(titulo, "Title")]
-    for i, (sep, prosa) in enumerate(extraer.escenas_con_titulo(texto)):
-        if sep:
-            cuerpo.append(_parrafo(sep.lstrip("# ").strip(), "Heading1"))
+    capitulos, previo = extraer.capitulos_de(texto), None
+    for i, ((_, prosa), capitulo) in enumerate(zip(extraer.partir(texto), capitulos)):
+        if capitulo and capitulo != previo:
+            cuerpo.append(_parrafo(capitulo, "Heading1"))
         elif i:
             cuerpo.append(_parrafo("* * *".replace("*", "∗"), "Separador"))
+        previo = capitulo
         cuerpo += [_parrafo(" ".join(p.split())) for p in re.split(r"\n\s*\n", prosa) if p.strip()]
     pagina = ('<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" '
               'w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr>')

@@ -354,6 +354,8 @@ def tramos(texto):
     marcas = list(re.compile(r"(?m)^\*\*(\d+)\.\*\*").finditer(texto, desde))
     if marcas:
         finales = [m.start() for m in marcas[1:]] + [len(texto)]
+        capitulo = re.compile(r"(?m)^#{2,} .*$")  # el título de un capítulo no es parte de la escena anterior
+        finales = [min([f, *(c.start() for c in capitulo.finditer(texto, m.end(), f))]) for m, f in zip(marcas, finales)]
         cortes = [(m[1], m.end(), f) for m, f in zip(marcas, finales)]
     else:
         cortes, a = [], desde
@@ -378,30 +380,33 @@ def numerado(texto):
     return bool(re.search(r"(?m)^\*\*\d+\.\*\*", texto))
 
 
-def escenas_con_titulo(texto):
-    """[(línea ## que la precede o "", texto)] de cada escena."""
-    salida, antes = [], 0
-    for _, a, b in tramos(texto):
-        titulos = re.findall(r"(?m)^#{2,} .*$", texto[antes:a])
-        salida.append((titulos[-1] if titulos and not numerado(texto) else "", texto[a:b]))
-        antes = b
-    return salida
+def capitulos_de(texto):
+    """El capítulo de cada escena: el último título ## que la precede, o "" si no hay."""
+    titulos = [(m.start(), m[0].lstrip("#").strip()) for m in re.finditer(r"(?m)^#{2,} .*$", texto)]
+    return [next((t for i, t in reversed(titulos) if i < a), "") for _, a, _ in tramos(texto)]
 
 
 def recomponer(texto, escenas):
-    """Vuelve a montar el manuscrito con estas escenas, en este orden y en su estilo."""
+    """Vuelve a montar el manuscrito con estas escenas [(capítulo, prosa)], en este orden y en su estilo:
+    un título ## al empezar cada capítulo y, entre escenas del mismo, el separador de siempre."""
     titulo = re.match(r"\s*# .*(\n|\Z)", texto)
     cabeza = titulo[0].strip() if titulo else ""
     primera = next((n for n, _, _ in tramos(texto)), "1")
     raya = "---" if re.search(r"(?m)^-{3,}$", texto) else "***"
-    partes = [cabeza] if cabeza else []
-    for i, (sep, prosa) in enumerate(escenas):
-        if numerado(texto):
-            partes.append(f"**{int(primera) + i}.** {prosa}")
-        elif sep:
-            partes += [sep, prosa]
+    return _montar(cabeza, escenas, int(primera) if numerado(texto) else None, raya)
+
+
+def _montar(cabeza, escenas, numero=None, raya="***"):
+    partes, previo, tras_titulo = [cabeza] if cabeza else [], None, True
+    for i, (capitulo, prosa) in enumerate(escenas):
+        if capitulo and capitulo != previo:
+            partes.append(f"## {capitulo}")
+            tras_titulo = True
+        if numero is not None:
+            partes.append(f"**{numero + i}.** {prosa}")
         else:
-            partes += [raya, prosa] if i else [prosa]
+            partes += [prosa] if tras_titulo else [raya, prosa]
+        previo, tras_titulo = capitulo, False
     return "\n\n".join(partes) + "\n"
 
 
@@ -456,12 +461,12 @@ def importar(texto):
         capitulos = romanos
     if not capitulos:
         titulos = re.compile(r"^(?=.*[A-ZÁÉÍÓÚÑ]{3})[^a-záéíóúñ]{6,120}$")
-        capitulos = cortar(titulos, False) or [("Texto", parrafos)]
+        capitulos = cortar(titulos, False) or [("", parrafos)]
     return repartir(capitulos)
 
 
 def desde_word(ruta):
-    """(título, [(título, prosa)]) de un .docx, con los capítulos muy largos en varias partes."""
+    """(título, [(capítulo, título, prosa)]) de un .docx, con las escenas muy largas en varias partes."""
     titulo, capitulos, con_titulos = word.leer(ruta)
     if con_titulos:
         return titulo, repartir(capitulos)
@@ -469,22 +474,26 @@ def desde_word(ruta):
 
 
 def repartir(capitulos):
-    """[(título, [párrafos])] -> [(título, prosa)], partiendo los capítulos que la IA no puede leer de una vez."""
+    """[(capítulo, [párrafos])] -> [(capítulo, título, prosa)]. Un separador (* * *) empieza otra escena del mismo
+    capítulo, y las escenas que la IA no puede leer de una vez se parten."""
     salida = []
     for titulo, cuerpo in capitulos:
         partes, actual = [], []
         for p in [f for p in cuerpo for f in _trozos(p)]:
-            p = re.sub(r"(?m)^(#|\*{3}|-{3}|\*\*\d)", r" \1", " ".join(p.split()) if not p.startswith("    ") else p.strip())
-            if re.fullmatch(r"[\s*\-–—]+", p):
+            if word.SEPARADOR.fullmatch(p) or re.fullmatch(r"[\s*\-–—]+", p):
+                if actual:
+                    partes.append(actual)
+                actual = []
                 continue
+            p = re.sub(r"(?m)^(#|\*{3}|-{3}|\*\*\d)", r" \1", " ".join(p.split()) if not p.startswith("    ") else p.strip())
             if actual and sum(map(len, actual)) + len(p) > LARGO:
                 partes.append(actual)
                 actual = []
             actual.append(p)
-        partes.append(actual)
+        partes = [x for x in [*partes, actual] if x]
         for n, x in enumerate(partes, 1):
-            if x:
-                salida.append((titulo[:120] + (f" ({n} de {len(partes)})" if len(partes) > 1 else ""), "\n\n".join(x)))
+            nombre = titulo[:120] + (f" ({n} de {len(partes)})" if len(partes) > 1 and titulo else "")
+            salida.append((titulo[:120], nombre, "\n\n".join(x)))
     return salida
 
 
@@ -521,8 +530,9 @@ def emparejar(viejas, nuevas):
     return salida
 
 
-def a_manuscrito(nombre, capitulos):
-    return f"# {nombre}\n\n" + "\n\n".join(f"## {t}\n\n{p}" for t, p in capitulos) + "\n"
+def a_manuscrito(nombre, escenas):
+    """[(capítulo, título, prosa)] -> manuscrito .md: un ## por capítulo y *** entre sus escenas."""
+    return _montar(f"# {nombre}", [(c, p) for c, _, p in escenas])
 
 
 RELACIONES = """Lees fragmentos de una novela y anotas las relaciones entre sus personajes.

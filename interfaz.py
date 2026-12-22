@@ -177,7 +177,7 @@ class Taller:
         hechos, escena = [], None
         for i, l in enumerate(texto.splitlines(), 1):
             piezas = g.trocear(l)
-            if not piezas or piezas[0][0] in ("historia", "manuscrito"):
+            if not piezas or piezas[0][0] in ("historia", "manuscrito", "capitulo"):
                 continue
             if piezas[0][0] == "escena":
                 escena = piezas[1][0]
@@ -230,7 +230,7 @@ class Taller:
             "escalas": {"afecto": AFECTO, "confianza": CONFIANZA},
             "manuscrito": bool(self._manuscrito(ruta, h)[0]),
             "origen": h.origen, "word": aviso_word,
-            "escenas": [{"id": e.id, "titulo": e.titulo, "prosa": prosa.get(e.id),
+            "escenas": [{"id": e.id, "titulo": e.titulo, "prosa": prosa.get(e.id), "capitulo": e.capitulo,
                          "lugar": e.lugar[0] if e.lugar else None, "presentes": e.presentes,
                          "lector": n.lector[e.id], "situacion": n.situacion[e.id],
                          "cuando": " ".join([x[-1].texto.partition(" ")[2] for x in (e.dia, e.cuando, e.sin_anio) if x]) or None,
@@ -254,7 +254,7 @@ class Taller:
         manuscrito, prosa = self._manuscrito(ruta, antes)
         nueva_prosa, escenas = prosa, len(antes.escenas)
         accion = d["accion"]
-        if antes.origen and accion in ("prosa", "escena", "organizar", "borrar_escena"):
+        if antes.origen and accion in ("prosa", "escena", "organizar", "borrar_escena", "capitulo"):
             raise g.ErrorGhost(f"El texto sale de {antes.origen}: cámbialo en Word y Ghostwriter lo seguirá.")
         if accion in ("aprobar", "rechazar", "editar"):
             self._cambiar_linea(lineas, accion, d)
@@ -268,9 +268,9 @@ class Taller:
             self._cambiar_tiempo(lineas, d)
         elif accion == "prosa":
             nueva_prosa = self._cambiar_prosa(prosa, d)
-        elif accion in ("escena", "organizar", "borrar_escena"):
+        elif accion in ("escena", "organizar", "borrar_escena", "capitulo"):
             lineas, nueva_prosa = self._organizar(lineas, prosa, d)
-            escenas += {"escena": 1, "organizar": 0, "borrar_escena": -1}[accion]
+            escenas += {"escena": 1, "organizar": 0, "borrar_escena": -1, "capitulo": 0}[accion]
         else:
             raise g.ErrorGhost("acción desconocida")
         nuevo = "\n".join(lineas).rstrip() + "\n"
@@ -330,17 +330,34 @@ class Taller:
             " Si una cita ya no está, sale en Avisos. Las escenas cambiadas se pueden releer con IA."
 
     @staticmethod
+    def _cabecera(ident, titulo, capitulo, anterior):
+        """Las líneas que abren una escena, con su «capitulo» delante si empieza uno."""
+        cap = f'\ncapitulo "{extraer.limpio(capitulo)}"' if capitulo and capitulo != anterior else ""
+        return f'{cap}\nescena {ident} "{titulo}"\n'
+
+    @staticmethod
+    def _titulos(md):
+        """[(título, texto)] de cada escena: el de su capítulo si es la única que tiene, o ""."""
+        caps = extraer.capitulos_de(md)
+        return [(c if caps.count(c) == 1 else "", t) for c, (_, t) in zip(caps, extraer.partir(md))]
+
+    @staticmethod
+    def _sin_capitulos(lineas):
+        return [l for l in lineas if not re.match(r"\s*capitulo\b", l)]
+
+    @staticmethod
     def _rehacer_escenas(lineas, prosa, nueva):
-        """Las escenas del .ghost, en el orden del texto nuevo. Cada una conserva sus hechos."""
+        """Las escenas del .ghost, en el orden del texto nuevo. Cada una conserva sus hechos, y los capítulos
+        salen de los títulos del texto nuevo."""
+        lineas = Taller._sin_capitulos(lineas)
         cortes = [i for i, l in enumerate(lineas) if re.match(r"\s*escena\b", l)]
         ids = [g.trocear(lineas[i])[1][0] for i in cortes]
         cabeza = lineas[:cortes[0]] if cortes else lineas + [""]
         bloques = [lineas[i:j] for i, j in zip(cortes, cortes[1:] + [len(lineas)])]
-        titulo = lambda sep: sep.lstrip("#").strip()
-        viejas = [(titulo(s), t) for s, t in extraer.escenas_con_titulo(prosa)] if prosa.strip() else []
+        viejas = Taller._titulos(prosa) if prosa.strip() else []
         if len(viejas) != len(ids):  # el .ghost y el texto no iban a la par: se emparejan por posición lo que se pueda
             viejas = (viejas + [("", "")] * len(ids))[:len(ids)]
-        nuevas = [(titulo(s), t) for s, t in extraer.escenas_con_titulo(nueva)]
+        nuevas, caps = Taller._titulos(nueva), extraer.capitulos_de(nueva)
         pares = extraer.emparejar(viejas, nuevas)
         mapa = {ids[i]: str(j + 1) for j, i in enumerate(pares) if i is not None}
         cambios = {"escenas nuevas": [], "con cambios": [], "cambiadas de sitio": [], "quitadas": [], "hechos": 0}
@@ -354,6 +371,8 @@ class Taller:
         salida.append("")
         for j, (tit, texto) in enumerate(nuevas):
             i = pares[j]
+            if caps[j] and caps[j] != (caps[j - 1] if j else None):
+                salida.append(f'capitulo "{extraer.limpio(caps[j])}"')
             nombre = extraer.limpio(tit) or f"Escena {j + 1}"
             if i is None:
                 salida += [f'escena {j + 1} "{nombre}"', ""]
@@ -440,7 +459,7 @@ class Taller:
             a = next((i for i in cabeceras if g.trocear(lineas[i])[1][0] == escena), None)
             if a is None:
                 raise g.ErrorGhost(f"no encuentro la escena {escena}")
-            b = next((i for i in cabeceras if i > a), len(lineas))
+            b = next((i for i, l in enumerate(lineas) if i > a and re.match(r"\s*(escena|capitulo)\b", l)), len(lineas))
         while b > a and not lineas[b - 1].strip():
             b -= 1
         return a, b
@@ -495,46 +514,71 @@ class Taller:
         return salida
 
     def _organizar(self, lineas, prosa, d):
-        """Crea, mueve, renombra o borra una escena y renumera ambos archivos a la vez."""
+        """Crea, mueve, renombra o borra una escena, la cambia de capítulo o renombra un capítulo,
+        y renumera ambos archivos a la vez."""
+        h = g.leer("\n".join(lineas))
+        capitulo_de = {e.id: e.capitulo for e in h.escenas.values()}
+        if not h.capitulos and prosa is not None and len(extraer.capitulos_de(prosa)) == len(h.escenas):
+            # un .ghost de antes de los capítulos: los títulos ## del texto lo eran
+            capitulo_de = dict(zip(h.escenas, (c or None for c in extraer.capitulos_de(prosa))))
+        lineas = self._sin_capitulos(lineas)
         cortes = [i for i, l in enumerate(lineas) if re.match(r"\s*escena\b", l)]
         ids = [g.trocear(lineas[i])[1][0] for i in cortes]
         cabeza = lineas[:cortes[0]] if cortes else lineas + [""]
         bloques = [lineas[i:j] for i, j in zip(cortes, cortes[1:] + [len(lineas)])]
-        textos = extraer.escenas_con_titulo(prosa) if prosa is not None else [None] * len(ids)
+        textos = [t for _, t in extraer.partir(prosa)] if prosa is not None else [None] * len(ids)
         if prosa is not None and [i for i, _ in extraer.partir(prosa)] != ids:
             raise g.ErrorGhost("las escenas del manuscrito y las del .ghost no coinciden; iguálalas antes")
-        escenas = [list(x) for x in zip(ids, bloques, textos)]
+        escenas = [[i, b, t, capitulo_de.get(i)] for i, b, t in zip(ids, bloques, textos)]
         titulo = extraer.limpio(d.get("titulo") or "")
-        if d["accion"] == "escena":
+        capitulo = extraer.limpio(d["capitulo"]) or None if "capitulo" in d else False  # False: no se toca
+        borrada = None
+        if d["accion"] == "capitulo":
+            viejo, nuevo = d["viejo"], extraer.limpio(d["nuevo"])
+            if not nuevo:
+                raise g.ErrorGhost("el capítulo necesita un título")
+            for e in escenas:
+                if e[3] == viejo:
+                    e[3] = nuevo
+        elif d["accion"] == "escena":
             texto = d["texto"].replace("\r\n", "\n").strip()
             if prosa is not None and not texto:
                 raise g.ErrorGhost("escribe al menos una frase para la escena")
-            titulo = titulo or "Escena nueva"
-            con_titulos = prosa is not None and not extraer.numerado(prosa) and \
-                (not textos or any(sep for sep, _ in textos))
-            esta = [None, [f'escena 0 "{titulo}"', *("  " + una_linea(l) for l in d.get("hechos", [])), ""], (f"## {titulo}" if con_titulos else "", texto)]
+            sitio = [e[0] for e in escenas].index(d["despues_de"]) + 1 if d["despues_de"] is not None else 0
+            if capitulo is False:  # la escena nueva entra en el capítulo de la de antes
+                vecina = escenas[sitio - 1] if sitio else escenas[0] if escenas else None
+                capitulo = vecina[3] if vecina else None
+            esta = [None, [f'escena 0 "{titulo or "Escena nueva"}"', *("  " + una_linea(l) for l in d.get("hechos", [])), ""],
+                    texto, capitulo]
+            escenas.insert(sitio, esta)
         else:
             if d["escena"] not in ids:
                 raise g.ErrorGhost(f"no encuentro la escena {d['escena']}")
             esta = escenas.pop(ids.index(d["escena"]))
-        if d["accion"] == "borrar_escena":
-            borrada = esta[0]
-        else:
-            borrada, sitio = None, 0
-            if d["despues_de"] is not None:
-                sitio = [e[0] for e in escenas].index(d["despues_de"]) + 1
-            if d["accion"] == "organizar" and titulo:
-                viejo = g.trocear(esta[1][0])[2][0]
-                esta[1] = [re.sub(r'"[^"]*"', lambda _: f'"{titulo}"', esta[1][0], count=1), *esta[1][1:]]
-                if esta[2] and esta[2][0].lstrip("# ").strip() == viejo:
-                    esta[2] = (f"## {titulo}", esta[2][1])
-            escenas.insert(sitio, esta)
+            if d["accion"] == "borrar_escena":
+                borrada = esta[0]
+            else:
+                sitio = [e[0] for e in escenas].index(d["despues_de"]) + 1 if d["despues_de"] is not None else 0
+                if titulo:
+                    viejo = g.trocear(esta[1][0])[2][0]
+                    esta[1] = [re.sub(r'"[^"]*"', lambda _: f'"{titulo}"', esta[1][0], count=1), *esta[1][1:]]
+                    if esta[3] == viejo and all(e[3] != viejo for e in escenas):
+                        esta[3] = titulo  # un capítulo de una sola escena con su mismo título: siguen juntos
+                if capitulo is not False:
+                    esta[3] = capitulo
+                escenas.insert(sitio, esta)
         base = int(ids[0]) if ids and ids[0].isdecimal() else 1
         nuevos = {e[0]: str(base + i) for i, e in enumerate(escenas) if e[0] is not None}
-        salida = list(cabeza)
-        for i, (_, bloque, _) in enumerate(escenas):
+        salida, previo = list(cabeza), None
+        while salida and not salida[-1].strip():
+            salida.pop()
+        salida.append("")
+        for i, (_, bloque, _, cap) in enumerate(escenas):
             while bloque and not bloque[-1].strip():
                 bloque = bloque[:-1]
+            if cap and cap != previo:
+                salida.append(f'capitulo "{cap}"')
+            previo = cap
             salida.append(re.sub(r'^(\s*escena\s+)("[^"]*"|\S+)', rf"\g<1>{base + i}", bloque[0]))
             for l in bloque[1:]:
                 m = re.match(r'(\s*tras\s+)"?([^"\s]+)"?(.*)', l)
@@ -544,7 +588,7 @@ class Taller:
             salida.append("")
         if prosa is None:
             return salida, None
-        montado = [e[2] for e in escenas]
+        montado = [(e[3] or "", e[2]) for e in escenas]
         nueva = extraer.recomponer(prosa, montado)
         if extraer.partir(nueva) != [(str(base + i), t) for i, (_, t) in enumerate(montado)]:
             raise g.ErrorGhost("el texto no puede contener separadores de escena (***, ## o **1.**)")
@@ -567,9 +611,10 @@ class Taller:
         else:
             capitulos = extraer.importar(d["texto"]) if d.get("texto", "").strip() else []
         prosa = extraer.a_manuscrito(titulo, capitulos)
-        if [t for _, t in extraer.partir(prosa)] != [t.strip() for _, t in capitulos]:
+        if [t for _, t in extraer.partir(prosa)] != [t.strip() for _, _, t in capitulos]:
             raise g.ErrorGhost("no he sabido partir ese texto en capítulos")
-        escenas = "".join(f'\nescena {i} "{extraer.limpio(t)}"\n' for i, (t, _) in enumerate(capitulos, 1))
+        escenas = "".join(self._cabecera(i, extraer.limpio(t) or f"Escena {i}", c, capitulos[i - 2][0] if i > 1 else None)
+                          for i, (c, t, _) in enumerate(capitulos, 1))
         desde = f' desde "{origen.relative_to(ghost.parent).as_posix()}"' if origen else ""
         texto = f'historia "{titulo}"\nmanuscrito "{md.name}"{desde}\n{escenas}'
         g.leer(texto)

@@ -140,17 +140,6 @@ def leer(ruta):
             else:
                 actual[1].append(t)
         return titulo, [c for c in capitulos if c[1]], True
-    if any(SEPARADOR.fullmatch(t) for _, t in parrafos):
-        capitulos, actual = [], []
-        for _, t in parrafos:
-            if SEPARADOR.fullmatch(t):
-                if actual:
-                    capitulos.append(actual)
-                actual = []
-            else:
-                actual.append(t)
-        capitulos.append(actual)
-        capitulos = [c for c in capitulos if c]
-        if len(capitulos) > 1:
-            return titulo, [(f"Escena {i}", c) for i, c in enumerate(capitulos, 1)], True
+    if any(SEPARADOR.fullmatch(t) for _, t in parrafos):  # sin capítulos, solo escenas separadas por * * *
+        return titulo, [("", ["***" if SEPARADOR.fullmatch(t) else t for _, t in parrafos])], True
     return titulo, [("", [t for _, t in parrafos])], False

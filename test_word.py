@@ -42,7 +42,8 @@ def test_lee_capitulos_con_estilo_y_formato(tmp_path):
 
 def test_sin_estilos_por_separadores_o_negritas(tmp_path):
     docx(tmp_path / "a.docx", ["Ana llegó.", "* * *", "Ana se fue."])
-    assert word.leer(tmp_path / "a.docx")[1] == [("Escena 1", ["Ana llegó."]), ("Escena 2", ["Ana se fue."])]
+    assert word.leer(tmp_path / "a.docx")[1] == [("", ["Ana llegó.", "***", "Ana se fue."])]
+    assert [(c, t, p) for c, t, p in extraer.desde_word(tmp_path / "a.docx")[1]] == [("", "", "Ana llegó."), ("", "", "Ana se fue.")]
     docx(tmp_path / "b.docx", [[("Capítulo 1", "b")], "Ana llegó.", [("Capítulo 2", "b")], "Ana se fue."])
     assert word.leer(tmp_path / "b.docx")[1] == [("Capítulo 1", ["Ana llegó."]), ("Capítulo 2", ["Ana se fue."])]
 
@@ -135,3 +136,14 @@ def test_crear_desde_word_por_el_servidor(tmp_path):
     finally:
         s.shutdown()
         s.server_close()
+
+
+
+def test_escenas_dentro_de_un_capitulo(tmp_path):
+    """Un separador dentro de un capítulo empieza otra escena del mismo capítulo."""
+    docx(tmp_path / "a.docx", [("Ttulo1", "Uno"), "Ana llegó.", "* * *", "Ana se fue.", ("Ttulo1", "Dos"), "Fin."])
+    escenas = extraer.desde_word(tmp_path / "a.docx")[1]
+    assert escenas == [("Uno", "Uno (1 de 2)", "Ana llegó."), ("Uno", "Uno (2 de 2)", "Ana se fue."), ("Dos", "Dos", "Fin.")]
+    md = extraer.a_manuscrito("Libro", escenas)
+    assert md == "# Libro\n\n## Uno\n\nAna llegó.\n\n***\n\nAna se fue.\n\n## Dos\n\nFin.\n"
+    assert extraer.capitulos_de(md) == ["Uno", "Uno", "Dos"]
