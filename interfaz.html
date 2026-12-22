@@ -133,9 +133,9 @@ svg .flecha{fill:none;stroke:var(--acento);stroke-width:2}svg .flecha.puede{stro
 body.arrastrando .caja textarea{outline:2px dashed var(--acento);outline-offset:-6px}
 .agarre{color:var(--suave);opacity:.5;margin-right:4px}button:hover>.agarre,.tarjeta:hover .agarre{opacity:1}
 nav button.soltar,nav button.cap.soltar{box-shadow:inset 0 3px 0 var(--acento)}#alfinal{border:2px dashed var(--acento);border-radius:6px;padding:8px;text-align:center;color:var(--acento);margin-top:6px;font-size:13px}
-.cal{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;align-items:flex-start}.dia{flex:none;width:170px;background:var(--fondo);border:1px solid var(--raya);border-radius:8px;padding:6px;min-height:150px}
-.dia h3{font-size:12px;margin:0 0 6px;color:var(--suave);font-weight:600;text-transform:capitalize}.dia.vacio h3{opacity:.6}.dia.soltar{outline:2px dashed var(--acento);background:var(--verdef)}
-.dia.aparte{background:transparent;border-style:dashed}
+.cal{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;align-items:flex-start}.cal-dia{flex:none;width:170px;background:var(--fondo);border:1px solid var(--raya);border-radius:8px;padding:6px;min-height:150px}
+.cal-dia h3{font-size:12px;margin:0 0 6px;color:var(--suave);font-weight:600;text-transform:capitalize}.cal-dia.vacio h3{opacity:.6}.cal-dia.soltar{outline:2px dashed var(--acento);background:var(--verdef)}
+.cal-dia.aparte{background:transparent;border-style:dashed}
 .tarjeta{display:flex;gap:4px;align-items:flex-start;background:var(--hoja);border:1px solid var(--raya);border-radius:6px;padding:6px 8px;margin-bottom:6px;cursor:grab;font-size:13px;line-height:1.35;text-align:left;width:100%}
 .tarjeta small{display:block;color:var(--suave)}.tarjeta.choque{border-color:var(--rojo)}.tarjeta.levantada{opacity:.4}
 svg .nodo{cursor:grab}svg.tirando .nodo{cursor:grabbing}svg .nodo.destino circle{stroke:var(--acento);stroke-width:5}svg line.tirando{stroke:var(--acento);stroke-width:2;stroke-dasharray:6 5}
@@ -959,7 +959,7 @@ function sugerir(){const a=$('ed-area'),antes=a.value.slice(0,a.selectionStart),
 $('ed-area').addEventListener('input',e=>{if(!ED)return;const a=$('ed-area');guardarLuego();
  if(e.inputType==='insertFromDrop'){document.body.classList.remove('arrastrando');colocarSoltado(a);const m='Anotado. Si no era ahí, Cmd+Z lo quita.';decir(m,true);setTimeout(()=>{if($('mensaje').textContent===m)decir('')},3500)}
  if(e.inputType==='insertText'&&e.data?.endsWith('[')&&a.value.slice(a.selectionStart-2,a.selectionStart)==='[['&&a.value.slice(a.selectionStart,a.selectionStart+2)!==']]'){
-  a.setRangeText(']]',a.selectionStart,a.selectionStart,'start')}ED[ED.cual].texto=$('ed-area').value;capa();sugerir();comprobarYa()});
+  const i=a.selectionStart;if(!document.execCommand('insertText',false,']]'))a.setRangeText(']]',i,i,'end');a.setSelectionRange(i,i)}ED[ED.cual].texto=$('ed-area').value;capa();sugerir();comprobarYa()});
 $('ed-area').addEventListener('scroll',()=>{$('ed-capa').scrollTop=$('ed-area').scrollTop});
 for(const ev of['click','keyup'])$('ed-area').addEventListener(ev,()=>{if(ED){ED.pos[ED.cual]=$('ed-area').selectionStart;pintarPanel();sugerir()}});
 $('ed-area').addEventListener('keydown',e=>{
@@ -1035,7 +1035,7 @@ function calendario(){const choca=new Set(H.avisos.filter(a=>a.clase==='choque')
   t.ondragstart=v=>{arrastrada=e.id;v.dataTransfer.setData('text/plain',e.titulo);v.dataTransfer.effectAllowed='move';t.classList.add('levantada')};
   t.ondragend=()=>{arrastrada=null;t.classList.remove('levantada')};return t};
  const fmt=o=>deOrdinal(o).toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
- const columna=(titulo,xs,extra={})=>el('div',{class:'dia'+(xs.length?'':' vacio')+(extra.aparte?' aparte':'')},el('h3',{},titulo),...xs.map(tarjeta),...(extra.pie?[extra.pie]:[]));
+ const columna=(titulo,xs,extra={})=>el('div',{class:'cal-dia'+(xs.length?'':' vacio')+(extra.aparte?' aparte':'')},el('h3',{},titulo),...xs.map(tarjeta),...(extra.pie?[extra.pie]:[]));
  const cols=[];
  if(sin.length||!con.length)cols.push(columna('Sin fecha',sin,{aparte:true,pie:sin.length?el('p',{class:'dato',style:'margin:0;font-size:12px'},'Arrástralas a un día.'):el('p',{class:'dato',style:'margin:0;font-size:12px'},'Todas tienen fecha.')}));
  if(aparte.length)cols.push(columna('Otras fechas',[],{aparte:true,pie:el('div',{},...aparte.map(x=>{const t=tarjeta(x);t.querySelector('small').textContent=iso(x.dia)+(x.p==='exacta'?' '+hhmm(x.min):'');return t}))}));
