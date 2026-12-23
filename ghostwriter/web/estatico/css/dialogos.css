@@ -1,0 +1,104 @@
+/* Los diálogos y sus formularios. */
+
+.saga-libros {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 40vh;
+  overflow: auto;
+  margin-top: 6px;
+}
+dialog label.saga-libro {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 5px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+dialog .saga-libro input {
+  width: auto;
+  margin: 0;
+}
+.saga-libro.si {
+  background: var(--fondo2, rgba(127, 127, 127, 0.12));
+}
+.saga-libro .num {
+  min-width: 1.4em;
+  text-align: center;
+  font-weight: 600;
+  color: var(--acento);
+}
+dialog {
+  border: 1px solid var(--raya);
+  border-radius: 10px;
+  background: var(--hoja);
+  color: var(--tinta);
+  width: min(440px, 92vw);
+  padding: 20px;
+}
+dialog::backdrop {
+  background: #0008;
+}
+dialog label {
+  display: block;
+  margin: 12px 0;
+}
+dialog select,
+dialog input {
+  width: 100%;
+  margin-top: 4px;
+}
+dialog .fin {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+textarea {
+  width: 100%;
+  font:
+    18px/1.7 Charter,
+    'Iowan Old Style',
+    Georgia,
+    serif;
+  color: inherit;
+  background: var(--hoja);
+  border: 1px solid var(--raya);
+  border-radius: 6px;
+  padding: 12px;
+  resize: vertical;
+  field-sizing: content;
+  min-height: 220px;
+}
+dialog textarea {
+  min-height: 120px;
+  font-size: 16px;
+  margin-top: 4px;
+}
+.pareja {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 12px;
+}
+.casillas {
+  border: 0;
+  padding: 0;
+  margin: 12px 0;
+}
+.casillas legend {
+  padding: 0;
+  margin-bottom: 4px;
+}
+.casillas label {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 4px 0;
+}
+.casillas input {
+  width: auto;
+  flex: none;
+  margin: 3px 0 0;
+}

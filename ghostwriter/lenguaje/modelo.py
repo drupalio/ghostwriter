@@ -1,0 +1,106 @@
+"""Lo que dice un archivo .ghost una vez leído: la historia, sus escenas y sus leyes."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+# Dónde guarda la Historia lo declarado de cada clase
+TABLAS = {
+    "personaje": "personajes",
+    "lugar": "lugares",
+    "objeto": "objetos",
+    "secreto": "secretos",
+    "hilo": "hilos",
+    "suceso": "posibles",
+}
+
+
+class ErrorGhost(Exception):
+    """Algo está mal escrito en un .ghost; el mensaje es para quien lo escribe."""
+
+
+@dataclass
+class Hecho:
+    """Una línea del .ghost, con la frase del manuscrito que la respalda."""
+
+    linea: int
+    texto: str
+    cita: str | None = None
+    escena: str | None = None
+
+
+@dataclass
+class Escena:
+    id: str
+    titulo: str
+    hecho: Hecho
+    cuando: tuple | None = None  # (minuto mínimo, minuto máximo, hecho)
+    sin_anio: tuple | None = None  # (mes, día, minuto inicial, minuto final, hecho)
+    dia: tuple | None = None  # (0 lunes … 6 domingo, hecho)
+    dura: int = 0
+    lugar: tuple | None = None  # (nombre, hecho)
+    presentes: list = field(default_factory=list)
+    a_solas: list = field(default_factory=list)  # (verbo, personaje, secreto o None, hecho): soliloquios y apartes
+    quienes: dict = field(default_factory=dict)  # personaje -> hecho que lo sitúa aquí
+    tras: list = field(default_factory=list)  # (escena, mínimo, máximo, hecho)
+    durante: list = field(default_factory=list)  # (escena, hecho): empieza mientras pasa esa otra
+    edades: list = field(default_factory=list)  # (personaje, años, hecho)
+    saberes: list = field(default_factory=list)  # (verbo, quién, secreto, [a], hecho)
+    versiones: list = field(default_factory=list)  # (quién, secreto, lo que cuenta, [a], hecho): no es la verdad
+    intencional: dict = field(default_factory=dict)  # tipo -> motivo
+    capitulo: str | None = None  # solo agrupa: las comprobaciones van por escena
+    debe: list = field(default_factory=list)  # (piezas, hecho): lo que el plan pide que cuente la escena
+    lineas: list = field(default_factory=list)  # (verbo, piezas, hecho): todo lo que se afirma en ella
+    fuera: bool = False  # un trasfondo: pasó, pero no está en el libro
+
+
+@dataclass
+class Historia:
+    titulo: str = "Sin título"
+    manuscrito: tuple | None = None
+    origen: str | None = None  # el Word del que sale el manuscrito: allí se escribe, aquí se sigue
+    personajes: dict = field(default_factory=dict)  # nombre -> (min, max, hecho) | None
+    lugares: dict = field(default_factory=dict)  # nombre -> lugar que lo contiene
+    viajes: list = field(default_factory=list)  # (a, b, minutos)
+    secretos: dict = field(default_factory=dict)
+    sabidos: list = field(default_factory=list)  # (personaje, secreto, hecho)
+    escenas: dict = field(default_factory=dict)
+    pendientes: list = field(default_factory=list)  # (texto, hecho)
+    datos: list = field(default_factory=list)  # (dato|cambia, de quién o de qué, cuál, valor, hecho)
+    relaciones: list = field(default_factory=list)  # (a, relación, b, hecho)
+    psique: list = field(default_factory=list)  # (personaje, tipo, texto, hecho)
+    giros: list = field(default_factory=list)  # (supera|contradice, personaje, tipo, texto, porque, hecho)
+    emociones: list = field(default_factory=list)  # (personaje, emoción, intensidad, hecho)
+    vinculos: list = field(default_factory=list)  # (de, hacia, {afecto, confianza}, porque, hecho)
+    hilos: dict = field(default_factory=dict)  # nombre -> promesa o pregunta
+    objetos: dict = field(default_factory=dict)  # nombre -> ("persona"|"lugar", quién o dónde) | None
+    fichas: dict = field(default_factory=dict)  # (hilo|secreto|objeto, nombre) -> hecho
+    abiertos: dict = field(default_factory=dict)  # (hilo|secreto, nombre) -> por qué no se resuelve
+    sucesos: list = field(default_factory=list)  # (verbo, [argumentos], porque, hecho)
+    posibles: dict = field(default_factory=dict)  # nombre de suceso -> descripción
+    reglas: list = field(default_factory=list)  # ([causas], causa|puede|impide, efecto, explicación, hecho)
+    capitulos: list = field(default_factory=list)  # (título, hecho), en el orden del libro
+    trasfondos: dict = field(default_factory=dict)  # nombre -> Escena fuera de las páginas
+    tipos: dict = field(default_factory=dict)  # Nombre -> [valores]
+    propiedades: dict = field(default_factory=dict)  # nombre -> (dominio, tipo, cambia sola, hecho)
+    valores: list = field(default_factory=list)  # (propiedad, de quién, valor, porque, es un cambio, hecho)
+    leyes: list = field(default_factory=list)  # Ley
+    identidades: list = field(default_factory=list)  # (a, b, hecho): eran la misma persona, y se descubre ahí
+
+    def nombres_de(self, clase):
+        """La tabla de lo declarado de una clase: «personaje», «lugar», «objeto», «secreto», «hilo» o «suceso»."""
+        return getattr(self, TABLAS[clase])
+
+
+@dataclass
+class Ley:
+    """ley NOMBRE : ∀ x y, CONDICIÓN → CONCLUSIÓN [antes de DURACIÓN | durante DURACIÓN] ["explicación"]"""
+
+    nombre: str
+    variables: dict  # variable -> clase (personaje, objeto, lugar, secreto)
+    condicion: list  # [(negada, átomo)]; átomo = (predicado, [argumentos], operador, valor)
+    conclusion: tuple  # (negada, átomo)
+    modo: str | None  # None, "antes" o "durante"
+    plazo: int | None
+    explicacion: str | None
+    hecho: Hecho

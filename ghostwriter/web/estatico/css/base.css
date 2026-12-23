@@ -1,0 +1,92 @@
+/* Lo común a toda la app: letra, botones, campos, cabecera y mensajes. */
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--fondo);
+  color: var(--tinta);
+  font:
+    14px/1.5 system-ui,
+    sans-serif;
+}
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  background: none;
+  border: 1px solid var(--raya);
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+button:hover:not(:disabled) {
+  border-color: var(--acento);
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+button.fuerte {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: var(--sobre);
+}
+#ed-guardar {
+  min-width: 104px;
+}
+#ed-guardar.hecho {
+  color: var(--suave);
+}
+:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 1px;
+}
+select,
+input {
+  background: var(--hoja);
+  border: 1px solid var(--raya);
+  border-radius: 6px;
+  padding: 4px 8px;
+  min-width: 0;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--raya);
+  background: var(--hoja);
+}
+header > img {
+  width: 40px;
+  height: 40px;
+  margin: -6px 6px -6px 0;
+}
+header .hueco {
+  flex: 1;
+}
+[aria-pressed='true'] {
+  background: var(--verdef);
+  border-color: var(--acento);
+}
+#mensaje {
+  padding: 8px 16px;
+  background: var(--rojof);
+  color: var(--rojo);
+}
+#mensaje.info {
+  background: var(--verdef);
+  color: var(--tinta);
+}
+[hidden] {
+  display: none !important;
+}

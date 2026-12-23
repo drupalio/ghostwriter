@@ -1,0 +1,60 @@
+/* Las pestañas de las vistas y el menú. */
+
+.vistas {
+  display: inline-flex;
+  border: 1px solid var(--raya);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.vistas button {
+  border: 0;
+  border-radius: 0;
+  border-left: 1px solid var(--raya);
+  padding: 4px 12px;
+}
+.vistas button:first-child {
+  border-left: 0;
+}
+.vistas button[aria-pressed='true'] {
+  background: var(--acento);
+  color: var(--sobre);
+}
+.menu {
+  position: relative;
+}
+.menu summary {
+  list-style: none;
+  cursor: pointer;
+  border: 1px solid var(--raya);
+  border-radius: 6px;
+  padding: 4px 10px;
+}
+.menu summary::-webkit-details-marker {
+  display: none;
+}
+.menu summary::after {
+  content: ' ▾';
+}
+.menu .lista {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 5;
+  background: var(--hoja);
+  border: 1px solid var(--raya);
+  border-radius: 8px;
+  padding: 6px;
+  min-width: 220px;
+  box-shadow: 0 8px 24px #0003;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.menu .lista button {
+  border-color: transparent;
+  text-align: left;
+}
+.menu .lista small {
+  color: var(--suave);
+  padding: 6px 10px 2px;
+}

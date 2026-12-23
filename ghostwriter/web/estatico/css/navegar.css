@@ -1,0 +1,272 @@
+/* El grafo de toda la historia (vista Navegar). */
+
+#navegar {
+  grid-column: 1/-1;
+  min-height: 0;
+  background: var(--hoja);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.nv-barra {
+  grid-column: 1/-1;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--raya);
+  background: var(--fondo);
+}
+.nv-migas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.nv-ir {
+  border: 0;
+  background: none;
+  padding: 0 2px;
+  color: var(--acento);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.nv-ir:hover {
+  text-decoration: underline;
+}
+.nv-editar {
+  border: 0;
+  background: none;
+  padding: 0 0 0 8px;
+  color: var(--suave);
+  font-size: 12px;
+  cursor: pointer;
+}
+.nv-editar:hover {
+  color: var(--acento);
+  text-decoration: underline;
+}
+.nv-buscar {
+  position: relative;
+}
+.nv-buscar input {
+  width: 230px;
+}
+.nv-res {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 6;
+  min-width: 340px;
+  max-height: 380px;
+  overflow: auto;
+  background: var(--hoja);
+  border: 1px solid var(--raya);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px #0003;
+  padding: 4px;
+}
+.nv-res button {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  border: 0;
+  background: none;
+  text-align: left;
+  padding: 6px 8px;
+  border-radius: 6px;
+}
+.nv-res button:hover,
+.nv-res button:focus {
+  background: var(--verdef);
+}
+.nv-res small {
+  color: var(--suave);
+  min-width: 66px;
+}
+.nv-per input {
+  width: 84px;
+}
+.nv-menu label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 3px 4px;
+  cursor: pointer;
+}
+.nv-menu small {
+  color: var(--suave);
+  padding: 2px 4px;
+}
+.nv-menu .lista button {
+  text-align: left;
+}
+.nv-menu .lista button small {
+  padding: 0;
+}
+.nv-lienzo {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+#nv-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+.nv-zoom {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.nv-zoom button {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: var(--hoja);
+}
+.nv-leyenda {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  right: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 12px;
+  color: var(--suave);
+  pointer-events: none;
+}
+.nv-leyenda span::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--c);
+  margin-right: 5px;
+  vertical-align: -1px;
+}
+.nv-vacio {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--suave);
+  margin: 0;
+}
+.nv-panel {
+  border-left: 1px solid var(--raya);
+  padding: 16px 20px;
+  overflow: auto;
+  background: var(--fondo);
+}
+.nv-panel h1 {
+  font-size: 20px;
+  margin: 0 0 2px;
+}
+.nv-panel h2 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--suave);
+  margin: 18px 0 6px;
+}
+.nv-panel p {
+  margin: 4px 0;
+}
+.nv-b.aviso p {
+  color: var(--rojo);
+}
+.nv-acc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0;
+}
+.nv-filtro {
+  font-size: 13px;
+  color: var(--ambar);
+}
+.nv-prof {
+  display: block;
+  margin: 8px 0;
+  font-size: 13px;
+}
+#nv-svg .nv-n {
+  cursor: pointer;
+}
+#nv-svg .nv-n circle {
+  stroke: var(--hoja);
+  stroke-width: 2;
+}
+#nv-svg .nv-n.foco circle {
+  stroke: var(--tinta);
+  stroke-width: 3;
+}
+#nv-svg .nv-n text {
+  font-size: 12px;
+  text-anchor: start;
+  fill: var(--tinta);
+  paint-order: stroke;
+  stroke: var(--hoja);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+#nv-svg .nv-n text.tenue {
+  opacity: 0;
+}
+#nv-svg .nv-n:hover text.tenue,
+#nv-svg .nv-n:focus text.tenue {
+  opacity: 1;
+}
+#nv-svg .nv-a {
+  cursor: pointer;
+}
+#nv-svg .nv-a line {
+  stroke: var(--suave);
+  stroke-opacity: 0.5;
+  stroke-width: 1.3;
+}
+#nv-svg .nv-a .toque {
+  stroke: transparent;
+  stroke-width: 10;
+}
+#nv-svg .nv-a:hover line:not(.toque) {
+  stroke: var(--acento);
+  stroke-opacity: 1;
+}
+#nv-svg .nv-a text {
+  font-size: 10.5px;
+  fill: var(--suave);
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--hoja);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+#nv-svg .nv-punta {
+  fill: var(--suave);
+}
+@media (max-width: 900px) {
+  #navegar {
+    display: block;
+  }
+  .nv-lienzo {
+    height: 60vh;
+  }
+  .nv-panel {
+    border: 0;
+  }
+}

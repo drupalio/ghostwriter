@@ -1,0 +1,141 @@
+/* Versiones, borradores y copia de seguridad. */
+
+#dver {
+  width: min(760px, 94vw);
+  max-height: 88vh;
+  overflow: auto;
+}
+#dver h1 {
+  font-size: 20px;
+  margin: 4px 0 10px;
+}
+#dver h2 {
+  font-size: 15px;
+  margin: 18px 0 4px;
+}
+#dver input[type='radio'],
+#dver input[type='checkbox'] {
+  width: auto;
+  margin: 0 6px 0 0;
+}
+#dver label.lugar {
+  margin: 6px 0;
+}
+#dver label.lugar small {
+  color: var(--suave);
+  margin-left: 4px;
+}
+#dver-msg {
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--rojof);
+  color: var(--rojo);
+  margin: 0 0 10px;
+}
+#dver-msg.info {
+  background: var(--verdef);
+  color: var(--tinta);
+}
+.ver-fila {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.ver-fila select {
+  width: auto;
+  margin: 0;
+}
+.ver-fila .t {
+  flex: 1;
+}
+.ver-lista {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+}
+.ver-lista li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 0;
+  border-top: 1px solid var(--raya);
+}
+.ver-lista .t {
+  flex: 1;
+}
+.ver-lista small {
+  color: var(--suave);
+}
+.ver-lista b.auto {
+  font-weight: normal;
+  color: var(--suave);
+}
+.ver-pie {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--verdef);
+}
+.ver-pie.aviso {
+  background: var(--ambarf);
+  color: var(--ambar);
+}
+.ver-pie .t {
+  flex: 1;
+}
+.cmp {
+  border-top: 1px solid var(--raya);
+  padding: 8px 0;
+}
+.cmp h3 {
+  font-size: 15px;
+  margin: 4px 0;
+}
+.cmp h3 small {
+  color: var(--suave);
+  font-weight: normal;
+}
+.frases {
+  line-height: 1.7;
+  margin: 6px 0;
+}
+.frases del,
+.lineas del {
+  color: var(--rojo);
+  background: var(--rojof);
+}
+.frases ins,
+.lineas ins {
+  text-decoration: none;
+  background: var(--verdef);
+}
+.frases .ig,
+.lineas .ig {
+  color: var(--suave);
+}
+.lineas {
+  white-space: pre-wrap;
+  font-size: 13px;
+  margin: 6px 0;
+}
+.est {
+  font-size: 12px;
+  font-weight: normal;
+  border-radius: 999px;
+  padding: 1px 8px;
+  background: var(--ambarf);
+  color: var(--ambar);
+}
+.est.nueva {
+  background: var(--verdef);
+  color: var(--tinta);
+}
+.est.quitada {
+  background: var(--rojof);
+  color: var(--rojo);
+}

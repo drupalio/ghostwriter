@@ -1,0 +1,123 @@
+/* Lo que se arrastra: fichas, tarjetas y el calendario. */
+
+.ico {
+  width: 16px !important;
+  height: 16px !important;
+  flex: none;
+  vertical-align: -3px;
+}
+.fichas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ficha {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px 3px 7px;
+  border: 1px solid var(--raya);
+  border-radius: 999px;
+  background: var(--hoja);
+  cursor: grab;
+  font-size: 13px;
+  user-select: none;
+}
+.ficha:hover {
+  border-color: var(--acento);
+}
+.ficha:active {
+  cursor: grabbing;
+}
+.ficha.persona .ico {
+  color: var(--acento);
+}
+.ficha.lugar .ico {
+  color: var(--ambar);
+}
+.ficha.objeto .ico {
+  color: var(--violeta);
+}
+#ed-paleta {
+  margin-bottom: 18px;
+}
+#ed-paleta h3 {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--suave);
+  margin: 10px 0 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+body.arrastrando .caja textarea {
+  outline: 2px dashed var(--acento);
+  outline-offset: -6px;
+}
+.agarre {
+  color: var(--suave);
+  opacity: 0.5;
+  margin-right: 4px;
+}
+button:hover > .agarre,
+.tarjeta:hover .agarre {
+  opacity: 1;
+}
+.cal {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 0 12px;
+  align-items: flex-start;
+}
+.cal-dia {
+  flex: none;
+  width: 170px;
+  background: var(--fondo);
+  border: 1px solid var(--raya);
+  border-radius: 8px;
+  padding: 6px;
+  min-height: 150px;
+}
+.cal-dia h3 {
+  font-size: 12px;
+  margin: 0 0 6px;
+  color: var(--suave);
+  font-weight: 600;
+  text-transform: capitalize;
+}
+.cal-dia.vacio h3 {
+  opacity: 0.6;
+}
+.cal-dia.soltar {
+  outline: 2px dashed var(--acento);
+  background: var(--verdef);
+}
+.cal-dia.aparte {
+  background: transparent;
+  border-style: dashed;
+}
+.tarjeta {
+  display: flex;
+  gap: 4px;
+  align-items: flex-start;
+  background: var(--hoja);
+  border: 1px solid var(--raya);
+  border-radius: 6px;
+  padding: 6px 8px;
+  margin-bottom: 6px;
+  cursor: grab;
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: left;
+  width: 100%;
+}
+.tarjeta small {
+  display: block;
+  color: var(--suave);
+}
+.tarjeta.choque {
+  border-color: var(--rojo);
+}
+.tarjeta.levantada {
+  opacity: 0.4;
+}

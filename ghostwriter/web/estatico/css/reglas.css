@@ -1,0 +1,214 @@
+/* La vista de reglas: causas, consecuencias y lo que puede pasar. */
+
+#reglas {
+  grid-column: 1/-1;
+  min-height: 0;
+  background: var(--hoja);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+}
+#red {
+  padding: 16px;
+  overflow: auto;
+  min-width: 0;
+}
+#red .titular {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+#red svg {
+  display: block;
+  margin-top: 8px;
+}
+#futuro {
+  border-left: 1px solid var(--raya);
+  padding: 24px;
+  background: var(--fondo);
+  overflow: auto;
+}
+#futuro h2 {
+  margin: 20px 0 6px;
+}
+#futuro ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#futuro li {
+  padding: 5px 0;
+  border-top: 1px solid var(--raya);
+}
+#futuro li button {
+  border: 0;
+  padding: 0;
+  color: var(--acento);
+  text-align: left;
+}
+#futuro li small {
+  display: block;
+  color: var(--suave);
+}
+#futuro .acciones {
+  margin: 12px 0 0;
+}
+svg .caso {
+  cursor: pointer;
+}
+svg .caso rect {
+  fill: var(--hoja);
+  stroke: var(--raya);
+  stroke-width: 1.5;
+}
+svg .caso.activo rect {
+  fill: var(--verdef);
+  stroke: var(--acento);
+}
+svg .caso.seguro rect {
+  fill: var(--ambarf);
+  stroke: var(--ambar);
+}
+svg .caso.quiza rect {
+  stroke: var(--ambar);
+  stroke-dasharray: 5 4;
+}
+svg .caso.elegido rect {
+  stroke: var(--acento);
+  stroke-width: 3.5;
+}
+svg .caso text {
+  font-size: 13px;
+}
+svg .caso .est {
+  font-size: 11px;
+  fill: var(--suave);
+}
+svg .flecha {
+  fill: none;
+  stroke: var(--acento);
+  stroke-width: 2;
+}
+svg .flecha.puede {
+  stroke: var(--suave);
+  stroke-dasharray: 6 5;
+}
+svg .flecha.impide {
+  stroke: var(--rojo);
+}
+svg .fin.causa {
+  fill: var(--acento);
+}
+svg .fin.puede {
+  fill: var(--suave);
+}
+svg .fin.impide {
+  stroke: var(--rojo);
+  stroke-width: 3.5;
+}
+svg .fin.y.impide {
+  fill: var(--rojo);
+}
+.clave {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  color: var(--suave);
+  font-size: 13px;
+  margin: 0;
+}
+.clave span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.clave .sw {
+  display: inline-block;
+  width: 22px;
+  height: 0;
+  border-top: 2px solid var(--acento);
+}
+.clave .sw.puede {
+  border-top: 2px dashed var(--suave);
+}
+.clave .sw.impide {
+  border-color: var(--rojo);
+}
+.clave .sw.activo,
+.clave .sw.seguro {
+  width: 14px;
+  height: 12px;
+  border: 1px solid var(--acento);
+  border-radius: 3px;
+  background: var(--verdef);
+}
+.clave .sw.seguro {
+  border-color: var(--ambar);
+  background: var(--ambarf);
+}
+@media (max-width: 900px) {
+  #reglas {
+    display: block;
+  }
+  #futuro {
+    border: 0;
+  }
+}
+#futuro .plazo {
+  margin: 16px 0 4px;
+  font-size: 14px;
+}
+#futuro .plazo small {
+  margin-left: 8px;
+  color: var(--suave);
+  font-weight: 400;
+}
+.idea {
+  display: flex;
+  gap: 10px;
+}
+.idea b {
+  flex: none;
+  min-width: 42px;
+}
+#futuro .ideas li {
+  padding: 10px 0;
+}
+#futuro .ideas small button {
+  display: inline;
+  font-size: inherit;
+}
+#futuro .ideas .acciones {
+  margin-top: 6px;
+  gap: 14px;
+}
+.ideas meter {
+  width: 100%;
+  height: 8px;
+  margin: 4px 0;
+}
+#futuro .supone {
+  list-style: disc;
+  padding-left: 18px;
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+#futuro .supone li {
+  border: 0;
+  padding: 1px 0;
+}
+.ensayo {
+  min-height: 3em;
+}
+.ensayo p {
+  margin: 6px 0;
+  padding-left: 10px;
+  border-left: 3px solid var(--raya);
+}
+.ensayo .mal {
+  border-color: var(--rojo);
+}
+.ensayo .ojo {
+  border-color: var(--ambar);
+}
+.ensayo .bien {
+  border-color: var(--acento);
+}

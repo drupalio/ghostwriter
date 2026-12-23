@@ -1,0 +1,22 @@
+# Solo configura las herramientas para mantener el código (ver MANTENER.md). Para usar Ghostwriter no hace falta.
+
+[tool.ruff]
+line-length = 120
+target-version = "py39"
+
+[tool.ruff.lint]
+# E, W, F: errores y nombres que no existen; I: orden de los import; B: trampas típicas; C90: funciones demasiado
+# enredadas; UP: formas viejas de Python; RUF100: excepciones que ya no hacen falta.
+select = ["E", "W", "F", "I", "B", "C90", "UP", "RUF100"]
+ignore = [
+  "E501",   # el largo de línea lo lleva el formateador; un texto largo no se parte
+  "E731",   # una lambda con nombre, de una línea, se entiende
+  "B905",   # zip(strict=) no existe en Python 3.9
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.pytest.ini_options]
+testpaths = ["pruebas"]
+pythonpath = [".", "pruebas"]

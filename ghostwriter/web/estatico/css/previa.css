@@ -1,0 +1,58 @@
+/* La vista previa del texto. */
+
+.previa {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  border-left: 1px solid var(--raya);
+  padding: 32px clamp(20px, 4vw, 48px) 30vh;
+  font:
+    17px/1.75 'Iowan Old Style',
+    Georgia,
+    serif;
+}
+.previa h1,
+.previa h2,
+.previa h3 {
+  font-family: system-ui, sans-serif;
+  line-height: 1.25;
+}
+.previa img {
+  max-width: 100%;
+}
+.previa blockquote {
+  margin: 0 0 1em;
+  padding-left: 16px;
+  border-left: 3px solid var(--raya);
+  color: var(--suave);
+}
+.previa code {
+  font:
+    14px ui-monospace,
+    Menlo,
+    monospace;
+  background: var(--fondo);
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+.previa pre code {
+  display: block;
+  padding: 10px;
+  overflow: auto;
+}
+.previa table {
+  border-collapse: collapse;
+}
+.previa td,
+.previa th {
+  border: 1px solid var(--raya);
+  padding: 4px 8px;
+}
+.previa hr {
+  border: 0;
+  text-align: center;
+}
+.previa hr::after {
+  content: '* * *';
+  color: var(--suave);
+}

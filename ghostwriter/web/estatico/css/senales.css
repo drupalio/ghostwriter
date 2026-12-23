@@ -1,0 +1,114 @@
+/* Los avisos entre los libros de una saga. */
+
+#senales {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 20;
+  width: min(430px, calc(100vw - 32px));
+  max-height: min(60vh, 520px);
+  overflow: auto;
+  background: var(--hoja);
+  border: 1px solid var(--raya);
+  border-left: 6px solid var(--ambar);
+  border-radius: 10px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+  padding: 12px 14px;
+}
+@media (min-width: 960px) {
+  body:has(#preg:not([hidden])) #senales {
+    right: 472px;
+  }
+}
+@media (max-width: 959px) {
+  body:has(#preg:not([hidden])) #senales {
+    display: none;
+  }
+}
+#senales.choque {
+  border-left-color: var(--rojo);
+}
+#senales .cab {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+#senales h2 {
+  font-size: 16px;
+  margin: 0;
+  line-height: 1.35;
+}
+#senales .cab + * {
+  margin-top: 8px;
+}
+#senales ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#senales li {
+  border-top: 1px solid var(--raya);
+  padding: 8px 0;
+}
+#senales li > b {
+  display: block;
+  font-size: 14px;
+}
+#senales li small {
+  color: var(--suave);
+}
+#senales p {
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+#senales li.choque > b {
+  color: var(--rojo);
+}
+#senales .acciones {
+  gap: 6px;
+  margin: 6px 0 0;
+}
+#senales p + .dato {
+  margin-top: 8px;
+}
+#senales .cerrar {
+  border: 0;
+  background: none;
+  padding: 0 6px;
+  font-size: 20px;
+  line-height: 1.2;
+  color: var(--suave);
+}
+#vsenales {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+#vsenales[hidden] {
+  display: none;
+}
+#vsenales.choque {
+  background: var(--rojof, transparent);
+  color: var(--rojo);
+  border-color: var(--rojo);
+}
+.libro .pendientes {
+  align-self: flex-start;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 13px;
+  background: var(--ambarf);
+  color: var(--ambar);
+  border-color: transparent;
+}
+.vchip {
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 13px;
+}
+.vchip.aviso {
+  background: var(--ambarf);
+  color: var(--ambar);
+  border-color: transparent;
+}

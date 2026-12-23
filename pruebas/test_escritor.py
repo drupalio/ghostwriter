@@ -1,0 +1,401 @@
+"""El escritor local: el plan del modelo pasa por el núcleo antes de escribir, las escenas llevan las anotaciones del
+plan y lo que el núcleo señala vuelve al modelo. Con un modelo de mentira: no hace falta Ollama.
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+
+import pytest
+
+from ghostwriter.arnes.arnes import Arnes
+from ghostwriter.escritor import encargo, nombres, retoques
+from ghostwriter.escritor.corrector import Problema
+from ghostwriter.escritor.escritor import Borrador, Escritor
+from ghostwriter.escritor.modelo import Modelo
+from ghostwriter.escritor.textos import EJEMPLO, ESCRIBE, FRASES, PLAN
+from ghostwriter.escritor.traduccion import Traduccion
+from ghostwriter.ia import ollama
+from ghostwriter.lenguaje import lectura
+from ghostwriter.terminal import principal
+
+
+class Falso:
+    """Hace de Ollama: planes de una cola y prosa según la escena (o de otra cola). Guarda lo que recibe."""
+
+    def __init__(self, planes=(), prosas=None, frases=None):
+        self.planes, self.prosas, self.frases, self.recibidos = list(planes), prosas, frases, []
+
+    def __call__(self, mensajes, modelo, tope, temperatura=0.0, formato=None, semilla=1):
+        self.recibidos.append({"mensajes": copy.deepcopy(mensajes), "formato": formato, "modelo": modelo})
+        if formato is FRASES:
+            frases = self.frases.pop(0) if self.frases else []
+            return {"message": {"content": json.dumps({"frases": frases}, ensure_ascii=False)}, "done_reason": "stop"}
+        if formato is not None:
+            return {"message": {"content": json.dumps(self.planes.pop(0), ensure_ascii=False)}, "done_reason": "stop"}
+        if self.prosas is not None:
+            return {"message": {"content": self.prosas.pop(0)}, "done_reason": "stop"}
+        pedido = mensajes[1]["content"]
+        if "Marcos" in pedido.split("En la escena están:")[1].split("\n")[0]:
+            t = (
+                "Marcos abrió la puerta antes de que Elena llamara. Sobre el aparador esperaba un sobre del notario, y "
+                "Elena lo cogió sin pedir permiso.\n\n—Vendí la casa en mayo —dijo Marcos.\n\n—¿Y la carta? —preguntó "
+                "ella.\n\n—La escribí yo —contestó él, sin mirarla."
+            )
+        else:
+            t = (
+                "El tren dejó a Elena en la estación cuando ya anochecía. En el bolso llevaba la carta sin firma que la "
+                "había hecho volver después de nueve años, y no sabía quién la había escrito."
+            )
+        return {"message": {"content": t}, "done_reason": "stop"}
+
+
+@pytest.fixture
+def falso(monkeypatch):
+    def poner(*a, **k):
+        f = Falso(*a, **k)
+        monkeypatch.setattr(ollama, "charlar", f)
+        return f
+
+    return poner
+
+
+def escritor(tmp_path, **kw):
+    kw.setdefault("revisar", False)
+    return Escritor(Arnes(tmp_path), "carta", Modelo(), decir=lambda t: None, **kw)
+
+
+def plan(cambio=None):
+    p = copy.deepcopy(EJEMPLO)
+    if cambio:
+        cambio(p)
+    return p
+
+
+def test_traduce_el_plan_al_lenguaje_ghost():
+    t = Traduccion(plan(), "Una carta sin firma", "qwen3:8b", 2)
+    assert t.errores == []
+    h = lectura.leer(t.ghost)
+    assert list(h.escenas) == ["1", "2"]
+    assert h.lugares["Estación"] == "Pueblo"
+    assert h.secretos["venta"] == "Marcos ha vendido la casa"
+    debe = [" ".join(p) for p, _ in h.escenas["2"].debe]
+    assert debe == [
+        "en Casa",
+        "presentes Elena Marcos",
+        "cierra firma",
+        "revela Marcos venta a Elena",
+        "coge Elena sobre",
+    ]
+    assert encargo.bloque(t.ghost, "2")["cuando"] == "2024-11-02 19:00"
+    assert encargo.comentarios(t.ghost)["Elena"].startswith("traductora")
+    assert encargo.comentarios(t.ghost)["idea"] == "Una carta sin firma"
+
+
+def test_nombres_de_una_palabra_y_sin_palabras_reservadas():
+    assert nombres.identificador("Don Tomás Ruiz", "personaje") == "Tomás"
+    assert nombres.identificador("plaza del pueblo", "lugar") == "Plaza_del_pueblo"
+    assert nombres.identificador("La Llave Vieja", "objeto") == "la_llave_vieja"
+    assert nombres.identificador("muere", "secreto") == "muere_"
+    p = plan(lambda p: p["personajes"][0].update(nombre="Elena Ruiz"))
+    t = Traduccion(p, "", "m", 2)  # las escenas dicen «Elena» y la ficha «Elena Ruiz»: es la misma
+    assert t.errores == []
+
+
+def test_una_pregunta_se_plantea_una_vez_y_se_responde_una_vez():
+    def cambio(p):
+        e1, e2 = p["capitulos"][0]["escenas"]
+        e3 = copy.deepcopy(e2)
+        e3.update(titulo="Después", hora="20:00", revelaciones=[], objetos=[], responde=["firma"])
+        e2["plantea"] = ["firma"]
+        p["capitulos"][0]["escenas"].append(e3)
+
+    t = Traduccion(plan(cambio), "", "m")
+    debe = {
+        e: [" ".join(x) for x, _ in lectura.leer(t.ghost).escenas[e].debe if x[0] in ("abre", "avanza", "cierra")]
+        for e in ("1", "2", "3")
+    }
+    assert debe == {"1": ["abre firma"], "2": ["avanza firma", "cierra firma"], "3": []}
+    assert any("ya se respondió en la escena 2" in x for x in t.errores)
+    t = Traduccion(plan(lambda p: p["capitulos"][0]["escenas"][0].update(responde=["firma"])), "", "m")
+    assert any("se plantea y se responde" in x for x in t.errores)
+
+
+@pytest.mark.parametrize(
+    "cambio, texto",
+    [
+        (lambda p: p["capitulos"][0]["escenas"][0].update(presentes=["Elena", "Luis"]), "«Luis» no está entre"),
+        (lambda p: p["capitulos"][0]["escenas"][1].update(fecha="2024-13-40"), "AAAA-MM-DD"),
+        (lambda p: p["capitulos"][0]["escenas"][1].update(lugar="Iglesia"), "«Iglesia» no está entre los lugares"),
+        (
+            lambda p: p["capitulos"][0]["escenas"][0]["revelaciones"].append(
+                {"quien": "Marcos", "secreto": "venta", "a": "Elena"}
+            ),
+            "Marcos revela algo pero no está entre los presentes",
+        ),
+        (lambda p: p["personajes"][0].update(nace="noventa"), "tiene que ser un año"),
+        (lambda p: p["capitulos"][0].update(escenas=[]), "no tiene escenas"),
+    ],
+)
+def test_errores_que_se_ven_sin_el_nucleo(cambio, texto):
+    t = Traduccion(plan(cambio), "", "m")
+    assert any(texto in x for x in t.errores), t.errores
+
+
+@pytest.mark.parametrize(
+    "cambio, texto",
+    [
+        (
+            lambda p: p["capitulos"][0]["escenas"][1].update(
+                revelaciones=[{"quien": "Elena", "secreto": "venta", "a": "Marcos"}]
+            ),
+            "no consta cómo lo supo",
+        ),
+        (lambda p: p["capitulos"][0]["escenas"][1].update(responde=[]), "sigue abierto"),
+        (lambda p: p["capitulos"][0]["escenas"][1].update(revelaciones=[]), "El lector nunca se entera"),
+        (lambda p: p["capitulos"][0]["escenas"][0].update(muertes=["Marcos"]), "ya ha muerto"),
+        (
+            lambda p: p["personajes"][1].update(nace=1985),
+            "Marcos nace en 1985 y Elena en 1990, y Marcos tiene que nacer al menos 10 años antes que Elena",
+        ),
+        (
+            lambda p: p["capitulos"][0]["escenas"][1].update(
+                objetos=[{"quien": "Elena", "accion": "usa", "objeto": "sobre", "a": ""}]
+            ),
+            "primera vez que sale",
+        ),
+    ],
+)
+def test_el_nucleo_comprueba_el_plan_entero_antes_de_escribir(tmp_path, cambio, texto):
+    t = Traduccion(plan(cambio), "", "m")
+    assert t.errores == []
+    problemas = escritor(tmp_path).planificador.comprobar(t.ghost)
+    assert any(texto in x for x in problemas), problemas
+
+
+def test_lo_que_falla_vuelve_al_modelo_hasta_que_cuadra(tmp_path, falso):
+    malo = plan(
+        lambda p: p["capitulos"][0]["escenas"][1].update(
+            revelaciones=[{"quien": "Elena", "secreto": "venta", "a": "Marcos"}]
+        )
+    )
+    f = falso([malo, plan()])
+    e = escritor(tmp_path)
+    assert e.planificador.planear("Una carta sin firma", escenas=2)
+    assert len(f.recibidos) == 2 and f.recibidos[0]["formato"] == PLAN
+    correccion = f.recibidos[1]["mensajes"]
+    assert correccion[2]["role"] == "assistant" and json.loads(correccion[2]["content"]) == malo
+    assert "no consta cómo lo supo" in correccion[3]["content"]
+    assert "Las horas" not in (tmp_path / "carta.ghost").read_text(encoding="utf-8")
+    assert lectura.leer((tmp_path / "carta.ghost").read_text(encoding="utf-8")).titulo == "La última carta"
+
+
+def test_se_rinde_si_el_plan_no_cuadra(tmp_path, falso):
+    malo = plan(lambda p: p["capitulos"][0]["escenas"][1].update(responde=[]))
+    falso([malo] * 3)
+    e = escritor(tmp_path)
+    assert not e.planificador.planear("x", escenas=2, intentos=3)
+    assert not (tmp_path / "carta.ghost").exists()  # nada a medias
+
+
+def test_escribe_cada_escena_con_las_anotaciones_del_plan(tmp_path, falso):
+    f = falso([plan()])
+    e = escritor(tmp_path)
+    assert e.planificador.planear("Una carta sin firma", escenas=2)
+    e.escribir_todo()
+    c = e.arnes.comprobar("carta")
+    assert c["compila"] and c["completa"] and c["escritas"] == 2
+    md = (tmp_path / "carta.md").read_text(encoding="utf-8")
+    assert ":: cuando 2024-11-02 19:00" in md and ":: revela Marcos venta a Elena" in md
+    pedido = [r for r in f.recibidos if r["formato"] is None][-1]["mensajes"][1]["content"]
+    assert "En la escena están: Elena, Marcos. Nadie más aparece ni habla." in pedido
+    assert "Marcos le cuenta a Elena, con sus palabras, esto: «Marcos ha vendido la casa»." in pedido
+    assert "Elena coge sobre (un sobre del notario a nombre de Elena)." in pedido
+    assert "- Marcos: «Marcos ha vendido la casa»" in pedido  # lo que sabe cada uno, del estado
+    assert "Así acaba la escena anterior («La estación»)" in pedido
+    assert e.resumen() == 0
+
+
+def test_limpia_lo_que_no_es_prosa():
+    sucio = (
+        "# Escena 2: La casa\n**2.** Capítulo I\n<think>pienso</think>Marcos abrió[[muere Marcos]] la puerta.\n"
+        ":: muere Elena\n\n***\n\n— **Vendí** la casa —dijo.\n---"
+    )
+    assert retoques.limpiar_prosa(sucio) == "Marcos abrió la puerta.\n\n— Vendí la casa —dijo."
+
+
+def test_localiza_las_frases_de_cada_cita_y_las_sustituye():
+    prosa = (
+        "Lina entró. El sonido era suave, casi inaudible. Se quedó en silencio.\n\n—¿Quién es? —dijo, "
+        "lentamente. Él calló finalmente."
+    )
+    assert retoques.en_frases(prosa)[1] == (0, "El sonido era suave, casi inaudible.")
+    assert retoques.localizar(prosa, "…l sonido era suave, casi inaudible. Se quedó en sil…") == [1, 2]
+    assert retoques.localizar(prosa, "lentamente, finalmente") == [3, 4]
+    assert retoques.localizar(prosa, "…dó en silencio. —¿Quién es? —dijo, lentam…", "«dijo» sale mucho") == [3]
+    assert retoques.localizar(prosa, "…ina entró. El sonido era suave, casi inaudible. Se q…", "«sonido»…") == [1]
+    assert retoques.localizar(prosa, "algo que no está") == []
+    nueva = retoques.sustituir(prosa, {1: "El sonido apenas se oía.", 4: ""})
+    assert nueva == "Lina entró. El sonido apenas se oía. Se quedó en silencio.\n\n—¿Quién es? —dijo, lentamente. "
+
+
+def test_arregla_frase_a_frase_lo_que_tiene_cita(tmp_path, falso):
+    texto = (
+        "Elena bajó del tren. El andén estaba vacío y el andén olía a hierro. Llevaba la carta sin firma en el "
+        "bolso y se preguntaba quién la había escrito."
+    )
+    f = falso(
+        [
+            plan(
+                lambda p: (
+                    p["capitulos"][0].update(escenas=p["capitulos"][0]["escenas"][:1])
+                    or p["capitulos"][0]["escenas"][0].update(responde=[], plantea=[])
+                    or p.update(secretos=[], objetos=[], preguntas=[])
+                )
+            )
+        ],
+        prosas=[texto],
+        frases=[[{"n": 1, "nueva": "El andén estaba vacío y olía a hierro."}, {"n": 0, "nueva": "Esto no se pidió."}]],
+    )
+    e = escritor(tmp_path)
+    assert e.planificador.planear("x", escenas=1)
+    borrador = Borrador("1", [], texto, encargo.anotar(lectura.leer(e.ghost()), e.ghost(), "1"))
+    _, problemas = e.poner(borrador, texto)
+    assert any("andén" in p.motivo for p in problemas) and all(p.cita for p in problemas)
+    nueva, como = e.corrector.arreglar([{"role": "system", "content": ESCRIBE}], texto, problemas, 1)
+    assert como == "Pulida"
+    assert nueva == texto.replace(
+        "El andén estaba vacío y el andén olía a hierro.", "El andén estaba vacío y olía a hierro."
+    )  # la frase 0 no estaba marcada
+    pedido = f.recibidos[-1]["mensajes"][-1]["content"]
+    assert "1. «El andén estaba vacío y el andén olía a hierro.»" in pedido and "Problema:" in pedido
+    nueva, como = e.corrector.arreglar(
+        [{"role": "system", "content": ESCRIBE}],
+        texto,
+        [Problema("Choca con el resto del libro: x")],
+        1,
+    )
+    assert como == "Reescrita"
+
+
+def test_frases_copiadas_de_otra_escena():
+    antes = {"2": "Rafael se alejó. —Porque ella se fue y porque no quería que nadie la buscara —dijo."}
+    prosa = "Lina lo miró. —Porque ella se fue y porque no quería que nadie la buscara —repitió Rafael. Fuera nevaba."
+    assert retoques.copiadas(prosa, antes) == [
+        ("—Porque ella se fue y porque no quería que nadie la buscara —repitió Rafael.", "2")
+    ]
+    assert retoques.copiadas("Fuera nevaba sobre el balneario cerrado.", antes) == []
+
+
+def test_la_revision_le_llega_al_modelo_sin_anotaciones():
+    h = lectura.leer(Traduccion(plan(), "", "m").ghost)
+    sin = retoques.para_el_modelo(
+        {
+            "tipo": "sin anotar",
+            "cita": "Fue de tu madre",
+            "motivo": "El texto parece contar «revela Marcos venta a Elena» (…) y no está anotado",
+        },
+        h,
+    )
+    assert sin["cita"] == "Fue de tu madre" and "revela Marcos venta" not in sin["motivo"]
+    assert "Marcos ha vendido la casa" in sin["motivo"] and "devuélvela vacía" in sin["motivo"]
+    aud = retoques.para_el_modelo(
+        {"tipo": "auditor", "cita": "x", "motivo": "La anotación «coge Elena sobre» (…): el texto no lo cuenta"}, h
+    )
+    assert aud["cita"] is None and "coge Elena sobre" not in aud["motivo"] and "sobre" in aud["motivo"]
+
+
+def test_la_reescritura_solo_se_queda_si_mejora(tmp_path, falso, monkeypatch):
+    monkeypatch.setattr(retoques, "localizar", lambda prosa, cita, motivo="": [])  # todo, de la escena entera
+    buena = (
+        "Elena bajó del tren en la estación cuando anochecía. Llevaba en el bolso una carta sin firma y se "
+        "preguntaba quién la había escrito."
+    )
+    peor = "Elena, Elena, Elena. De repente, de repente, de repente un escalofrío le recorrió la espalda. " * 3
+    f = falso(
+        [
+            plan(
+                lambda p: (
+                    p["capitulos"][0].update(escenas=p["capitulos"][0]["escenas"][:1])
+                    or p["capitulos"][0]["escenas"][0].update(responde=[], plantea=[])
+                    or p.update(secretos=[], objetos=[], preguntas=[])
+                )
+            )
+        ],
+        prosas=[peor, buena],
+    )
+    e = escritor(tmp_path)
+    assert e.planificador.planear("x", escenas=1)
+    e.escribir_todo()
+    assert "Llevaba en el bolso" in (tmp_path / "carta.md").read_text(encoding="utf-8")
+    f.prosas = [peor]  # una reescritura peor no sustituye a la buena
+    texto = retoques.limpiar_prosa(buena)
+    borrador = Borrador("1", [], texto, encargo.anotar(lectura.leer(e.ghost()), e.ghost(), "1"))
+    _, antes = e.poner(borrador, texto)
+    nueva = e.corrector.reescribir(
+        [{"role": "system", "content": ESCRIBE}, {"role": "user", "content": "x"}],
+        texto,
+        [Problema("algo")],
+        1,
+    )
+    assert f.recibidos[-1]["mensajes"][-2] == {"role": "assistant", "content": texto}
+    assert "Reescribe la escena entera" in f.recibidos[-1]["mensajes"][-1]["content"]
+    _, despues = e.poner(borrador, nueva)
+    assert len(despues) > len(antes)
+
+
+def test_la_revision_vuelve_al_modelo_y_se_deshace_si_empeora(tmp_path, falso, monkeypatch):
+    falso([plan()])
+    e = escritor(tmp_path, revisar=True, rondas=1)
+    assert e.planificador.planear("x", escenas=2)
+    llamadas = []
+
+    def revisar(proyecto, escena, ia=True):
+        llamadas.append(escena)
+        texto = e.prosas()[escena]
+        if "TERCERA" in texto:
+            return {"abiertos": [{"id": "a", "tipo": "crítico", "motivo": "m", "cita": "c"}] * 3, "sin_revisar": []}
+        return {
+            "abiertos": [{"id": "b", "tipo": "auditor", "motivo": "no cuenta la venta", "cita": "x"}],
+            "sin_revisar": [],
+        }
+
+    monkeypatch.setattr(e.arnes, "revisar", revisar)
+    e.modelo.prosa = lambda mensajes, palabras, semilla=1: (
+        "TERCERA versión, peor."
+        if "no cuenta la venta" in mensajes[-1]["content"]
+        else "Marcos abrió la puerta. Elena cogió el sobre. —Vendí la casa —dijo Marcos. —La carta es mía."
+    )
+    e.escribir_todo()
+    assert llamadas.count("2") == 3  # revisa, revisa la reescritura, y vuelve a revisar la buena
+    assert "TERCERA" not in (tmp_path / "carta.md").read_text(encoding="utf-8")
+    assert any("hallazgo(s) abiertos" in p for p in e.problemas)
+
+
+def test_sigue_donde_lo_dejo(tmp_path, falso):
+    f = falso([plan()])
+    e = escritor(tmp_path)
+    assert e.planificador.planear("x", escenas=2)
+    e.escribir_escena("1")
+    n = len(f.recibidos)
+    e2 = escritor(tmp_path)
+    assert e2.tiene_plan()
+    e2.escribir_todo()  # solo la 2
+    pedidos = [r["mensajes"][1]["content"] for r in f.recibidos[n:] if r["formato"] is None]
+    assert pedidos and all("Escena 2 de 2" in p for p in pedidos)
+    assert e2.arnes.comprobar("carta")["escritas"] == 2
+
+
+def test_la_orden_pide_idea_y_no_sale_del_equipo(tmp_path, falso, monkeypatch, capsys):
+    monkeypatch.setattr(ollama, "comprobar_ia", lambda modelo: None)
+    assert principal.main(["escribir", str(tmp_path), "carta", "--sin-revision"]) == 2
+    assert "--idea" in capsys.readouterr().err
+    falso([plan()])
+    assert (
+        principal.main(["escribir", str(tmp_path), "carta", "--idea", "Una carta", "--escenas", "2", "--sin-revision"])
+        == 0
+    )
+    salida = capsys.readouterr().out
+    assert "Plan aceptado" in salida and "Compila: sí · completa: sí" in salida
+    assert principal.main(["escribir", str(tmp_path / "no-existe"), "carta"]) == 2

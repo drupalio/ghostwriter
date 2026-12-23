@@ -1,0 +1,132 @@
+"""Un proyecto comprobado por el núcleo: de aquí salen las respuestas del arnés."""
+
+from __future__ import annotations
+
+import json
+from collections import Counter
+from functools import cached_property
+
+from ghostwriter.arnes import respuestas, texto
+from ghostwriter.lenguaje.modelo import ErrorGhost
+from ghostwriter.manuscrito import anotaciones
+from ghostwriter.nucleo import cumplimiento
+from ghostwriter.revision.cuaderno import Cuaderno
+
+BLOQUEAN = ("contradiccion", "sin_explicar", "sin_resolver", "cita")  # los avisos con los que el libro no compila
+
+
+class NoSeLee(ErrorGhost):
+    """La teoría o una anotación del texto están mal escritas. `donde` dice el error y su sitio."""
+
+    def __init__(self, donde):
+        super().__init__(json.dumps(donde, ensure_ascii=False))
+        self.donde = donde
+
+
+class Libro:
+    def __init__(self, taller, proyecto):
+        self.taller, self.proyecto = taller, proyecto
+        self.prosas = texto.partir(proyecto.md)
+        self.junto, self.origen = anotaciones.combinar(proyecto.ghost, proyecto.md)
+        try:
+            self.nucleo = taller.biblioteca.nucleo(self.junto)
+        except ErrorGhost as e:
+            raise NoSeLee(respuestas.donde(str(e), proyecto.ghost, proyecto.md, self.origen)) from None
+        self.historia = self.nucleo.historia
+        self.escenas = self.nucleo.libro.escenas
+
+    @cached_property
+    def resueltos(self):
+        """Si el libro es de una saga, lo que a solas no se explica y los demás libros sí."""
+        return self.taller.sagas.resueltos(self.proyecto.archivo, self.junto, self.nucleo)
+
+    @cached_property
+    def avisos(self):
+        return respuestas.avisos(self.taller.carpeta.raiz, self.nucleo, self.origen, self.resueltos)
+
+    @cached_property
+    def pendiente(self):
+        return respuestas.pendiente(self.nucleo, self.resueltos)
+
+    @property
+    def compila(self):
+        return not any(aviso["clase"] in BLOQUEAN for aviso in self.avisos)
+
+    @property
+    def cuaderno(self):
+        return Cuaderno(self.taller.carpeta.raiz, self.proyecto.nombre, self.historia, self.prosas)
+
+    def hallazgos(self, escena=None):
+        """(lo que queda por pulir, las escenas sin revisar con IA)."""
+        return self.cuaderno.abiertos(escena)
+
+    def plan(self, escena):
+        """Lo que la escena tiene que contar, y si ya lo cuenta."""
+        datos = self.historia.escenas[escena]
+        return [
+            {"hecho": " ".join(piezas), "cumplido": cumplimiento.cumplido(piezas, datos.lineas)}
+            for piezas, _ in datos.debe
+        ]
+
+    def otros_libros(self):
+        """Las señales entre los libros de sus sagas: a qué libros afecta lo que cambia este, y qué le afecta de
+        ellos."""
+        salida = respuestas.senales(self.taller.senales.de_libro(self.proyecto.archivo))
+        return {"otros_libros": salida} if salida else {}
+
+    def tras_escribir(self, escena, prosa):
+        """Lo que se le contesta a quien acaba de escribir una escena."""
+        aqui = [aviso for aviso in self.avisos if any(hecho["escena"] == escena for hecho in aviso["hechos"])]
+        return {
+            "escena": escena,
+            "palabras": len(anotaciones.limpiar(prosa).split()),
+            "compila": self.compila,
+            "en_esta_escena": aqui,
+            "en_otras_escenas": len(self.avisos) - len(aqui),
+            "plan": self.plan(escena),
+            "pistas": respuestas.pistas(self.nucleo, escena, prosa, self.origen) if prosa else [],
+            "estilo": self.hallazgos(escena)[0] if prosa else [],
+            "revisar": "Cuando la escena esté terminada, pásale «revisar»: el auditor y el crítico." if prosa else None,
+            "siguiente": next((ident for ident in self.escenas if ident not in self.prosas), None),
+            **self.otros_libros(),
+        }
+
+    def informe(self):
+        """El estado del libro entero."""
+        escenas = [self._escena(escena) for escena in self.escenas.values()]
+        abiertos, sin_revisar = self.hallazgos()
+        completa = self.compila and not self.pendiente
+        pulida = not abiertos and not sin_revisar
+        return {
+            "titulo": self.historia.titulo,
+            "compila": self.compila,
+            "completa": completa,
+            "terminado": completa and pulida and all(escena["escrita"] for escena in escenas),
+            "revision": {
+                "abiertos": len(abiertos),
+                "por_tipo": dict(Counter(hallazgo["tipo"] for hallazgo in abiertos)),
+                "sin_revisar": sin_revisar,
+                "ecos": [hallazgo for hallazgo in abiertos if hallazgo["escena"] is None],
+            },
+            "palabras": sum(escena["palabras"] for escena in escenas),
+            "escritas": sum(escena["escrita"] for escena in escenas),
+            "escenas_en_plan": len(escenas),
+            "avisos": self.avisos,
+            "pendiente": self.pendiente,
+            "intencionales": [
+                f"{choque.regla.motivo}. Motivo (escena {escena}): {motivo}"
+                for choque, escena, motivo in self.nucleo.intencionales
+            ],
+            "escenas": escenas,
+            **self.otros_libros(),
+        }
+
+    def _escena(self, escena):
+        return {
+            "escena": escena.id,
+            "titulo": escena.titulo,
+            "capitulo": escena.capitulo,
+            "escrita": escena.id in self.prosas,
+            "palabras": len(anotaciones.limpiar(self.prosas.get(escena.id, "")).split()),
+            "falta": [falta for ident, falta, _ in self.nucleo.por_escribir if ident == escena.id],
+        }

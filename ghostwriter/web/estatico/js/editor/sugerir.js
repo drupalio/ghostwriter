@@ -1,0 +1,86 @@
+/** La ayuda debajo del texto mientras se escribe una anotación, y lo que completa el tabulador. */
+
+import { $ } from '../base/dom.js';
+import { estado } from '../base/estado.js';
+import { teclear } from './area.js';
+import { dondeEstaElCursor } from './lineas.js';
+
+/** Lo básico: con estas diez palabras se comprueba casi todo lo que suele fallar en una novela. */
+const BASICO = [
+  { palabra: 'personaje', dice: 'alguien de la historia', ejemplo: 'personaje Clara nace 1989-04-03', esFicha: true },
+  { palabra: 'lugar', dice: 'un sitio', ejemplo: 'lugar Estación en Valdemora', esFicha: true },
+  {
+    palabra: 'viaje',
+    dice: 'lo mínimo que se tarda entre dos sitios',
+    ejemplo: 'viaje Valdemora Madrid 2h30m',
+    esFicha: true,
+  },
+  {
+    palabra: 'secreto',
+    dice: 'algo que se sabe o no',
+    ejemplo: 'secreto venta "Inés vendió la maquinaria"',
+    esFicha: true,
+  },
+  { palabra: 'cuando', dice: 'cuándo pasa la escena', ejemplo: 'cuando 2025-12-03 18:00' },
+  { palabra: 'en', dice: 'dónde pasa', ejemplo: 'en Estación' },
+  { palabra: 'presentes', dice: 'quién está', ejemplo: 'presentes Clara, Inés' },
+  { palabra: 'edad', dice: 'la edad que dice el texto', ejemplo: 'edad Clara 36' },
+  { palabra: 'muere', dice: 'alguien muere aquí', ejemplo: 'muere Julia' },
+  { palabra: 'descubre', dice: 'alguien se entera de un secreto', ejemplo: 'descubre Clara venta' },
+];
+
+let falta = null; // lo que mete el tabulador
+
+export function sugerir() {
+  const anotacion = loQueSeAnota();
+  let sugerencia = {};
+  if (anotacion !== null) sugerencia = /\s|^#/.test(anotacion) ? sugerirNombre(anotacion) : sugerirPalabra(anotacion);
+  falta = sugerencia.falta ?? null;
+  $('ed-sug').textContent = sugerencia.ayuda || queSePuedeHacer();
+}
+
+/** Mete lo que falta, si hay algo que completar. */
+export function completarPalabra() {
+  if (falta === null) return false;
+  teclear(falta);
+  return true;
+}
+
+const queSePuedeHacer = () =>
+  estado.editor.cual === 'md'
+    ? 'Para anotar, escribe [[ pegado a una frase, o una línea que empiece por ::'
+    : 'Personajes, lugares, viajes y secretos. Empieza una línea con su palabra.';
+
+/** Lo que se lleva escrito de la anotación en la que está el cursor, o null si no está en ninguna. */
+function loQueSeAnota() {
+  const { texto, posicion, inicio } = dondeEstaElCursor(),
+    antes = texto.slice(inicio, posicion);
+  if (estado.editor.cual === 'ghost') return antes.trimStart();
+  if (/^\s*::/.test(antes)) return antes.replace(/^\s*::\s*/, '');
+  const abre = antes.lastIndexOf('[[');
+  return abre > antes.lastIndexOf(']]') ? antes.slice(abre + 2) : null;
+}
+
+/** La primera palabra dice qué se anota. */
+function sugerirPalabra(escrito) {
+  const sirven = BASICO.filter(({ esFicha }) => estado.editor.cual === 'ghost' || !esFicha),
+    empieza = escrito.toLowerCase();
+  if (!empieza) return { ayuda: 'Puedes anotar: ' + sirven.map(({ palabra }) => palabra).join(' · ') };
+  const entera = sirven.find(({ palabra }) => palabra === empieza),
+    aMedias = sirven.find(({ palabra }) => palabra.startsWith(empieza) && palabra !== empieza);
+  if (aMedias) {
+    const { palabra, dice, ejemplo } = aMedias;
+    return { falta: palabra.slice(escrito.length) + ' ', ayuda: `Tab: ${palabra} (${dice}). Ejemplo: ${ejemplo}` };
+  }
+  return entera ? { ayuda: `${entera.palabra}: ${entera.dice}. Ejemplo: ${entera.ejemplo}` } : {};
+}
+
+/** Después, los nombres ya declarados. */
+function sugerirNombre(anotacion) {
+  const [escrito = ''] = anotacion.match(/[\p{L}_][\p{L}\p{N}_-]*$/u) || [];
+  if (escrito.length < 2) return {};
+  const nombre = estado.editor.nombres.find(
+    (otro) => otro.toLowerCase().startsWith(escrito.toLowerCase()) && otro.length > escrito.length,
+  );
+  return nombre ? { falta: nombre.slice(escrito.length), ayuda: `Tab completa: ${nombre}` } : {};
+}

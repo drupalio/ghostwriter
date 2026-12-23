@@ -1,0 +1,4 @@
+# Para mantener el código (ver MANTENER.md); para usar Ghostwriter basta con requirements.txt.
+-r requirements.txt
+pytest>=8
+ruff>=0.17

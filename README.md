@@ -266,7 +266,7 @@ compruebes. Suele tardar menos de medio minuto; con **Pensarlo más**, alrededor
 
 Aun así es un modelo pequeño y se equivoca, sobre todo en los matices: puede decir «bastante» donde era «ciega», dejarse
 algo o contestar distinto a la misma pregunta hecha de otra forma. Fíate más de lo que dice el Grafo que de cómo lo
-cuenta. También funciona en la terminal: `.venv/bin/python asistente.py valdemora.ghost "¿Cuándo muere Julia?"`.
+cuenta. También funciona en la terminal: `.venv/bin/python -m ghostwriter preguntar valdemora.ghost "¿Cuándo muere Julia?"`.
 
 ## Sagas: varios libros de una obra
 
@@ -338,11 +338,11 @@ original.
 ## Detalle de las vistas
 
 ```bash
-.venv/bin/python interfaz.py
+.venv/bin/python -m ghostwriter app
 ```
 
 Abre http://localhost:8420. Muestra las historias `.ghost` y los manuscritos `.md` de la carpeta (o de la que
-indiques: `interfaz.py mi_novela`). Solo responde a tu equipo. Los cambios se guardan al momento, y «Deshacer»
+indiques: `-m ghostwriter app mi_novela`). Solo responde a tu equipo. Los cambios se guardan al momento, y «Deshacer»
 recuerda los últimos 200 de cada historia aunque cierres el programa (están en la carpeta `.ghostwriter`).
 
 Para arrancar desde la terminal en lugar de con `Ghostwriter.app`, usa el comando de arriba.
@@ -390,10 +390,9 @@ Para arrancar desde la terminal en lugar de con `Ghostwriter.app`, usa el comand
 ## Uso en la terminal
 
 ```bash
-.venv/bin/python ghostwriter.py revisar valdemora.ghost
-.venv/bin/python ghostwriter.py estado valdemora.ghost 9
-.venv/bin/python ghostwriter.py exportar valdemora.ghost --autor "Tu nombre"
-.venv/bin/python -m pytest -q
+.venv/bin/python -m ghostwriter revisar valdemora.ghost
+.venv/bin/python -m ghostwriter estado valdemora.ghost 9
+.venv/bin/python -m ghostwriter exportar valdemora.ghost --autor "Tu nombre"
 ```
 
 `exportar` guarda el `.epub` junto a la historia; `--como word` saca un `.docx` y `--salida` elige dónde guardarlo.
@@ -401,12 +400,12 @@ Para arrancar desde la terminal en lugar de con `Ghostwriter.app`, usa el comand
 El grafo, las sagas y las preguntas también tienen su orden:
 
 ```bash
-.venv/bin/python grafo.py valdemora.ghost ficha personaje:Clara
-.venv/bin/python grafo.py valdemora.ghost capa personajes --formato dot
-.venv/bin/python asistente.py cronicas.saga "¿Qué no encaja entre los libros?" --consultas
+.venv/bin/python -m ghostwriter grafo valdemora.ghost ficha personaje:Clara
+.venv/bin/python -m ghostwriter grafo valdemora.ghost capa personajes --formato dot
+.venv/bin/python -m ghostwriter preguntar cronicas.saga "¿Qué no encaja entre los libros?" --consultas
 ```
 
-Para las pruebas: `.venv/bin/pip install pytest`. Funciona con Python 3.9 o más nuevo.
+Funciona con Python 3.9 o más nuevo. Para cambiar el código, empieza por [MANTENER.md](MANTENER.md).
 
 ## El arnés: escribir con un modelo
 
@@ -416,12 +415,12 @@ contar cada escena (`debe`); para cada escena pide el estado (quién está dónd
 la escribe con sus anotaciones y el núcleo le contesta qué choca, qué queda sin explicar y qué le falta del plan. Lo
 que no se puede leer no se guarda.
 
-[arnes.py](arnes.py) lo ofrece como servidor MCP o desde la terminal, en JSON. Las instrucciones para el modelo, con un
-ejemplo, están en [ARNES.md](ARNES.md). Los proyectos son un `.ghost` y un `.md` normales: se abren en la app, y su
-«Deshacer» deshace lo que haya escrito el modelo.
+Se usa como servidor MCP o desde la terminal, en JSON. Las instrucciones para el modelo, con un ejemplo, están en
+[ARNES.md](ARNES.md). Los proyectos son un `.ghost` y un `.md` normales: se abren en la app, y su «Deshacer» deshace lo
+que haya escrito el modelo.
 
 El modelo tiene que correr en tu equipo, como el resto de la IA de Ghostwriter: un programa de IA local lo arranca
-con `.venv/bin/python arnes.py ~/Documents/Ghostwriter mcp`. No lo conectes a un asistente que funcione en
+con `.venv/bin/python -m ghostwriter arnes ~/Documents/Ghostwriter mcp`. No lo conectes a un asistente que funcione en
 internet: tu novela saldría del equipo.
 
 El núcleo garantiza que la historia no se contradiga. Para la prosa hay tres revisiones más, que el modelo tiene que
@@ -447,11 +446,11 @@ funcionan. Por eso se puede descartar.
 
 ### El escritor local
 
-[escritor.py](escritor.py) es un modelo de tu equipo (`qwen3:8b`, con Ollama) que escribe un libro a través del arnés,
+El escritor es un modelo de tu equipo (`qwen3:8b`, con Ollama) que escribe un libro a través del arnés,
 de principio a fin:
 
 ```
-.venv/bin/python escritor.py ~/Documents/Ghostwriter piano --idea "Una afinadora de pianos llega en invierno a un balneario cerrado…" --escenas 6
+.venv/bin/python -m ghostwriter escribir ~/Documents/Ghostwriter piano --idea "Una afinadora de pianos llega en invierno a un balneario cerrado…" --escenas 6
 ```
 
 1. **El plan.** El modelo propone personajes, lugares, secretos, preguntas, objetos, capítulos y escenas. Antes de
@@ -479,9 +478,9 @@ suele ser plana y repetitiva. Tómalo como un primer borrador que se puede leer 
 Necesita [Ollama](https://ollama.com) abierto con el modelo `qwen3:8b`. El manuscrito no sale del equipo.
 
 ```bash
-.venv/bin/python extraer.py proponer valdemora.md --base valdemora.ghost
-.venv/bin/python extraer.py aprobar valdemora.propuesta.ghost
-.venv/bin/python ghostwriter.py revisar valdemora.propuesta.ghost
+.venv/bin/python -m ghostwriter proponer valdemora.md --base valdemora.ghost
+.venv/bin/python -m ghostwriter aprobar valdemora.propuesta.ghost
+.venv/bin/python -m ghostwriter revisar valdemora.propuesta.ghost
 ```
 
 - `--base` toma de un `.ghost` tus personajes, lugares, viajes y secretos. Sin esa opción los deduce la IA, con peor resultado.

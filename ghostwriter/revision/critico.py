@@ -1,0 +1,57 @@
+"""Lee la escena como un editor y señala lo que no funciona."""
+
+from __future__ import annotations
+
+from ghostwriter.ia import esquemas, ollama
+from ghostwriter.ia.esquemas import TXT
+from ghostwriter.ia.lectura import citas
+from ghostwriter.ia.ollama import MODELO
+from ghostwriter.lenguaje import sintaxis
+from ghostwriter.manuscrito import anotaciones
+from ghostwriter.revision import segunda_opinion
+
+MUY_CORTA = 60  # palabras: con menos no hay escena que juzgar
+MAXIMO = 5  # problemas por escena
+CRITICO = """Eres un editor literario exigente. Lees UNA escena de una novela y marcas solo problemas claros, de los que
+un editor marcaría en rojo. Tipos:
+- "dice en vez de mostrar": el narrador nombra una emoción o un rasgo («estaba furiosa», «era muy generoso») donde
+  bastaría un gesto, una acción o un detalle.
+- "explica de más": se explica lo que la escena ya ha mostrado, o lo que el lector ya sabe.
+- "diálogo artificial": alguien dice algo que nadie diría así, o le cuenta al otro lo que los dos ya saben.
+- "imagen gastada": una comparación o metáfora de manual.
+- "final que resume": la escena acaba con una reflexión o una moraleja en vez de con una acción o una imagen.
+- "relleno": frases que no aportan nada a la escena.
+Cada problema lleva «cita»: el trozo exacto, copiado LETRA POR LETRA de la escena (una frase o menos); «por_que», en
+una frase; y «propuesta», cómo arreglarlo sin escribirlo por el autor. Pocos y seguros: si la escena está bien,
+devuelve la lista vacía. Responde en español."""
+TIPOS_CRITICA = [
+    "dice en vez de mostrar",
+    "explica de más",
+    "diálogo artificial",
+    "imagen gastada",
+    "final que resume",
+    "relleno",
+]
+
+
+def criticar(texto, modelo=MODELO, umbral=0.6):
+    """Los problemas que ve un editor, como hallazgos. Un crítico local marca de más: lo que no supera el umbral en la
+    segunda opinión es ruido."""
+    prosa = anotaciones.limpiar(texto).strip()
+    en_una_linea = " ".join(prosa.split())
+    if len(en_una_linea.split()) < MUY_CORTA:
+        return []
+    problema = esquemas.obj(tipo=esquemas.uno_de(TIPOS_CRITICA), cita=TXT, por_que=TXT, propuesta=TXT)
+    respuesta = ollama.pedir(CRITICO, prosa, esquemas.obj(problemas=esquemas.lista(problema, MAXIMO)), modelo)
+    hallazgos, vistas = [], set()
+    for problema in respuesta["problemas"]:
+        cita = citas.citada(problema["cita"], en_una_linea)
+        if not cita or len(cita.split()) < 3 or cita in vistas:
+            continue  # sin cita literal, no hay problema que mirar
+        vistas.add(cita)
+        tipo, por_que = problema["tipo"], sintaxis.limpio(problema["por_que"])
+        if segunda_opinion.es_un_problema(prosa, cita, f"{tipo}: {por_que}", modelo) < umbral:
+            continue
+        motivo = f"{tipo[:1].upper()}{tipo[1:]}: {por_que} Propuesta: {sintaxis.limpio(problema['propuesta'])}"
+        hallazgos.append({"tipo": tipo, "cita": cita, "motivo": motivo})
+    return hallazgos

@@ -150,9 +150,10 @@ Cada fase termina con la app funcionando y con «Las horas de Valdemora» escrit
 
 Además, fuera de las fases:
 
-- **El arnés** ([arnes.py](arnes.py), [ARNES.md](ARNES.md)): las herramientas con que un modelo escribe un libro con el
-  núcleo, el plan como especificación (`debe`), escenas que se insertan y mueven sin renumerar a mano, y
-  `trasfondo` / `sabe … desde` para lo que pasó fuera de las páginas.
-- **La revisión de la prosa**: estilo sin IA ([estilo.py](estilo.py)), y un auditor y un crítico con un modelo local
-  ([revision.py](revision.py)). Lo que digan se cierra reescribiendo o descartando con motivo; un libro no está
-  terminado hasta que no queda nada abierto.
+- **El arnés** ([ARNES.md](ARNES.md)): las herramientas con que un modelo escribe un libro con el núcleo, el plan como
+  especificación (`debe`), escenas que se insertan y mueven sin renumerar a mano, y `trasfondo` / `sabe … desde` para
+  lo que pasó fuera de las páginas.
+- **La revisión de la prosa**: estilo sin IA, y un auditor y un crítico con un modelo local. Lo que digan se cierra
+  reescribiendo o descartando con motivo; un libro no está terminado hasta que no queda nada abierto.
+
+Cómo está hecho el código, en [MANTENER.md](MANTENER.md).

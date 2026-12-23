@@ -34,7 +34,7 @@ y qué te falta por contar.
      estilo, no para quitarte trabajo.
 4. **`comprobar`**: `compila` y `completa` dicen que la historia encaja y que se ha contado todo lo prometido.
    **`terminado`** exige además todas las escenas escritas y revisadas, sin hallazgos abiertos.
-5. **El libro**: `python ghostwriter.py exportar CARPETA/PROYECTO.ghost --autor "Nombre"` lo saca en EPUB, sin
+5. **El libro**: `python -m ghostwriter exportar CARPETA/PROYECTO.ghost --autor "Nombre"` lo saca en EPUB, sin
    anotaciones ni notas, con portada, índice y un archivo por capítulo (`--como word` para un `.docx`).
 
 Para orientarte en un libro largo, sin cambiar nada:
@@ -182,23 +182,24 @@ servidores MCP:
 
 ```
 {"mcpServers": {"ghostwriter": {"command": "/ruta/a/ghostwriter/.venv/bin/python",
-                                "args": ["/ruta/a/ghostwriter/arnes.py", "/carpeta/de/historias", "mcp"]}}}
+                                "args": ["-m", "ghostwriter", "arnes", "/carpeta/de/historias", "mcp"],
+                                "env": {"PYTHONPATH": "/ruta/a/ghostwriter"}}}}
 ```
 
 No lo conectes a un asistente que funcione en internet: la novela no debe salir del equipo del escritor.
 
-Si no tienes un programa así, [escritor.py](escritor.py) hace de modelo con Ollama: planea, escribe y revisa a través
-de este mismo arnés (en el README, «El escritor local»).
+Si no tienes un programa así, `python -m ghostwriter escribir` hace de modelo con Ollama: planea, escribe y revisa a
+través de este mismo arnés (en el README, «El escritor local»).
 
 Sin MCP, desde la terminal: cada orden contesta en JSON, y `declarar` y `escribir` leen el texto de la entrada.
 
 ```
-python arnes.py CARPETA estado carta 2
-python arnes.py CARPETA escribir carta 2 < escena2.md
-python arnes.py CARPETA revisar carta 2
-python arnes.py CARPETA descartar carta 2-1a2b3c4d "Es la voz del narrador, a propósito"
-python arnes.py CARPETA grafo carta personaje:Elena
-python arnes.py CARPETA impacto carta escena:2
+python -m ghostwriter arnes CARPETA estado carta 2
+python -m ghostwriter arnes CARPETA escribir carta 2 < escena2.md
+python -m ghostwriter arnes CARPETA revisar carta 2
+python -m ghostwriter arnes CARPETA descartar carta 2-1a2b3c4d "Es la voz del narrador, a propósito"
+python -m ghostwriter arnes CARPETA grafo carta personaje:Elena
+python -m ghostwriter arnes CARPETA impacto carta escena:2
 ```
 
 El auditor y el crítico necesitan Ollama abierto con el modelo de la IA (`qwen3:8b`); otro se elige con la variable

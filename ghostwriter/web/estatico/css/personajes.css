@@ -1,0 +1,201 @@
+/* El grafo de personajes, la ficha y el arco. */
+
+#gente {
+  grid-column: 1/-1;
+  overflow: auto;
+  background: var(--hoja);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+}
+#grafo {
+  padding: 16px;
+  min-width: 0;
+}
+#grafo {
+  overflow: auto;
+}
+#grafo svg {
+  width: 100%;
+  height: auto;
+  max-height: max(380px, calc(100vh - 360px));
+  display: block;
+}
+#ficha {
+  border-left: 1px solid var(--raya);
+  padding: 24px;
+  background: var(--fondo);
+  overflow: auto;
+}
+#ficha h2 {
+  margin: 20px 0 6px;
+}
+#ficha ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#ficha li {
+  padding: 4px 0;
+  border-top: 1px solid var(--raya);
+}
+#ficha li button {
+  border: 0;
+  padding: 0;
+  color: var(--acento);
+  text-align: left;
+}
+svg text {
+  font:
+    14px system-ui,
+    sans-serif;
+  fill: var(--tinta);
+  text-anchor: middle;
+}
+svg .arista {
+  stroke: var(--acento);
+  stroke-width: 2;
+  fill: none;
+}
+svg .junta {
+  stroke: var(--raya);
+  fill: none;
+}
+svg .rel {
+  font-size: 13px;
+  fill: var(--suave);
+  paint-order: stroke;
+  stroke: var(--hoja);
+  stroke-width: 6px;
+  stroke-linejoin: round;
+}
+svg .lazo {
+  fill: none;
+  stroke: var(--suave);
+}
+svg .lazo.bien {
+  stroke: var(--acento);
+}
+svg .lazo.mal {
+  stroke: var(--rojo);
+}
+svg .punta {
+  fill: var(--suave);
+}
+svg .punta.bien {
+  fill: var(--acento);
+}
+svg .punta.mal {
+  fill: var(--rojo);
+}
+svg .sen {
+  font-size: 12px;
+  fill: var(--suave);
+  paint-order: stroke;
+  stroke: var(--hoja);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+svg .sen.bien {
+  fill: var(--acento);
+}
+svg .sen.mal {
+  fill: var(--rojo);
+}
+#arco {
+  overflow: auto;
+  margin-top: 8px;
+}
+#arco td {
+  height: auto;
+  vertical-align: top;
+  padding: 0;
+  min-width: 120px;
+  max-width: 190px;
+}
+#arco td button {
+  display: block;
+  height: auto;
+  text-align: left;
+  border: 0;
+  background: none;
+  padding: 5px 7px;
+  color: var(--tinta);
+}
+#arco td button:hover {
+  text-decoration: underline;
+}
+#arco td button.duda {
+  background: var(--ambarf);
+}
+#arco td button.aviso-g {
+  background: var(--rojof);
+}
+#arco tbody th {
+  white-space: nowrap;
+  vertical-align: top;
+}
+#ficha .vencido {
+  text-decoration: line-through;
+  color: var(--suave);
+}
+#ficha .acciones {
+  margin: 12px 0 0;
+}
+#ficha dl {
+  margin: 0;
+}
+#ficha dt {
+  color: var(--suave);
+  font-size: 13px;
+  margin-top: 6px;
+}
+#ficha dd {
+  margin: 0;
+}
+svg .nodo {
+  cursor: pointer;
+}
+svg .nodo circle {
+  fill: var(--verdef);
+  stroke: var(--acento);
+  stroke-width: 1.5;
+}
+svg .nodo.activo circle {
+  fill: var(--acento);
+}
+svg .nodo.activo .ini {
+  fill: var(--sobre);
+}
+svg .ini {
+  font-weight: 600;
+  font-size: 18px;
+}
+svg .apagado {
+  opacity: 0.25;
+}
+@media (max-width: 900px) {
+  #gente {
+    display: block;
+  }
+  #ficha {
+    border: 0;
+  }
+  .pareja {
+    grid-template-columns: 1fr;
+  }
+}
+svg .nodo {
+  cursor: grab;
+}
+svg.tirando .nodo {
+  cursor: grabbing;
+}
+svg .nodo.destino circle {
+  stroke: var(--acento);
+  stroke-width: 5;
+}
+svg line.tirando {
+  stroke: var(--acento);
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+}

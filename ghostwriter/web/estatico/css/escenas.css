@@ -1,0 +1,302 @@
+/* La vista de escenas: la lista, el texto con sus hechos y los avisos. */
+
+main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr) 340px;
+}
+nav,
+aside {
+  overflow: auto;
+  padding: 12px;
+}
+nav {
+  border-right: 1px solid var(--raya);
+}
+aside {
+  border-left: 1px solid var(--raya);
+}
+nav button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border-color: transparent;
+  padding: 6px 8px;
+  margin-bottom: 2px;
+}
+nav button[aria-current='true'] {
+  background: var(--hoja);
+  border-color: var(--raya);
+  font-weight: 600;
+}
+nav small {
+  display: block;
+  font-weight: 400;
+  color: var(--suave);
+}
+nav small b {
+  color: var(--rojo);
+}
+nav small i {
+  color: var(--ambar);
+  font-style: normal;
+}
+#centro {
+  overflow: auto;
+  padding: 24px clamp(16px, 4vw, 48px);
+  background: var(--hoja);
+}
+#centro > * {
+  max-width: 680px;
+}
+h1 {
+  font-size: 22px;
+  line-height: 1.25;
+  margin: 0 0 4px;
+  text-wrap: balance;
+}
+h2 {
+  font-size: 14px;
+  margin: 0 0 8px;
+}
+.dato {
+  color: var(--suave);
+  margin: 0 0 20px;
+}
+.prosa {
+  font:
+    18px/1.7 Charter,
+    'Iowan Old Style',
+    Georgia,
+    serif;
+  white-space: pre-line;
+  margin-bottom: 28px;
+}
+mark {
+  color: inherit;
+  background: var(--verdef);
+  border-radius: 2px;
+  cursor: pointer;
+}
+mark.duda {
+  background: var(--ambarf);
+}
+mark.choque {
+  background: var(--rojof);
+  text-decoration: underline wavy var(--rojo) 1px;
+  text-underline-offset: 4px;
+}
+mark.activo {
+  outline: 2px solid var(--acento);
+}
+.titular {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.titular h2 {
+  margin: 0;
+}
+.hecho {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 7px 8px;
+  border-top: 1px solid var(--raya);
+}
+.hecho.activo {
+  background: var(--fondo);
+  box-shadow: inset 0 0 0 1px var(--acento);
+  border-radius: 4px;
+}
+.hecho .t {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hecho input {
+  flex: 1;
+}
+.hecho em {
+  color: var(--suave);
+  font-style: normal;
+  display: block;
+  font-size: 13px;
+}
+.hecho.duda .t::before {
+  content: 'Por aprobar';
+  color: var(--ambar);
+  font-size: 12px;
+  display: block;
+}
+.nuevo {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.nuevo input {
+  flex: 1;
+}
+.ayuda {
+  color: var(--suave);
+  font-size: 13px;
+  margin-top: 10px;
+}
+kbd {
+  font:
+    12px ui-monospace,
+    monospace;
+  border: 1px solid var(--raya);
+  border-radius: 4px;
+  padding: 0 4px;
+}
+aside {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+aside section {
+  overflow: auto;
+  min-height: 0;
+}
+aside section:first-child {
+  flex: 0 1 55%;
+}
+aside section:last-child {
+  flex: 1 1 45%;
+  border-top: 1px solid var(--raya);
+  padding-top: 12px;
+}
+.aviso {
+  background: var(--hoja);
+  border: 1px solid var(--raya);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+.aviso p {
+  margin: 2px 0 6px;
+}
+.aviso .c {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--suave);
+}
+.aviso.choque .c {
+  color: var(--rojo);
+}
+.aviso.hueco .c,
+.aviso.cita .c {
+  color: var(--ambar);
+}
+.aviso.intencional .c {
+  color: var(--violeta);
+}
+.aviso ul {
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+}
+.aviso li button {
+  border: 0;
+  padding: 2px 0;
+  text-align: left;
+  color: var(--acento);
+}
+.aviso li button:hover {
+  text-decoration: underline;
+}
+.persona {
+  padding: 8px 0;
+  border-top: 1px solid var(--raya);
+}
+.persona b {
+  display: block;
+}
+.persona span {
+  display: block;
+  color: var(--suave);
+}
+.acciones {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 28px;
+}
+.dato + .acciones {
+  margin-top: -8px;
+}
+nav .mas {
+  border: 1px dashed var(--raya);
+  margin-top: 8px;
+}
+nav .nuevos {
+  display: flex;
+  gap: 6px;
+  margin: 6px 0 4px;
+}
+nav .nuevos .mas {
+  margin: 0;
+  flex: 1;
+  text-align: center;
+  font-size: 13px;
+  padding: 5px 4px;
+  white-space: nowrap;
+}
+nav .cap {
+  margin: 14px 0 4px;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--suave, #8a8f98);
+}
+nav .cap:hover {
+  color: inherit;
+}
+nav .encap {
+  padding-left: 16px;
+}
+@media (max-width: 900px) {
+  body {
+    height: auto;
+  }
+  main {
+    display: block;
+  }
+  nav {
+    display: flex;
+    overflow: auto;
+    border: 0;
+  }
+  nav button {
+    flex: 0 0 150px;
+  }
+  aside {
+    border: 0;
+    display: block;
+  }
+  .hecho {
+    flex-wrap: wrap;
+  }
+  .hecho .t {
+    flex-basis: 100%;
+  }
+}
+nav button.soltar,
+nav button.cap.soltar {
+  box-shadow: inset 0 3px 0 var(--acento);
+}
+#alfinal {
+  border: 2px dashed var(--acento);
+  border-radius: 6px;
+  padding: 8px;
+  text-align: center;
+  color: var(--acento);
+  margin-top: 6px;
+  font-size: 13px;
+}

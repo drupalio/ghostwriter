@@ -27,9 +27,10 @@ if [ ! -x .venv/bin/python ] || ! .venv/bin/python -c 'pass' 2>/dev/null; then
   "$PY" -m venv .venv
 fi
 .venv/bin/python -m pip install -q --disable-pip-version-check -r requirements.txt
-.venv/bin/python -c 'import z3, ghostwriter, interfaz' && echo "Dependencias: bien"
+.venv/bin/python -c 'import z3, ghostwriter.web.servidor' && echo "Dependencias: bien"
 
 # 3. La app, con la ruta de esta carpeta dentro.
+VERSION="$(.venv/bin/python -c 'import ghostwriter; print(ghostwriter.VERSION)')"
 APP="$GW/Ghostwriter.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
@@ -44,7 +45,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleExecutable</key><string>Ghostwriter</string>
   <key>CFBundleIconFile</key><string>icono</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.0.1</string>
+  <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>LSMinimumSystemVersion</key><string>11.0</string>
   <key>NSHighResolutionCapable</key><true/>
 </dict></plist>

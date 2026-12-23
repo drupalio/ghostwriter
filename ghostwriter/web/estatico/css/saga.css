@@ -1,0 +1,301 @@
+/* La vista de una saga: sus libros y quién es quién. */
+
+#saga {
+  overflow: auto;
+  padding: 24px;
+  background: var(--hoja);
+  grid-column: 1/-1;
+}
+#saga h2 {
+  margin: 26px 0 8px;
+}
+#saga .acciones {
+  margin-bottom: 0;
+}
+#saga .problemas h2 {
+  margin: 4px 0 6px;
+}
+#saga .problemas {
+  margin-top: 22px;
+}
+.libros {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+}
+.libro {
+  width: 236px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid var(--raya);
+  border-left: 6px solid var(--acento);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--fondo);
+}
+.libro[draggable='true'] {
+  cursor: grab;
+}
+.libro .lomo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--suave);
+}
+.libro .num {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--acento);
+}
+.libro small {
+  color: var(--suave);
+  overflow-wrap: anywhere;
+}
+.libro small.mundo {
+  color: var(--violeta);
+}
+.libro .acciones {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.libro .leves {
+  margin-top: 2px;
+  gap: 12px;
+}
+.libro .leves button {
+  border: 0;
+  padding: 2px 0;
+  font-size: 13px;
+  color: var(--suave);
+}
+.libro .leves button:hover:not(:disabled) {
+  color: var(--tinta);
+  text-decoration: underline;
+}
+.libro.mal {
+  border-color: var(--rojo);
+}
+.libro.mal small,
+.libro small.choca {
+  color: var(--rojo);
+}
+.libro.levantada {
+  opacity: 0.45;
+}
+.libro.antes {
+  box-shadow: -5px 0 0 -1px var(--acento);
+}
+.libro.despues {
+  box-shadow: 5px 0 0 -1px var(--acento);
+}
+.libro.mas {
+  border: 1px dashed var(--raya);
+  background: none;
+  padding: 0;
+}
+.libro.mas button {
+  flex: 1;
+  border: 0;
+  min-height: 96px;
+  color: var(--suave);
+}
+.entre {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.entre li {
+  padding: 8px 0;
+  border-top: 1px solid var(--raya);
+}
+.entre li:first-child {
+  border-top: 0;
+}
+#saga .hay p {
+  color: var(--tinta);
+}
+.entre .pista {
+  font-size: 13px;
+  margin-top: 2px;
+}
+#saga .hay .pista {
+  color: var(--suave);
+}
+.entre .acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.entre button {
+  font-size: 13px;
+  padding: 2px 8px;
+  background: var(--hoja);
+}
+.quien {
+  border-top: 1px solid var(--raya);
+  max-width: 1000px;
+}
+.quien.ancha {
+  max-width: none;
+}
+.quien table td.que {
+  position: sticky;
+  right: 0;
+  background: var(--hoja);
+}
+.quien:last-child {
+  border-bottom: 1px solid var(--raya);
+}
+.quien summary {
+  padding: 9px 2px;
+  cursor: pointer;
+}
+.quien summary small {
+  margin-left: 8px;
+  color: var(--suave);
+}
+.quien summary i {
+  font-style: normal;
+  color: var(--ambar);
+}
+.quien .rejilla {
+  overflow-x: auto;
+  padding-bottom: 12px;
+}
+.quien table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.quien th,
+.quien td {
+  padding: 6px 10px;
+  border-top: 1px solid var(--raya);
+  text-align: left;
+  font-weight: 400;
+  height: auto;
+  vertical-align: top;
+  background: none;
+  position: static;
+}
+.quien thead th {
+  border: 0;
+  color: var(--suave);
+  font-size: 13px;
+  min-width: 92px;
+}
+.quien thead small,
+.quien tbody th small {
+  display: block;
+  color: var(--suave);
+  font-size: 12px;
+}
+.quien tbody th {
+  min-width: 180px;
+}
+.quien td {
+  color: var(--suave);
+}
+.quien td.si {
+  color: var(--acento);
+}
+.quien td button {
+  width: auto;
+  height: auto;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--suave);
+  white-space: nowrap;
+}
+.quien tr:hover td button,
+.quien td button:focus {
+  color: var(--acento);
+  border-color: var(--raya);
+}
+.quien td.que {
+  text-align: right;
+}
+.quien td .acciones {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  margin: 0;
+}
+.quien tbody td button.quiza {
+  border-color: var(--ambar);
+  background: var(--ambarf);
+  color: var(--tinta);
+}
+.quien .nombre {
+  border: 0;
+  padding: 0;
+  text-align: left;
+  color: var(--tinta);
+  font-weight: 600;
+}
+.quien .nombre:hover {
+  text-decoration: underline;
+}
+.quien .parte th {
+  border-top: 0;
+  padding-top: 12px;
+  font-size: 12px;
+  color: var(--suave);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+@media (max-width: 900px) {
+  #saga {
+    padding: 16px;
+  }
+}
+@media (max-width: 700px) {
+  .libro {
+    width: 100%;
+  }
+  .libro .mover {
+    transform: rotate(90deg);
+  }
+  .quien thead {
+    display: none;
+  }
+  .quien tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    border-top: 1px solid var(--raya);
+    padding: 6px 0;
+  }
+  .quien tbody th,
+  .quien tbody td {
+    border: 0;
+    padding: 2px 10px 2px 0;
+  }
+  .quien tbody th,
+  .quien tbody td.que {
+    flex: 1 0 100%;
+  }
+  .quien tbody td:not(.que)::before {
+    content: attr(data-libro) ' ';
+    color: var(--suave);
+    font-size: 12px;
+  }
+  .quien td .acciones {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+  .quien tbody td button {
+    padding: 4px 8px 4px 0;
+  }
+  .quien tbody td button.quiza {
+    padding: 4px 8px;
+  }
+  .quien .parte th {
+    padding-top: 8px;
+  }
+}

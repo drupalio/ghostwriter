@@ -1,0 +1,38 @@
+/** La vista previa: el texto como lo leerá el lector, a la derecha, y los dos se desplazan a la vez. */
+
+import { $ } from '../base/dom.js';
+import { estado } from '../base/estado.js';
+import { area } from './area.js';
+import { aHtml } from './markdown.js';
+import { preferencias } from './preferencias.js';
+
+export function mostrarPrevia() {
+  const seVe = preferencias.previa && estado.editor?.cual === 'md';
+  $('ed-previa').hidden = !seVe;
+  pintarPrevia();
+}
+
+export function pintarPrevia() {
+  if ($('ed-previa').hidden) return;
+  $('ed-previa').innerHTML = aHtml(estado.editor.md.texto);
+  llevarPrevia();
+}
+
+let moviendo = false; // para que mover una no mueva la otra, y esa otra vez la primera
+
+/** Pone `una` a la misma altura del texto que `otra`. */
+function igualar(una, otra) {
+  if (!preferencias.sync || $('ed-previa').hidden || moviendo) return;
+  const recorrido = ({ scrollHeight, clientHeight }) => scrollHeight - clientHeight;
+  moviendo = true;
+  una.scrollTop = (otra.scrollTop / Math.max(1, recorrido(otra))) * recorrido(una);
+  requestAnimationFrame(() => {
+    moviendo = false;
+  });
+}
+
+export const llevarPrevia = () => igualar($('ed-previa'), area());
+
+export function preparar() {
+  $('ed-previa').addEventListener('scroll', () => igualar(area(), $('ed-previa')));
+}

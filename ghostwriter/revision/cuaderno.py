@@ -1,0 +1,107 @@
+"""El cuaderno de revisión: lo que queda por pulir en cada escena, guardado junto a la historia."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+from pathlib import Path
+
+from ghostwriter import disco
+from ghostwriter.ia import ollama
+from ghostwriter.ia.ollama import MODELO, Cortada
+from ghostwriter.lenguaje.modelo import ErrorGhost
+from ghostwriter.revision import auditor, critico, estilo
+
+# El modelo que audita y critica: local, y puede ser distinto del que escribe. Se cambia con GHOSTWRITER_REVISOR.
+REVISOR = os.environ.get("GHOSTWRITER_REVISOR", MODELO)
+MOTIVO_MINIMO = 12  # letras
+
+
+class Cuaderno:
+    """Guarda lo que dijo la IA de cada escena y lo que el escritor ha descartado. El estilo se mira cada vez."""
+
+    def __init__(self, carpeta, nombre, historia, prosas):
+        """prosas: {escena: su texto}."""
+        self.ruta = Path(carpeta) / ".ghostwriter" / f"{nombre}.revision.json"
+        self.prosas = prosas
+        self.nombres = [*historia.personajes, *historia.lugares, *historia.objetos]
+
+    def _leer(self):
+        datos = json.loads(self.ruta.read_text(encoding="utf-8")) if self.ruta.is_file() else {}
+        return {"descartadas": datos.get("descartadas", {}), "ia": datos.get("ia", {})}
+
+    def _guardar(self, datos):
+        self.ruta.parent.mkdir(exist_ok=True)
+        disco.escribir(self.ruta, json.dumps(datos, ensure_ascii=False, indent=1))
+
+    def abiertos(self, escena=None):
+        """(hallazgos, escenas sin revisar). Los hallazgos: el estilo de cada escena escrita, lo que se repite en el
+        libro y lo que dijeron auditor y crítico de la versión actual de cada escena; menos lo descartado con motivo.
+        Sin revisar: las que la IA no ha leído, o han cambiado desde que las leyó."""
+        datos = self._leer()
+        libro = "\n\n".join(self.prosas.values())
+        hallazgos, sin_revisar = [], []
+        for ident in self.prosas if escena is None else [escena] if escena in self.prosas else []:
+            prosa, dicho = self.prosas[ident], datos["ia"].get(ident)
+            de_la_escena, _ = estilo.revisar(prosa, self.nombres, libro)
+            if dicho and dicho.get("huella") == _huella(prosa):
+                de_la_escena = [*de_la_escena, *dicho["hallazgos"]]
+            else:
+                sin_revisar.append(ident)
+            hallazgos += [_con_id(hallazgo, ident) for hallazgo in de_la_escena]
+        if escena is None:
+            for eco in estilo.ecos(self.prosas, self.nombres):
+                hallazgos.append({"id": f"libro-{_huella(eco['motivo'])}", "escena": None, **eco})
+        return [hallazgo for hallazgo in hallazgos if hallazgo["id"] not in datos["descartadas"]], sin_revisar
+
+    def revisar(self, escena, nucleo, origen, modelo=None):
+        """Pasa el auditor y el crítico por una escena y guarda lo que digan. Devuelve quién no pudo terminar; si
+        alguno no pudo, no se guarda nada. origen: {línea del texto: línea que ve el escritor}."""
+        modelo, prosa, historia = modelo or REVISOR, self.prosas[escena], nucleo.historia
+        ollama.comprobar_ia(modelo)
+        lineas = [
+            (hecho.texto, origen.get(hecho.linea, hecho.linea)) for _, _, hecho in historia.escenas[escena].lineas
+        ]
+        sabian = {(quien, secreto) for quien, _, _, secretos in nucleo.estado(escena) for secreto in secretos}
+        pasos = (
+            ("auditor", lambda: auditor.auditar_anotaciones(prosa, lineas, modelo, historia)),
+            ("auditor", lambda: auditor.auditar_omisiones(escena, prosa, historia, lineas, sabian, modelo)),
+            ("crítico", lambda: critico.criticar(prosa, modelo)),
+        )
+        hallazgos, fallos = [], set()
+        for quien, leer in pasos:
+            try:
+                hallazgos += leer()
+            except Cortada:
+                fallos.add(quien)
+        if not fallos:
+            datos = self._leer()
+            datos["ia"][escena] = {"huella": _huella(prosa), "hallazgos": hallazgos}
+            self._guardar(datos)
+        return sorted(fallos)
+
+    def descartar(self, ident, motivo):
+        """Deja un hallazgo como decidido, con su porqué. Devuelve cuántos quedan."""
+        motivo = " ".join(str(motivo).split())
+        if len(motivo) < MOTIVO_MINIMO:
+            raise ErrorGhost("di por qué no se arregla, en una frase: el motivo queda escrito")
+        abiertos, _ = self.abiertos()
+        hallazgo = next((uno for uno in abiertos if uno["id"] == ident), None)
+        if hallazgo is None:
+            raise ErrorGhost(f"no hay ningún hallazgo abierto con el id {ident}")
+        datos = self._leer()
+        datos["descartadas"][ident] = {"motivo": motivo, "hallazgo": hallazgo["motivo"]}
+        self._guardar(datos)
+        return len(abiertos) - 1
+
+
+def _huella(texto):
+    """Cambia si cambia el texto, sin contar espacios ni saltos."""
+    return hashlib.sha1(" ".join(str(texto).split()).encode()).hexdigest()[:8]
+
+
+def _con_id(hallazgo, escena):
+    """El id no depende de la línea ni del final del motivo: lo descartado sigue descartado al reescribir otra cosa."""
+    clave = f"{hallazgo['tipo']}|{escena}|{hallazgo['motivo'].split(':')[0]}|{hallazgo.get('cita', '')}"
+    return {"id": f"{escena}-{_huella(clave)}", "escena": escena, **hallazgo}

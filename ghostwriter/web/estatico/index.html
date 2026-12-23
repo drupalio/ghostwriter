@@ -1,0 +1,778 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Ghostwriter</title>
+    <link rel="icon" type="image/svg+xml" href="/icono-pequeno.svg" />
+    <link rel="stylesheet" href="/css/colores.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/escenas.css" />
+    <link rel="stylesheet" href="/css/navegar.css" />
+    <link rel="stylesheet" href="/css/preguntas.css" />
+    <link rel="stylesheet" href="/css/mapa.css" />
+    <link rel="stylesheet" href="/css/dialogos.css" />
+    <link rel="stylesheet" href="/css/senales.css" />
+    <link rel="stylesheet" href="/css/versiones.css" />
+    <link rel="stylesheet" href="/css/personajes.css" />
+    <link rel="stylesheet" href="/css/trama.css" />
+    <link rel="stylesheet" href="/css/saga.css" />
+    <link rel="stylesheet" href="/css/reglas.css" />
+    <link rel="stylesheet" href="/css/flujo.css" />
+    <link rel="stylesheet" href="/css/arrastrar.css" />
+    <link rel="stylesheet" href="/css/cabecera.css" />
+    <link rel="stylesheet" href="/css/editor.css" />
+    <link rel="stylesheet" href="/css/cinta.css" />
+    <link rel="stylesheet" href="/css/previa.css" />
+    <link rel="stylesheet" href="/css/ayuda.css" />
+    <script type="module" src="/js/principal.js"></script>
+  </head>
+  <body>
+    <!-- Los iconos: se usan con icono('persona') o, en un botón de la cinta, con data-i="persona" -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol
+        id="i-persona"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round">
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" />
+      </symbol>
+      <symbol
+        id="i-lugar"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linejoin="round">
+        <path d="M12 22s7-7.1 7-12.5a7 7 0 0 0-14 0C5 14.9 12 22 12 22z" />
+        <circle cx="12" cy="9.5" r="2.5" fill="currentColor" stroke="none" />
+      </symbol>
+      <symbol
+        id="i-objeto"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round">
+        <circle cx="7.5" cy="12" r="4.5" />
+        <path d="M12 12h10M18.5 12v3.5M21.5 12v2.5" />
+      </symbol>
+      <symbol id="i-agarre" viewBox="0 0 24 24" fill="currentColor">
+        <circle cx="9" cy="6" r="1.6" />
+        <circle cx="15" cy="6" r="1.6" />
+        <circle cx="9" cy="12" r="1.6" />
+        <circle cx="15" cy="12" r="1.6" />
+        <circle cx="9" cy="18" r="1.6" />
+        <circle cx="15" cy="18" r="1.6" />
+      </symbol>
+      <symbol
+        id="i-calendario"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round">
+        <rect x="3" y="5" width="18" height="16" rx="2" />
+        <path d="M3 10h18M8 3v4M16 3v4" />
+      </symbol>
+      <symbol
+        id="i-importar"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
+      </symbol>
+      <symbol
+        id="i-libro"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z" />
+      </symbol>
+      <symbol
+        id="i-marca"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+        <path d="M12 7v6M9 10h6" />
+      </symbol>
+      <symbol
+        id="i-version"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M3 3v5h5" />
+        <path d="M3.05 13A9 9 0 1 0 6 5.3L3 8" />
+        <path d="M12 7v5l4 2" />
+      </symbol>
+      <symbol
+        id="i-rama"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M6 3v12" />
+        <circle cx="18" cy="6" r="3" />
+        <circle cx="6" cy="18" r="3" />
+        <path d="M18 9a9 9 0 0 1-9 9" />
+      </symbol>
+      <symbol
+        id="i-nube"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M16 16l-4-4-4 4" />
+        <path d="M12 12v9" />
+        <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3" />
+      </symbol>
+      <symbol
+        id="i-bajar"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M8 17l4 4 4-4" />
+        <path d="M12 12v9" />
+        <path d="M20.88 18.09A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.29" />
+      </symbol>
+      <symbol
+        id="i-exportar"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M12 3v12M7 10l5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
+      </symbol>
+      <symbol
+        id="i-imagen"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linejoin="round">
+        <rect x="3" y="4" width="18" height="16" rx="2" />
+        <circle cx="9" cy="10" r="2" />
+        <path d="M21 17l-5-5-9 8" />
+      </symbol>
+      <symbol id="i-ojo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+        <circle cx="12" cy="12" r="3" />
+      </symbol>
+      <symbol id="i-zen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+      </symbol>
+      <symbol id="i-ajustes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="3" />
+        <path
+          d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+      </symbol>
+      <symbol
+        id="i-ayuda"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round">
+        <circle cx="12" cy="12" r="10" />
+        <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01" />
+      </symbol>
+      <symbol
+        id="i-buscar"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round">
+        <circle cx="11" cy="11" r="7" />
+        <path d="M21 21l-4.3-4.3" />
+      </symbol>
+      <symbol
+        id="i-campana"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" />
+      </symbol>
+      <symbol id="i-unir" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <circle cx="6" cy="12" r="3" />
+        <circle cx="18" cy="12" r="3" />
+        <path d="M9 12h6" />
+      </symbol>
+    </svg>
+
+    <!-- La cabecera: historia, vistas y menú (js/principal.js) -->
+    <header>
+      <img src="/icono-pequeno.svg" alt="Ghostwriter" title="Ghostwriter" width="40" height="40" />
+      <select id="archivo" aria-label="Historia"></select>
+      <button id="vsagas" class="vchip" hidden></button>
+      <button id="vsenales" class="vchip aviso" hidden aria-expanded="false" aria-controls="senales"></button>
+      <button id="nueva">Nueva…</button>
+      <span class="hueco"></span>
+      <span id="resumen"></span>
+      <button
+        id="vborr"
+        class="vchip"
+        hidden
+        title="Estás en un borrador aparte. Pulsa para ver tus borradores y versiones."></button>
+      <button id="vaviso" class="vchip aviso" hidden></button>
+      <button id="deshacer">Deshacer</button>
+      <button id="abrirword" hidden>Abrir en Word</button>
+      <span class="vistas" role="group" aria-label="Vistas">
+        <button
+          id="vsaga"
+          hidden
+          aria-pressed="false"
+          title="Los libros de la saga en orden, lo que no encaja entre ellos y quién es quién">
+          Libros
+        </button>
+        <button id="veditor" aria-pressed="true" title="Tu texto, con lo que es cierto en él">Escribir</button>
+        <button id="vtexto" aria-pressed="false" title="Cada escena y sus hechos, con formularios">Escenas</button>
+        <button id="vgente" aria-pressed="false" title="Fichas, psique y grafo de vínculos">Personajes</button>
+        <button id="vmapa" aria-pressed="false" title="Quién está dónde y cuándo">Línea de tiempo</button>
+        <button
+          id="vflujo"
+          aria-pressed="false"
+          title="Qué escena lleva a cuál y por qué, y los caminos que la historia podría tomar">
+          Flujo
+        </button>
+        <button id="vtrama" aria-pressed="false" title="Hilos, secretos, lector y objetos">Trama</button>
+        <button id="vreglas" aria-pressed="false" title="Cómo funciona tu mundo y qué podría pasar">Reglas</button>
+        <button
+          id="vnavegar"
+          aria-pressed="false"
+          title="Toda la historia como un grafo de grafos: pasa de la historia a un capítulo, a una escena y de ahí a cualquier personaje, lugar o secreto">
+          Grafo
+        </button>
+      </span>
+      <details class="menu" id="menu">
+        <summary>Más</summary>
+        <div class="lista">
+          <small>Asistente (IA)</small>
+          <button
+            id="m-preguntar"
+            title="Pregunta lo que quieras sobre tu historia: quién sabe qué, qué habría que releer si cambias algo, qué queda pendiente">
+            Preguntar sobre la historia…
+          </button>
+          <button id="leer">Leer manuscrito con IA…</button>
+          <small>Versiones</small>
+          <button id="m-versiones">Versiones y borradores…</button>
+          <button id="m-copia">Copia de seguridad…</button>
+          <button id="m-recuperar">Recuperar una copia…</button>
+          <small>Archivo</small>
+          <button
+            id="m-saga"
+            title="Junta varias historias como libros de una misma obra y comprueba que encajan entre sí">
+            Nueva saga…
+          </button>
+          <button id="word">Exportar a Word</button>
+          <button id="epub">Exportar a EPUB</button>
+        </div>
+      </details>
+    </header>
+    <div id="mensaje" role="status" hidden></div>
+    <section id="senales" aria-label="Avisos entre los libros de la saga" aria-live="polite" hidden></section>
+
+    <!-- Las vistas: solo se ve una. Las pinta su carpeta de js/ -->
+    <main id="cuerpo">
+      <nav id="escenas" aria-label="Escenas"></nav>
+      <div id="centro"></div>
+      <aside>
+        <section>
+          <h2 id="tavisos">Avisos</h2>
+          <div id="avisos"></div>
+        </section>
+        <section>
+          <h2>Médium: al empezar esta escena</h2>
+          <div id="medium"></div>
+        </section>
+      </aside>
+
+      <!-- El editor (js/editor/). En la cinta: data-f cambia el texto, data-acc repite otro botón, data-aj es un ajuste, data-ver es de versiones y data-como exporta -->
+      <div id="editor" hidden>
+        <div class="hoja">
+          <div class="pestanas">
+            <div id="cinta-tabs" role="tablist" aria-label="Cinta de opciones">
+              <button role="tab" data-p="inicio">Inicio</button>
+              <button role="tab" data-p="insertar">Insertar</button>
+              <button role="tab" data-p="anotar">Anotar</button>
+              <button role="tab" data-p="vista">Vista</button>
+              <button role="tab" data-p="archivo">Archivo</button>
+            </div>
+            <button
+              id="cinta-plegar"
+              class="solo"
+              title="Ocultar o mostrar la cinta (también con doble clic en una pestaña)"
+              aria-label="Ocultar la cinta">
+              ⌃
+            </button>
+            <span class="hueco"></span>
+            <div class="docs" role="group" aria-label="Qué editas">
+              <button id="ed-md"></button>
+              <button id="ed-ghost"></button>
+            </div>
+            <small id="ed-est"></small>
+            <button id="ed-guardar" class="fuerte" title="Cmd+S">Guardar</button>
+          </div>
+          <div id="ed-formato" class="cinta" role="toolbar" aria-label="Opciones del editor">
+            <div class="panelc" data-p="inicio">
+              <div class="g">
+                <div class="bs">
+                  <button
+                    class="gr"
+                    data-f="cursiva"
+                    data-i="g:I"
+                    title="Cursiva: énfasis, pensamientos, títulos de obras (Cmd+I)">
+                    Cursiva
+                  </button>
+                  <button
+                    class="gr"
+                    data-f="dialogo"
+                    data-i="g:—"
+                    title="Raya de diálogo: al empezar la línea abre el diálogo; dentro, abre o cierra un inciso (Alt+-)">
+                    Diálogo
+                  </button>
+                  <button
+                    class="gr"
+                    data-f="nota"
+                    data-i="g:✎"
+                    title="Nota para ti: no la ve el lector ni sale al exportar (Cmd+/)">
+                    Nota
+                  </button>
+                  <button
+                    class="gr"
+                    data-f="soliloquio"
+                    data-i="g:💭"
+                    title="Habla para sí o dice un aparte: lo que revela lo sabe el lector, ningún otro personaje">
+                    Soliloquio
+                  </button>
+                </div>
+                <div class="nombre">Prosa</div>
+              </div>
+              <div class="g">
+                <div class="bs">
+                  <button
+                    class="gr"
+                    data-f="escena"
+                    data-i="g:✂"
+                    title="Lo que sigue al cursor pasa a ser una escena nueva">
+                    Escena aquí
+                  </button>
+                  <button
+                    class="gr"
+                    data-f="capitulo"
+                    data-i="g:§"
+                    title="Lo que sigue al cursor empieza un capítulo nuevo">
+                    Capítulo aquí
+                  </button>
+                </div>
+                <div class="nombre">Estructura</div>
+              </div>
+              <div class="g">
+                <div class="bs">
+                  <button class="gr" data-f="cuando" data-i="calendario" title="Cuándo pasa la escena">Cuándo</button>
+                  <button class="gr" data-f="donde" data-i="lugar" title="Dónde pasa la escena">Dónde</button>
+                  <button class="gr" data-f="quien" data-i="persona" title="Quién está en la escena">Quién</button>
+                  <div class="pqs">
+                    <button class="pq" data-f="muere" data-i="g:✝" title="Alguien muere en esta escena">Muere</button>
+                    <button class="pq" data-f="descubre" data-i="objeto" title="Alguien descubre un secreto">
+                      Descubre
+                    </button>
+                    <button
+                      class="pq"
+                      data-f="mas"
+                      data-i="g:⋯"
+                      title="Emoción, objeto, hilo, pista para el lector, psique…">
+                      Más…
+                    </button>
+                  </div>
+                </div>
+                <div class="nombre">Anotar</div>
+              </div>
+              <div class="g">
+                <div class="bs">
+                  <button class="gr" id="ed-buscarb" data-i="buscar" title="Buscar (Cmd+F)">Buscar</button>
+                  <div class="pqs">
+                    <button class="pq" data-acc="reemplazar" data-i="g:⇄" title="Buscar y reemplazar (Cmd+Alt+F)">
+                      Reemplazar
+                    </button>
+                  </div>
+                </div>
+                <div class="nombre">Buscar</div>
+              </div>
+            </div>
+            <div class="panelc" data-p="insertar" hidden>
+              <div class="g">
+                <div class="bs">
+                  <button
+                    class="gr"
+                    data-f="escena"
+                    data-i="g:✂"
+                    title="Lo que sigue al cursor pasa a ser una escena nueva">
+                    Escena aquí
+                  </button>
+                  <button
+                    class="gr"
+                    data-f="capitulo"
+                    data-i="g:§"
+                    title="Lo que sigue al cursor empieza un capítulo nuevo">
+                    Capítulo aquí
+                  </button>
+                  <button
+                    class="gr"
+                    data-f="nota"
+                    data-i="g:✎"
+                    title="Nota para ti: no la ve el lector ni sale al exportar (Cmd+/)">
+                    Nota
+                  </button>
+                </div>
+                <div class="nombre">Novela</div>
+              </div>
+              <div class="g">
+                <div class="bs">
+                  <button class="gr" data-f="dialogo" data-i="g:—" title="Raya de diálogo o de inciso (Alt+-)">
+                    Raya
+                  </button>
+                </div>
+                <div class="nombre">Prosa</div>
+              </div>
+              <div class="g">
+                <div class="bs">
+                  <button
+                    class="gr"
+                    id="ed-imagen"
+                    data-i="imagen"
+                    title="Una imagen desde tu equipo o desde una dirección web">
+                    Imagen
+                  </button>
+                  <button
+                    class="gr"
+                    id="ed-importar"
+                    data-i="importar"
+                    title="Mete un archivo .md o .txt donde está el cursor">
+                    Texto de archivo
+                  </button>
+                </div>
+                <div class="nombre">Contenido</div>
+              </div>
+            </div>
+            <div class="panelc" data-p="anotar" hidden>
+              <div class="g">
+                <div class="bs">
+                  <button class="gr" data-f="cuando" data-i="calendario" title="Cuándo pasa la escena">Cuándo</button>
+                  <button class="gr" data-f="donde" data-i="lugar" title="Dónde pasa la escena">Dónde</button>
+                  <button class="gr" data-f="quien" data-i="persona" title="Quién está en la escena">Quién está</button>
+                </div>
+                <div class="nombre">La escena</div>
+              </div>
+              <div class="g">
+                <div class="bs">
+                  <button class="gr" data-f="edad" data-i="g:⏳" title="La edad de un personaje">Edad</button>
+                  <button class="gr" data-f="muere" data-i="g:✝" title="Alguien muere en esta escena">Muere</button>
+                  <button class="gr" data-f="descubre" data-i="objeto" title="Alguien descubre un secreto">
+                    Descubre
+                  </button>
+                  <button
+                    class="gr"
+                    data-f="version"
+                    data-i="g:🎭"
+                    title="Alguien cuenta sobre un secreto algo que no es verdad: miente, se equivoca o no es de fiar">
+                    Miente
+                  </button>
+                  <button
+                    class="gr"
+                    data-f="soliloquio"
+                    data-i="g:💭"
+                    title="Habla para sí o dice un aparte: lo que revela lo sabe el lector, ningún otro personaje">
+                    Soliloquio
+                  </button>
+                </div>
+                <div class="nombre">Personajes</div>
+              </div>
+              <div class="g">
+                <div class="bs">
+                  <button
+                    class="gr"
+                    data-f="mas"
+                    data-i="g:⋯"
+                    title="Emoción, objeto, hilo, pista para el lector, dos nombres que son la misma persona, psique, reglas…">
+                    Otro hecho
+                  </button>
+                  <button
+                    class="gr"
+                    data-acc="ficha"
+                    data-i="g:＋"
+                    title="Personaje, lugar, secreto, viaje, psique, vínculo…">
+                    Nueva ficha
+                  </button>
+                </div>
+                <div class="nombre">Más</div>
+              </div>
+              <div class="g nota-cinta">
+                <small id="fmt-ayuda">Selecciona una frase para pegarle lo que anotes.</small>
+              </div>
+            </div>
+            <div class="panelc" data-p="vista" hidden>
+              <div class="g">
+                <div class="bs">
+                  <button class="gr" id="ed-vistab" data-i="ojo" title="El texto como lo leerá el lector, al lado">
+                    Vista previa
+                  </button>
+                  <button
+                    class="gr"
+                    id="ed-zen"
+                    data-i="zen"
+                    title="Solo el texto, a pantalla completa (Cmd+Shift+F · Esc para salir)">
+                    Modo zen
+                  </button>
+                </div>
+                <div class="nombre">Ver</div>
+              </div>
+              <div class="g">
+                <div class="bs">
+                  <div class="pqs">
+                    <button class="pq" data-aj="noche" data-i="g:☾" title="Colores oscuros">Modo noche</button>
+                    <button class="pq" data-aj="sync" data-i="g:⇅" title="La vista previa sigue al texto">
+                      Sincronizar scroll
+                    </button>
+                    <button class="pq" data-aj="auto" data-i="g:⟳" title="Guarda al dejar de escribir">
+                      Guardar solo
+                    </button>
+                  </div>
+                  <div class="pqs">
+                    <button class="pq" data-aj="palabras" data-i="g:¶" title="Abajo, cuántas palabras">
+                      Contar palabras
+                    </button>
+                    <button class="pq" data-aj="caracteres" data-i="g:Aa" title="Abajo, cuántos caracteres">
+                      Contar caracteres
+                    </button>
+                  </div>
+                  <button class="gr" id="ed-ajustes" data-i="ajustes" title="Tabulador, atajos Vim o Emacs y lo demás">
+                    Ajustes…
+                  </button>
+                </div>
+                <div class="nombre">Opciones</div>
+              </div>
+              <div class="g">
+                <div class="bs">
+                  <button class="gr" id="ed-atajos" data-i="ayuda" title="Atajos de teclado (?)">Atajos</button>
+                </div>
+                <div class="nombre">Ayuda</div>
+              </div>
+            </div>
+            <div class="panelc" data-p="archivo" hidden>
+              <div class="g">
+                <div class="bs">
+                  <button class="gr" data-acc="guardar" data-i="g:⤓" title="Guardar ahora (Cmd+S)">Guardar</button>
+                </div>
+                <div class="nombre">Guardar</div>
+              </div>
+              <div class="g">
+                <div class="bs">
+                  <button
+                    class="gr"
+                    data-ver="nueva"
+                    data-i="marca"
+                    title="Guarda cómo está ahora la historia, con un nombre, para volver a ello cuando quieras">
+                    Guardar versión
+                  </button>
+                  <button
+                    class="gr"
+                    data-ver="lista"
+                    data-i="version"
+                    title="Todas las versiones: compáralas con lo de ahora o vuelve a una">
+                    Versiones
+                  </button>
+                  <button
+                    class="gr"
+                    data-ver="borradores"
+                    data-i="rama"
+                    title="Prueba otro final u otro capítulo sin tocar la historia principal">
+                    Borradores
+                  </button>
+                </div>
+                <div class="nombre">Versiones</div>
+              </div>
+              <div class="g">
+                <div class="bs">
+                  <button
+                    class="gr"
+                    data-ver="copia"
+                    data-i="nube"
+                    title="Copia todas las versiones fuera de este equipo: iCloud Drive, Dropbox, un disco externo o GitHub">
+                    Copia de seguridad
+                  </button>
+                  <button
+                    class="gr"
+                    data-ver="recuperar"
+                    data-i="bajar"
+                    title="Trae una historia desde una copia, por ejemplo en un equipo nuevo">
+                    Recuperar
+                  </button>
+                </div>
+                <div class="nombre">Copia fuera del equipo</div>
+              </div>
+              <div class="g" id="ed-exportar">
+                <div class="bs">
+                  <button class="gr" data-como="pdf" data-i="g:PDF" title="Con «Guardar como PDF» al imprimir">
+                    PDF
+                  </button>
+                  <button class="gr" data-como="word" data-i="g:W" title="Un .docx con capítulos y escenas">
+                    Word
+                  </button>
+                  <button
+                    class="gr"
+                    data-como="epub"
+                    data-i="libro"
+                    title="Un libro electrónico (.epub) con portada, índice y un archivo por capítulo, para Apple Books, Kobo o cualquier lector">
+                    EPUB
+                  </button>
+                  <div class="pqs">
+                    <button class="pq" data-como="md" data-i="g:M↓" title="El texto limpio, en .md">Markdown</button>
+                    <button class="pq" data-como="html" data-i="g:‹›" title="Una página web sencilla">HTML</button>
+                    <button class="pq" data-como="estilo" data-i="g:✦" title="Una página web maquetada como un libro">
+                      HTML con estilo
+                    </button>
+                  </div>
+                </div>
+                <div class="nombre">Exportar como · sin anotaciones ni notas</div>
+              </div>
+            </div>
+          </div>
+          <div id="ed-buscar" hidden>
+            <input id="bus-q" placeholder="Buscar" aria-label="Buscar" />
+            <span id="bus-n"></span>
+            <button id="bus-ant" title="Anterior (Shift+Enter)">↑</button>
+            <button id="bus-sig" title="Siguiente (Enter)">↓</button>
+            <span id="bus-rep">
+              <input id="bus-r" placeholder="Reemplazar por" aria-label="Reemplazar por" />
+              <button id="bus-uno">Reemplazar</button>
+              <button id="bus-todo">Todo</button>
+            </span>
+            <button id="bus-cerrar" title="Cerrar (Esc)">✕</button>
+          </div>
+          <div class="cuerpo">
+            <div class="caja">
+              <pre id="ed-marcas" aria-hidden="true"></pre>
+              <pre id="ed-capa" aria-hidden="true"></pre>
+              <textarea id="ed-area" spellcheck="false" aria-label="Texto y anotaciones"></textarea>
+            </div>
+            <article id="ed-previa" class="previa" hidden aria-label="Vista previa"></article>
+          </div>
+          <div id="ed-sug" aria-live="polite"></div>
+          <div id="ed-pie">
+            <span id="ed-cuenta"></span>
+            <span class="hueco"></span>
+            <span id="ed-modo"></span>
+          </div>
+          <input type="file" id="ed-fichero" hidden />
+        </div>
+        <div class="panel">
+          <section id="ed-paleta"></section>
+          <section>
+            <h2 id="ed-tit">Aquí</h2>
+            <div id="ed-botones" class="acciones"></div>
+            <div id="ed-aqui"></div>
+            <div id="ed-sugiere"></div>
+            <div id="ed-estado"></div>
+          </section>
+          <details id="ed-todo">
+            <summary id="ed-tavisos">Toda la historia</summary>
+            <h2>Avisos</h2>
+            <div id="ed-lista"></div>
+            <h2>Por demostrar</h2>
+            <div id="ed-pend"></div>
+          </details>
+        </div>
+      </div>
+      <div id="mapa" hidden></div>
+      <div id="flujo" hidden>
+        <div id="fl-dib"></div>
+        <div id="fl-pan" role="region" aria-label="Caminos posibles"></div>
+      </div>
+      <div id="trama" hidden></div>
+      <div id="reglas" hidden>
+        <div id="red"></div>
+        <div id="futuro"></div>
+      </div>
+      <div id="gente" hidden>
+        <div id="grafo"></div>
+        <div id="ficha"></div>
+      </div>
+      <div id="saga" hidden></div>
+      <div id="navegar" hidden></div>
+    </main>
+
+    <!-- Los diálogos (js/base/dialogos.js) -->
+    <dialog id="dlg">
+      <form method="dialog">
+        <h1 id="dt"></h1>
+        <div id="dc"></div>
+        <div class="fin">
+          <button type="button" id="dno">Cancelar</button>
+          <button class="fuerte" value="si" id="dok"></button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Las preguntas a la IA (js/navegar/preguntas.js) -->
+    <section id="preg" hidden aria-labelledby="preg-t">
+      <header>
+        <h2 id="preg-t"></h2>
+        <button id="preg-x" title="Cerrar" aria-label="Cerrar">✕</button>
+      </header>
+      <div id="preg-log" role="log" aria-live="polite"></div>
+      <form id="preg-f">
+        <textarea
+          id="preg-q"
+          rows="2"
+          aria-label="Tu pregunta"
+          placeholder="Pregunta algo sobre tu historia…"></textarea>
+        <button class="fuerte" id="preg-ok">Preguntar</button>
+      </form>
+      <label
+        id="preg-p"
+        title="La IA razona antes de contestar: acierta más con los porqués y tarda alrededor de un minuto">
+        <input type="checkbox" id="preg-pensar" />
+        Pensarlo más (tarda alrededor de un minuto)
+      </label>
+      <small>
+        Contesta la IA de este equipo: lee la historia, no la cambia, y puede equivocarse. Pulsa un nombre o una escena
+        para comprobarlo.
+      </small>
+    </section>
+
+    <!-- Las versiones (js/versiones/) -->
+    <dialog id="dver" aria-labelledby="dver-c">
+      <p id="dver-msg" role="status" hidden></p>
+      <div id="dver-c"></div>
+    </dialog>
+  </body>
+</html>

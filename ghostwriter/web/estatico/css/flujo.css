@@ -1,0 +1,224 @@
+/* La vista de flujo: escenas y caminos posibles. */
+
+#flujo {
+  grid-column: 1/-1;
+  min-height: 0;
+  background: var(--hoja);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+}
+#fl-dib {
+  padding: 16px;
+  overflow: auto;
+  min-width: 0;
+  position: relative;
+}
+#fl-dib svg {
+  display: block;
+  margin: 12px auto 0;
+}
+#fl-dib .titular {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+#fl-dib .barra {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+#fl-dib .barra label {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+#fl-pan {
+  border-left: 1px solid var(--raya);
+  padding: 24px;
+  background: var(--fondo);
+  overflow: auto;
+}
+#fl-pan h1 {
+  margin: 0 0 6px;
+  font-size: 20px;
+}
+#fl-pan .acciones.volver {
+  margin: 0 0 14px;
+}
+#fl-pan .acciones + .dato {
+  margin-top: 12px;
+}
+#fl-pan h2 {
+  margin: 20px 0 6px;
+}
+#fl-pan ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#fl-pan li {
+  padding: 7px 0;
+  border-top: 1px solid var(--raya);
+}
+#fl-pan li > button {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--acento);
+  text-align: left;
+}
+#fl-pan li small {
+  display: block;
+  color: var(--suave);
+}
+#fl-pan .acciones {
+  margin: 14px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#fl-pan li.cam {
+  border-left: 3px dotted var(--fl-caml);
+  padding-left: 10px;
+}
+.fl {
+  cursor: pointer;
+}
+.fl rect {
+  fill: var(--fl-esc);
+  stroke: var(--fl-escl);
+  stroke-width: 1.5;
+}
+.fl.pregunta rect {
+  fill: var(--fl-preg);
+  stroke: var(--fl-pregl);
+}
+.fl.giro rect {
+  fill: var(--fl-giro);
+  stroke: var(--fl-girol);
+}
+.fl.trasfondo rect {
+  fill: var(--hoja);
+  stroke: var(--fl-escl);
+}
+.fl.camino rect {
+  fill: var(--fl-cam);
+  stroke: var(--fl-caml);
+  stroke-dasharray: 0.1 5;
+  stroke-linecap: round;
+  stroke-width: 2.4;
+}
+.fl.fin rect {
+  fill: var(--verdef);
+  stroke: var(--acento);
+}
+.fl.abierto rect {
+  fill: var(--rojof);
+  stroke: var(--rojo);
+}
+.fl.aposta rect {
+  fill: var(--verdef);
+  stroke: var(--acento);
+}
+.fl.elegido rect {
+  stroke-width: 3.5;
+}
+.fl:focus-visible {
+  outline: none;
+}
+.fl:focus-visible rect {
+  stroke: var(--tinta);
+  stroke-width: 3;
+}
+.fl text {
+  font-size: 13px;
+  text-anchor: middle;
+  fill: var(--tinta);
+}
+.fl text.est {
+  font-size: 11px;
+  fill: var(--suave);
+}
+.fl text.gi {
+  font-size: 11px;
+  font-weight: 600;
+}
+.fl-l {
+  fill: none;
+  stroke: var(--suave);
+  stroke-width: 1.6;
+}
+.fl-l.sigue {
+  opacity: 0.65;
+}
+.fl-l.camino {
+  stroke: var(--fl-caml);
+  stroke-width: 2.6;
+  stroke-dasharray: 0.1 6;
+  stroke-linecap: round;
+}
+.fl-p {
+  fill: var(--suave);
+}
+.fl-p.camino {
+  fill: var(--fl-caml);
+}
+.fl-t {
+  font-size: 11px;
+  fill: var(--suave);
+  paint-order: stroke;
+  stroke: var(--hoja);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.fl-t.camino {
+  fill: var(--fl-caml);
+}
+#fl-dib .lejos {
+  opacity: 0.22;
+}
+#fl-dib .cerca .fl-l {
+  stroke-width: 2.6;
+  opacity: 1;
+}
+#fl-dib .cerca .fl-l.camino {
+  stroke-width: 3.4;
+}
+.clave .cj {
+  display: inline-block;
+  width: 16px;
+  height: 12px;
+  border: 1.5px solid var(--fl-escl);
+  border-radius: 3px;
+  background: var(--fl-esc);
+}
+.clave .cj.giro {
+  border-color: var(--fl-girol);
+  background: var(--fl-giro);
+}
+.clave .cj.pregunta {
+  border-color: var(--fl-pregl);
+  background: var(--fl-preg);
+}
+.clave .cj.camino {
+  border: 2px dotted var(--fl-caml);
+  background: var(--fl-cam);
+}
+.clave .sw.escrito {
+  border-top: 2px solid var(--suave);
+}
+.clave .sw.posible {
+  border-top: 3px dotted var(--fl-caml);
+}
+@media (max-width: 900px) {
+  #flujo {
+    display: block;
+    overflow: auto;
+  }
+  #fl-pan {
+    border: 0;
+    border-top: 1px solid var(--raya);
+  }
+}

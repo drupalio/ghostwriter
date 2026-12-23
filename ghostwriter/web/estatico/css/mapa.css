@@ -1,0 +1,58 @@
+/* El mapa de quién está en cada escena, y las tablas en general. */
+
+#mapa,
+#trama {
+  overflow: auto;
+  padding: 24px;
+  background: var(--hoja);
+  grid-column: 1/-1;
+}
+#mapa .titular {
+  justify-content: flex-start;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+table {
+  border-collapse: separate;
+  border-spacing: 3px;
+}
+th {
+  font-weight: 600;
+  text-align: left;
+  vertical-align: bottom;
+  padding: 4px 6px;
+}
+thead th {
+  min-width: 92px;
+  max-width: 130px;
+  font-size: 13px;
+}
+thead small {
+  display: block;
+  color: var(--suave);
+  font-weight: 400;
+}
+tbody th {
+  position: sticky;
+  left: 0;
+  background: var(--hoja);
+}
+td {
+  padding: 0;
+  height: 36px;
+  background: var(--fondo);
+  border-radius: 4px;
+}
+td button {
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--acento);
+  background: var(--verdef);
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 13px;
+}
+td.choque button {
+  border: 2px solid var(--rojo);
+  background: var(--rojof);
+}

@@ -1,0 +1,18 @@
+/**
+ * Lo que pasa en la página y le interesa a más de un módulo. Quien lo provoca no sabe quién escucha.
+ *
+ * guardado: la historia ha cambiado en el disco.
+ * comprobado: el núcleo ha contestado sobre lo escrito en el Editor.
+ * otro texto: en el Editor se pasa del manuscrito a las fichas, o al revés.
+ * cursor: un botón ha llevado el cursor del Editor a otro sitio.
+ */
+
+const oyentes = {};
+
+export function escuchar(suceso, hacer) {
+  (oyentes[suceso] ??= []).push(hacer);
+}
+
+export function anunciar(suceso) {
+  for (const hacer of oyentes[suceso] || []) hacer();
+}

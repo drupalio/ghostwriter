@@ -1,0 +1,250 @@
+/* El editor de texto con anotaciones. */
+
+#editor {
+  grid-column: 1/-1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  background: var(--hoja);
+}
+#editor .hoja {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.pestanas {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--raya);
+}
+.pestanas .hueco {
+  flex: 1;
+}
+.pestanas small {
+  color: var(--suave);
+}
+.caja {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.caja textarea,
+.caja pre {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 20px clamp(16px, 4vw, 48px) 40vh;
+  font:
+    15px/1.7 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  tab-size: 2;
+  scrollbar-gutter: stable;
+}
+.caja textarea {
+  resize: none;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--tinta);
+  overflow: auto;
+  outline: 0;
+}
+.caja textarea::selection {
+  background: color-mix(in srgb, var(--acento) 30%, transparent);
+  color: transparent;
+}
+.caja pre {
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--tinta);
+}
+.caja.prosa textarea,
+.caja.prosa pre {
+  font:
+    18px/1.8 'Iowan Old Style',
+    Georgia,
+    serif;
+  padding: 32px max(24px, calc(50% - 370px)) 40vh;
+}
+.caja .an {
+  color: var(--acento);
+}
+.caja.prosa .an {
+  color: var(--suave);
+}
+.caja .com {
+  color: var(--suave);
+}
+.caja .kw {
+  color: var(--violeta);
+  font-weight: 600;
+}
+.caja .d {
+  text-decoration: underline wavy 1.5px;
+  text-underline-offset: 3px;
+}
+.caja .d.error,
+.caja .d.choque {
+  text-decoration-color: var(--rojo);
+  background: var(--rojof);
+}
+.caja .d.hueco {
+  text-decoration-color: var(--ambar);
+}
+.caja .d.intencional {
+  text-decoration-color: var(--violeta);
+}
+.cuerpo {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.cuerpo .caja {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+#ed-marcas {
+  color: transparent !important;
+}
+#ed-marcas mark {
+  color: transparent;
+  background: color-mix(in srgb, var(--ambar) 30%, transparent);
+  border-radius: 2px;
+}
+#ed-marcas mark.actual {
+  background: color-mix(in srgb, var(--ambar) 65%, transparent);
+}
+.caja .md-h,
+.caja .md-l,
+.caja .md-li {
+  color: var(--acento);
+}
+.caja .md-c {
+  color: var(--violeta);
+}
+.caja .md-q,
+.caja .md-com {
+  color: var(--suave);
+}
+.caja .md-m {
+  color: var(--suave);
+}
+#ed-pie {
+  display: flex;
+  gap: 8px;
+  padding: 3px 12px;
+  border-top: 1px solid var(--raya);
+  color: var(--suave);
+  font-size: 12px;
+}
+#ed-pie .hueco,
+.pestanas .hueco {
+  flex: 1;
+}
+#ed-pie:empty {
+  display: none;
+}
+body.zen #editor {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+}
+body.zen #editor .panel,
+body.zen #ed-paleta {
+  display: none;
+}
+body.zen #editor {
+  grid-template-columns: 1fr;
+}
+#ed-sug {
+  padding: 4px 12px;
+  border-top: 1px solid var(--raya);
+  color: var(--suave);
+  font-size: 13px;
+  min-height: 28px;
+}
+#editor .panel {
+  border-left: 1px solid var(--raya);
+  background: var(--fondo);
+  overflow: auto;
+  padding: 16px;
+}
+#editor .panel h2 {
+  margin: 0 0 6px;
+}
+#editor .panel h2:not(:first-child) {
+  margin-top: 16px;
+}
+#ed-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+#ed-botones button {
+  font-size: 13px;
+  padding: 3px 9px;
+}
+#ed-todo {
+  margin-top: 24px;
+  border-top: 1px solid var(--raya);
+  padding-top: 12px;
+}
+#ed-todo summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--suave);
+}
+#ed-estado .quien {
+  margin: 6px 0;
+}
+#ed-estado .quien div {
+  color: var(--suave);
+  font-size: 13px;
+}
+#editor .panel .dato {
+  margin: 2px 0;
+}
+#editor .panel ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#editor .panel li {
+  padding: 3px 0;
+}
+.ir {
+  border: 0;
+  padding: 0;
+  color: var(--acento);
+  text-align: left;
+}
+.ir:hover {
+  text-decoration: underline;
+}
+#ed-aqui .aviso p {
+  margin: 0 0 4px;
+}
+@media (max-width: 900px) {
+  .pestanas {
+    flex-wrap: wrap;
+  }
+  #editor {
+    display: block;
+  }
+  #editor .caja {
+    height: 70vh;
+  }
+  #editor .panel {
+    border: 0;
+  }
+}

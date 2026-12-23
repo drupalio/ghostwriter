@@ -1,0 +1,99 @@
+/* Los colores, de día y de noche. El resto de los estilos solo usa estas variables. */
+
+:root {
+  color-scheme: light dark;
+  --fondo: #eef2f2;
+  --hoja: #fff;
+  --tinta: #1b2829;
+  --suave: #566668;
+  --raya: #d3dcdc;
+  --acento: #0b665d;
+  --sobre: #fff;
+  --rojo: #ad2323;
+  --rojof: #fbe6e4;
+  --ambar: #7c5200;
+  --ambarf: #fbefcf;
+  --verdef: #dcefeb;
+  --violeta: #5d4a94;
+  --fl-esc: #dae8fc;
+  --fl-escl: #5a7cb0;
+  --fl-preg: #fff2cc;
+  --fl-pregl: #b08a24;
+  --fl-giro: #ffe6cc;
+  --fl-girol: #c47600;
+  --fl-cam: #f3ecf8;
+  --fl-caml: #7f5aa0;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #121b1c;
+    --hoja: #1a2627;
+    --tinta: #e2eaea;
+    --suave: #9bacad;
+    --raya: #314142;
+    --acento: #6cc9bc;
+    --sobre: #0d1a19;
+    --rojo: #ff9a90;
+    --rojof: #472524;
+    --ambar: #efc163;
+    --ambarf: #40331a;
+    --verdef: #1d3f3b;
+    --violeta: #beaef0;
+    --fl-esc: #1f3550;
+    --fl-escl: #7fa3d6;
+    --fl-preg: #443a17;
+    --fl-pregl: #d6b656;
+    --fl-giro: #4b3315;
+    --fl-girol: #e59a3c;
+    --fl-cam: #33283f;
+    --fl-caml: #b996d6;
+  }
+}
+:root.dia {
+  color-scheme: light;
+  --fondo: #eef2f2;
+  --hoja: #fff;
+  --tinta: #1b2829;
+  --suave: #566668;
+  --raya: #d3dcdc;
+  --acento: #0b665d;
+  --sobre: #fff;
+  --rojo: #ad2323;
+  --rojof: #fbe6e4;
+  --ambar: #7c5200;
+  --ambarf: #fbefcf;
+  --verdef: #dcefeb;
+  --violeta: #5d4a94;
+  --fl-esc: #dae8fc;
+  --fl-escl: #5a7cb0;
+  --fl-preg: #fff2cc;
+  --fl-pregl: #b08a24;
+  --fl-giro: #ffe6cc;
+  --fl-girol: #c47600;
+  --fl-cam: #f3ecf8;
+  --fl-caml: #7f5aa0;
+}
+:root.noche {
+  color-scheme: dark;
+  --fondo: #121b1c;
+  --hoja: #1a2627;
+  --tinta: #e2eaea;
+  --suave: #9bacad;
+  --raya: #314142;
+  --acento: #6cc9bc;
+  --sobre: #0d1a19;
+  --rojo: #ff9a90;
+  --rojof: #472524;
+  --ambar: #efc163;
+  --ambarf: #40331a;
+  --verdef: #1d3f3b;
+  --violeta: #beaef0;
+  --fl-esc: #1f3550;
+  --fl-escl: #7fa3d6;
+  --fl-preg: #443a17;
+  --fl-pregl: #d6b656;
+  --fl-giro: #4b3315;
+  --fl-girol: #e59a3c;
+  --fl-cam: #33283f;
+  --fl-caml: #b996d6;
+}

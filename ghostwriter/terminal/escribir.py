@@ -1,0 +1,58 @@
+"""escribir: el modelo local planea y escribe una novela a través del arnés."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+from ghostwriter.arnes.arnes import Arnes
+from ghostwriter.escritor.escritor import Escritor
+from ghostwriter.escritor.modelo import Modelo
+from ghostwriter.ia import ollama
+from ghostwriter.ia.ollama import MODELO
+from ghostwriter.revision.cuaderno import REVISOR
+
+
+def anadir(ordenes):
+    p = ordenes.add_parser("escribir", help="un modelo de tu equipo planea y escribe un libro a través del arnés")
+    p.add_argument("carpeta", help="la carpeta de las historias")
+    p.add_argument("proyecto", help="nombre del proyecto: letras, números, - o _")
+    p.add_argument("--idea", help="de qué va el libro (para un proyecto nuevo o sin plan)")
+    p.add_argument("--escenas", type=int, default=6)
+    p.add_argument("--palabras", type=int, default=500, help="palabras por escena, más o menos")
+    p.add_argument("--modelo", default=MODELO)
+    p.add_argument("--sin-revision", action="store_true", help="sin auditor ni crítico (más rápido)")
+    p.add_argument("--rondas", type=int, default=2, help="arreglos por escena tras cada comprobación")
+    p.add_argument("--intentos", type=int, default=5, help="versiones del plan antes de rendirse")
+    p.set_defaults(hacer=escribir)
+
+
+def escribir(a):
+    carpeta = Path(a.carpeta).expanduser()
+    if not carpeta.is_dir():
+        print(f"no existe la carpeta {carpeta}", file=sys.stderr)
+        return 2
+    ollama.comprobar_ia(a.modelo)
+    if not a.sin_revision:
+        ollama.comprobar_ia(REVISOR)
+    escritor = Escritor(
+        Arnes(carpeta), a.proyecto, Modelo(a.modelo), a.palabras, max(0, a.rondas), not a.sin_revision, decir
+    )
+    try:
+        if not escritor.tiene_plan():
+            if not a.idea:
+                print("Este proyecto aún no tiene plan: dime de qué va con --idea.", file=sys.stderr)
+                return 2
+            if not escritor.planificador.planear(a.idea, max(1, a.escenas), max(1, a.intentos)):
+                return 1
+        elif a.idea:
+            decir("El proyecto ya tiene plan: sigo con él (la idea nueva no se usa; cambia el plan en la app).")
+        escritor.escribir_todo()
+        return escritor.resumen()
+    except KeyboardInterrupt:
+        print("\nParado. Lo escrito se queda; vuelve a llamarme para seguir.", file=sys.stderr)
+        return 130
+
+
+def decir(texto):
+    print(texto, flush=True)
