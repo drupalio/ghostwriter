@@ -25,7 +25,7 @@ REVISOR = os.environ.get("GHOSTWRITER_REVISOR", extraer.MODELO)
 # Lo que se interpreta (cuánto quiere uno a otro, qué siente) no se audita: el texto lo sugiere, no lo dice. Tampoco
 # el lugar: «Casa» o «Piso» son nombres del autor, y la escena dice «subió el café», no «Casa».
 AUDITABLES = {"edad", "descubre", "revela", "menciona", "soliloquio", "aparte", "muere", "sufre", "sana", "coge",
-              "usa", "da", "deja", "destruye", "muestra", "ocurre", "evita", "presenta"}
+              "usa", "da", "deja", "destruye", "muestra", "ocurre", "evita", "presenta", "version", "mismo"}
 
 AUDITOR = """Eres un auditor. Te dan UNA escena de una novela y una lista de hechos que su autor dice que la escena
 cuenta. Para cada hecho decides, solo con el texto de la escena:
@@ -120,7 +120,10 @@ def auditar_omisiones(ident, texto, h, lineas, sabian=(), modelo=extraer.MODELO)
     tiene = {" ".join(t.split()[:3]) for t, _ in lineas}
     sabidos = set(sabian)
     for t, _ in lineas:
-        x = t.replace(",", " ").split()
+        x = [p[0] for p in g.trocear(t)]
+        if x[0] == "version" and len(x) > 2:  # quien la cuenta y quien la oye: no es que se enteren de la verdad
+            sabidos |= {(o, x[2]) for o in [x[1], *x[5:]]}
+            tiene.add(f"revela {x[1]} {x[2]}")
         if x[0] in ("descubre", "revela", "menciona", "soliloquio", "aparte") and len(x) > 2:
             sabidos.add((x[1], x[2]))
             if x[0] == "revela" and "a" in x[3:4]:

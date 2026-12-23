@@ -15,6 +15,11 @@ núcleo le contesta: qué choca, qué queda sin explicar y qué le falta por con
     python arnes.py CARPETA revisar PROYECTO [ESCENA] [--sin-ia]
     python arnes.py CARPETA descartar PROYECTO ID MOTIVO…
     python arnes.py CARPETA deshacer PROYECTO
+    python arnes.py CARPETA grafo PROYECTO [escena:8 | personaje:Clara | capa:tiempo…] [--desde=2004] [--hasta=2010]
+    python arnes.py CARPETA buscar PROYECTO NOMBRE
+    python arnes.py CARPETA impacto PROYECTO escena:8
+    python arnes.py CARPETA cambios PROYECTO [VERSION]
+    python arnes.py CARPETA saga SAGA
     python arnes.py CARPETA mcp                   # servidor MCP por la entrada y salida estándar
 
 Todo contesta en JSON. Un proyecto son dos archivos de la carpeta: PROYECTO.ghost (la teoría y el plan) y PROYECTO.md
@@ -31,9 +36,11 @@ from pathlib import Path
 import anotaciones
 import estilo
 import extraer
+import grafo
 import ghostwriter as g
 import interfaz
 import revision
+import saga
 
 AQUI = Path(__file__).resolve().parent
 NOMBRE = re.compile(r"[\w-]+")
@@ -95,6 +102,20 @@ class Arnes:
 
     # -- el núcleo
 
+    def _otros_libros(self, proyecto):
+        """Las señales entre los libros de sus sagas: a qué libros afecta lo que cambia este, y qué le afecta de ellos."""
+        s = self.taller.senales(f"{proyecto}.ghost")
+        libro = lambda x: f"libro {x['numero']}, «{x['titulo']}»"
+        salida = {}
+        if s["provocadas"]:
+            salida["afecta_a"] = [{"que": x["tipo"], "a": [libro(y) for y in x["para"]], "motivo": x["texto"],
+                                   "acaba_de_pasar": x["id"] in s["nuevas"]} for x in s["provocadas"]]
+        if s["recibidas"]:
+            salida["le_afecta"] = [{"que": x["tipo"], "de": [libro(y) for y in x["de"]],
+                                    "motivos": [{"motivo": c["texto"], "escenas": c["escenas"]} for c in x["cosas"]]}
+                                   for x in s["recibidas"]]
+        return {"otros_libros": salida} if salida else {}
+
     def _probar(self, ghost, md):
         """(núcleo, origen de cada anotación) o un error que dice dónde está: en la teoría o en el texto de una escena."""
         texto, origen = anotaciones.combinar(ghost, md)
@@ -133,12 +154,17 @@ class Arnes:
             d["linea"] = f.linea
         return d
 
-    def _avisos(self, n, origen):
+    def _resueltos(self, proyecto, n, ghost, md):
+        """Si el libro es de una saga, lo que a solas no se explica y los demás libros sí."""
+        return self.taller._resueltos(f"{proyecto}.ghost", anotaciones.combinar(ghost, md)[0], n)
+
+    def _avisos(self, n, origen, resueltos=()):
         hechos = lambda fs: [self._hecho(f, origen) for f in fs]
         salida = [{"clase": "contradiccion", "tipo": c.regla.tipo, "motivo": c.regla.motivo,
                    "pista": c.regla.pista or "corrige uno de los hechos", "hechos": hechos(c.hechos)}
                   for c in n.conflictos]
-        salida += [{"clase": "sin_explicar", "motivo": t, "hechos": hechos([f])} for t, f in n.sin_explicar]
+        salida += [{"clase": "sin_explicar", "motivo": t, "hechos": hechos([f])} for t, f in n.sin_explicar
+                   if t not in resueltos]
         salida += [{"clase": "sin_resolver", "motivo": "Z3 no pudo decidir: " + r.motivo, "hechos": hechos(r.hechos)}
                    for r in n.sin_resolver]
         if n.h.manuscrito:
@@ -147,9 +173,9 @@ class Arnes:
         return salida
 
     @staticmethod
-    def _pendiente(n):
+    def _pendiente(n, resueltos=()):
         return ([{"clase": "plan", "escena": e, "falta": t} for e, t, _ in n.por_escribir] +
-                [{"clase": "abierto", "motivo": t, "escena": f.escena} for t, f in n.abiertos] +
+                [{"clase": "abierto", "motivo": t, "escena": f.escena} for t, f in n.abiertos if t not in resueltos] +
                 [{"clase": "pendiente", "motivo": t} for t, _ in n.h.pendientes])
 
     @staticmethod
@@ -311,7 +337,7 @@ class Arnes:
             return {"guardado": False, **json.loads(str(e))}
         if not ensayo:
             self._guardar(proyecto, [(rm, md, nuevo_md)])
-        avisos = self._avisos(n, origen)
+        avisos = self._avisos(n, origen, self._resueltos(proyecto, n, ghost, nuevo_md))
         aqui = [a for a in avisos if any(x["escena"] == escena for x in a["hechos"])]
         e = n.h.escenas[escena]
         plan = [{"hecho": " ".join(d), "cumplido": g.cumplido(d, e.lineas)} for d, _ in e.debe]
@@ -325,7 +351,7 @@ class Arnes:
             "pistas": self._pistas(n, escena, prosa, origen) if prosa else [],
             "estilo": self._hallazgos(proyecto, n, prosas, escena)[0] if prosa else [],
             "revisar": "Cuando la escena esté terminada, pásale «revisar»: el auditor y el crítico." if prosa else None,
-            "siguiente": quedan[0] if quedan else None}
+            "siguiente": quedan[0] if quedan else None, **self._otros_libros(proyecto)}
 
     def estado(self, proyecto, escena, cuando=None):
         """Cómo está todo al empezar una escena y qué tiene que contar: lo que Lean llama el estado de la prueba.
@@ -371,7 +397,8 @@ class Arnes:
         _, _, ghost, md = self._abrir(proyecto)
         n, origen = self._probar(ghost, md)
         prosas = self._prosas(md)
-        avisos, pendiente = self._avisos(n, origen), self._pendiente(n)
+        resueltos = self._resueltos(proyecto, n, ghost, md)
+        avisos, pendiente = self._avisos(n, origen, resueltos), self._pendiente(n, resueltos)
         escenas = []
         for e in n.libro.escenas.values():
             p = anotaciones.limpiar(prosas.get(e.id, ""))
@@ -390,7 +417,7 @@ class Arnes:
                 "escritas": sum(x["escrita"] for x in escenas), "escenas_en_plan": len(escenas),
                 "avisos": avisos, "pendiente": pendiente,
                 "intencionales": [f"{c.regla.motivo}. Motivo (escena {e}): {m}" for c, e, m in n.intencionales],
-                "escenas": escenas}
+                "escenas": escenas, **self._otros_libros(proyecto)}
 
     def leer(self, proyecto, escena=None, anotado=False):
         _, _, _, md = self._abrir(proyecto)
@@ -431,6 +458,54 @@ class Arnes:
         quedan = revision.descartar(self.carpeta, proyecto, n.h, self._prosas(md), id, motivo)
         return {"descartado": id, "quedan": quedan}
 
+    # -- el grafo: consultar la historia (o una saga) sin cambiar nada
+
+    def _archivo_grafo(self, proyecto):
+        """El archivo de un proyecto (NOMBRE) o de una saga (NOMBRE.saga)."""
+        if isinstance(proyecto, str) and proyecto.endswith(saga.EXTENSION):
+            if not NOMBRE.fullmatch(proyecto[:-len(saga.EXTENSION)]) or not (self.carpeta / proyecto).is_file():
+                raise g.ErrorGhost(f"no existe la saga {proyecto}")
+            return proyecto
+        return self._abrir(proyecto)[0].name
+
+    def _vista(self, proyecto, ver, **q):
+        archivo = self._archivo_grafo(proyecto)
+        try:
+            vista, args = grafo.destino(ver)
+            d = self.taller.grafo({"archivo": archivo, "vista": vista, "args": args, **q})
+        except grafo.ErrorGrafo as e:
+            raise g.ErrorGhost(str(e)) from None
+        return {"ver": ver or "historia", "texto": grafo.a_ia(d)}
+
+    def grafo(self, proyecto, ver="historia", desde=None, hasta=None):
+        """Una vista del grafo como texto; cada enlace dice entre corchetes a dónde lleva."""
+        return self._vista(proyecto, ver, desde=desde, hasta=hasta)
+
+    def buscar(self, proyecto, que):
+        archivo = self._archivo_grafo(proyecto)
+        return {"resultados": self.taller.grafo_buscar({"archivo": archivo, "q": str(que)})}
+
+    def impacto(self, proyecto, que):
+        """Qué escenas habría que releer si cambia algo, y por qué."""
+        return self._vista(proyecto, f"impacto:{que}")
+
+    def cambios(self, proyecto, version=None):
+        """Qué cambió desde la última versión guardada (o desde «version») y qué hay que releer."""
+        if str(proyecto).endswith(saga.EXTENSION):
+            raise g.ErrorGhost("en una saga, pide «cambios» de cada libro")
+        return self._vista(proyecto, "revisar", version=version)
+
+    def saga(self, nombre):
+        """Los libros de una saga y lo que no encaja entre ellos."""
+        h = self.taller.historia(self._archivo_grafo(nombre if str(nombre).endswith(saga.EXTENSION)
+                                                     else f"{nombre}{saga.EXTENSION}"))
+        return {"titulo": h["titulo"], "libros": h["saga"]["libros"], "mundos": h["saga"]["mundos"],
+                "encajan": not h["avisos"],
+                "avisos": [{"motivo": a["motivo"], "escena": a["escena"],
+                            "donde": [f"{x['archivo']}, línea {x['linea']}" for x in a["hechos"]]} for a in h["avisos"]],
+                "quiza_dos_personas": [f"{x['motivo']}. Si son dos, añade al .saga: distinto \"{x['nombre']}\" en {x['numero']}"
+                                       for x in h["saga"]["dudas"]]}
+
     def deshacer(self, proyecto):
         self._abrir(proyecto)
         if not self.taller._previos(f"{proyecto}.ghost"):
@@ -443,6 +518,7 @@ class Arnes:
 
 P = {"type": "string", "description": "Nombre del proyecto: letras, números, - o _."}
 E = {"type": "string", "description": "Número de la escena, como en el plan."}
+GP = {"type": "string", "description": "Nombre del proyecto (letras, números, - o _), o de una saga: NOMBRE.saga."}
 HERRAMIENTAS = [
     ("guia", "Lee esto primero: cómo se trabaja con el arnés y el lenguaje de Ghostwriter entero.", {}, []),
     ("nuevo", "Crea un proyecto vacío: la teoría (PROYECTO.ghost) y el texto (PROYECTO.md).",
@@ -483,6 +559,31 @@ HERRAMIENTAS = [
      {"proyecto": P, "escena": E, "anotado": {"type": "boolean"}}, ["proyecto"]),
     ("teoria", "La teoría y el plan actuales (el .ghost), para cambiarlos con «declarar».", {"proyecto": P}, ["proyecto"]),
     ("deshacer", "Deshace el último «declarar» o «escribir».", {"proyecto": P}, ["proyecto"]),
+    ("grafo", "Mira la historia como un grafo de grafos, sin cambiar nada: la historia entera (sus capas: estructura, "
+              "tiempo, lugares, personajes, objetos, quién sabe qué, trama), una capa («capa:tiempo»), una escena "
+              "(«escena:8»), un capítulo, o la ficha de cualquier cosa («personaje:Clara», «objeto:llave», "
+              "«secreto:venta», «hilo:…», «lugar:…»): en qué escenas sale, con quién y qué cambia. Cada enlace lleva "
+              "entre corchetes el identificador que se puede pedir después. En una saga (proyecto NOMBRE.saga), "
+              "también «libro:2», y las escenas llevan su libro: «escena:L2-3».",
+     {"proyecto": GP, "ver": {"type": "string", "description": "Qué mirar: historia (por defecto), capa:…, escena:…, "
+                              "capitulo:…, o tipo:nombre."},
+      "desde": {"type": "string", "description": "Solo lo que puede pasar desde esta fecha (AAAA, AAAA-MM…)."},
+      "hasta": {"type": "string", "description": "Solo lo que puede pasar hasta esta fecha."}}, ["proyecto"]),
+    ("buscar", "Encuentra el identificador de un personaje, lugar, objeto, secreto, hilo o escena por su nombre.",
+     {"proyecto": GP, "que": {"type": "string"}}, ["proyecto", "que"]),
+    ("impacto", "Si cambia esto, qué hay que releer: las escenas que dependen de una escena o de una ficha (quién "
+                "vuelve a salir tras una muerte, quién lleva después un objeto, qué sabe alguien a partir de ahí, qué "
+                "ordena una regla…), con el motivo de cada una. En una saga, también en los otros libros.",
+     {"proyecto": GP, "que": {"type": "string", "description": "escena:8, personaje:Julia, objeto:llave…"}},
+     ["proyecto", "que"]),
+    ("cambios", "Qué cambió desde la última versión guardada (o desde «version»): hechos nuevos o quitados, qué "
+                "escenas releer por ello y qué contradicciones aparecen o se arreglan.",
+     {"proyecto": P, "version": {"type": "string", "description": "Opcional: la versión con la que comparar."}},
+     ["proyecto"]),
+    ("saga", "Una saga (varias historias como libros de una obra): sus libros y lo que no encaja entre ellos (alguien "
+             "que muere en un libro y sale en otro, un objeto que cambia de manos sin explicación, lo que un libro da "
+             "por sabido al empezar y no es así).",
+     {"saga": {"type": "string", "description": "El nombre de la saga, con o sin .saga."}}, ["saga"]),
 ]
 INSTRUCCIONES = ("Ghostwriter comprueba la continuidad de una novela como Lean comprueba una demostración. Empieza por "
                  "«guia». Declara el mundo y el plan con «declarar»; para cada escena, «estado», luego «escribir», y "
@@ -494,6 +595,8 @@ def llamar(arnes, nombre, args):
     args = dict(args or {})
     if nombre not in {h[0] for h in HERRAMIENTAS}:
         raise g.ErrorGhost(f"no existe la herramienta {nombre}")
+    if nombre == "saga":
+        args["nombre"] = args.pop("saga", None)
     return getattr(arnes, nombre)(**args)
 
 
@@ -566,8 +669,10 @@ def main(argv=None):
         elif orden == "descartar":
             r = arnes.descartar(pos[0], pos[1], " ".join(pos[2:]))
         else:
-            r = llamar(arnes, orden, dict(zip({"nuevo": ["proyecto", "titulo"], "estado": ["proyecto", "escena"]}
-                                              .get(orden, ["proyecto"]), pos)))
+            nombres = next((list(h[2]) for h in HERRAMIENTAS if h[0] == orden), [])  # en el orden en que se declaran
+            args = dict(zip(nombres, pos))
+            args.update((k, v) for k, _, v in (x[2:].partition("=") for x in banderas) if k in ("desde", "hasta") and v)
+            r = llamar(arnes, orden, args)
     except (g.ErrorGhost, IndexError, TypeError, OSError) as e:
         print(json.dumps({"error": str(e)}, ensure_ascii=False))
         return 2

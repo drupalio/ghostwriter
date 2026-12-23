@@ -17,6 +17,7 @@ personaje Julia nace 1960-05-30
 personaje Mateo nace 1987-07-09
 personaje Lucía nace 2011-06-18
 personaje Vidal                         # el coleccionista: nadie sabe cuántos años tiene
+personaje Forastero                     # el del andén: quién es se descubre en la escena 22
 
 relacion Tomás "padre de" Clara         # se comprueba con las edades
 relacion Julia "madre de" Clara

@@ -11,8 +11,10 @@ Su tía Inés la esperaba junto a la máquina de billetes, con el abrigo de siem
 —Me dijiste que era urgente.
 
 —Lo es. —Inés le cogió la maleta sin preguntar—. Tu padre ya no es el mismo, Clara.
+
+En el banco del fondo, un forastero con sombrero gris leía el periódico sin pasar la página[[presenta Forastero]]. Cuando pasaron a su lado se llevó un dedo al ala, como si las conociera.
 :: dura 20m
-:: presentes Clara, Inés
+:: presentes Clara, Inés, Forastero
 :: presenta Clara
 :: presenta Inés
 
@@ -111,7 +113,7 @@ En la vitrina del fondo, medio tapada por un reloj de carroza, había una rueda 
 
 —Es una pieza bonita —dijo Clara.
 
-—Es una pieza vieja —dijo Vidal, y corrió la cortina[[emocion Clara "sospecha" 3]].
+—Es una pieza vieja, de un reloj cualquiera —dijo Vidal[[version Vidal venta "la pieza es de un reloj cualquiera" a Clara]], y corrió la cortina[[emocion Clara "sospecha" 3]].
 :: dura 1h
 :: presentes Clara, Vidal
 
@@ -266,7 +268,7 @@ Lucía grababa con el móvil. Mateo no aplaudía: miraba a Clara. Tomás lloraba
 
 —Ya está, Julia —susurró Inés entre campanada y campanada, y nadie la oyó[[aparte Inés]].
 
-En la esquina de la plaza, con el sombrero en la mano, estaba Vidal. Cuando Clara lo miró, él inclinó la cabeza, como quien reconoce una jugada, y se marchó sin decir nada[[avanza vidal]].
+En la esquina de la plaza, con el sombrero en la mano, estaba Vidal. Era un sombrero gris: el del forastero de la estación[[mismo Vidal Forastero]]. Cuando Clara lo miró, él inclinó la cabeza, como quien reconoce una jugada, y se marchó sin decir nada[[avanza vidal]].
 :: presentes Clara, Inés, Tomás, Lucía, Mateo, Vidal
 :: emocion Tomás "alegría" 5
 

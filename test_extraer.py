@@ -343,11 +343,11 @@ def test_espera_a_que_ollama_vuelva(monkeypatch):
         if len(intentos) < 3:
             raise ConnectionResetError("Remote end closed connection without response")
         return Respuesta(b'{"done_reason": "stop", "message": {"content": "{}"}}')
-    monkeypatch.setattr(x.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(x._RED, "open", urlopen)
     monkeypatch.setattr(x.time, "sleep", esperas.append)
     assert x.pedir("i", "t", {}, "m") == {}
     assert esperas == [5, 10]
     intentos.clear()
-    monkeypatch.setattr(x.urllib.request, "urlopen", lambda *a, **k: (_ for _ in ()).throw(ConnectionRefusedError()))
+    monkeypatch.setattr(x._RED, "open", lambda *a, **k: (_ for _ in ()).throw(ConnectionRefusedError()))
     with pytest.raises(x.SinIA):
         x.pedir("i", "t", {}, "m")

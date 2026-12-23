@@ -1,0 +1,46 @@
+# Quinto libro. Lo que cada uno esconde, y un dolor que llega con dos años de retraso.
+historia "Don Fabián"
+manuscrito "5-fabian.md"
+
+personaje Narrador nace 1882-07-10
+personaje Jacinta nace 1845
+personaje Fabián nace 1848
+personaje Nicanor
+personaje Marina nace 1883-02
+personaje "Señora Bringas" nace 1850
+personaje Refugio nace 1821
+
+lugar México
+lugar "Palacio Montealbán" en México
+lugar "Patio de los coches" en "Palacio Montealbán"
+lugar Veracruz
+lugar "Hotel del Faro" en Veracruz
+lugar "Quinta Bringas"
+lugar Estación en Veracruz
+viaje Veracruz México 12h
+viaje Veracruz "Quinta Bringas" 30m
+
+secreto fabián "Don Fabián ama a los hombres y vive escondiéndolo"
+secreto voz "Refugio sabe que está enferma y graba su voz para dejársela al nieto"
+secreto consuelo "Marina y Consuelo Lara se quisieron" abierto "no se sabrá nunca del todo"
+sabe Fabián fabián
+sabe Nicanor fabián
+sabe Jacinta voz
+sabe Marina consuelo
+
+hilo marina "¿Quién es Marina?" abierto "se cierra en el sexto libro"
+
+objeto cilindro de Jacinta
+
+psique Fabián miedo "que se rían de él"
+psique Fabián rasgo "insulta a quien quiere"
+psique Narrador creencia "no quiso bastante a su abuela"
+vinculo Narrador Marina afecto 2 confianza 0
+
+capitulo "I. El patio de los coches"
+escena 1 "El talabartero"
+
+capitulo "II. Otra vez el mar"
+escena 2 "Tres golpes"
+escena 3 "El trenecito"
+escena 4 "Once palabras"

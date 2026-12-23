@@ -1,0 +1,42 @@
+# Segundo libro. Pasa antes que el primero: el narrador no ha nacido todavía.
+historia "Un amor de Leandro Urrutia"
+manuscrito "2-urrutia.md"
+
+personaje Leandro nace 1843
+personaje Otilia nace 1856
+personaje "Eulalia Bringas" nace 1850
+personaje Chicho                    # el pintor del salón: quién llega a ser se descubre en el tercer libro
+personaje Forcada
+personaje Leonor nace 1860
+personaje Rodrigo                   # el cochero de Leandro
+
+lugar México
+lugar "Salón de los Bringas" en México
+lugar "Casa de Otilia" en México
+lugar Calles en México
+lugar "Palacio Montealbán" en México
+
+secreto sonata "El maestro Lara, organista de San Telmo, es el autor de la sonata" abierto "se descubre en el tercer libro"
+secreto engaño "Otilia ve a Forcada a escondidas de Leandro"
+sabe Otilia engaño
+sabe Forcada engaño
+
+hilo amor "¿Llegará Leandro a saber quién es Otilia?"
+
+objeto carta de Otilia
+
+psique Leandro rasgo "no termina nada: ni su ensayo ni sus frases"
+psique Leandro creencia "Otilia no es su tipo"
+psique Otilia deseo "que la reciban"
+psique "Eulalia Bringas" creencia "los que no la invitan son unos aburridos"
+
+vinculo Leandro Otilia afecto 0 confianza 0
+vinculo Otilia Leandro afecto 1 confianza 0
+
+capitulo "I. Los fieles"
+escena 1 "Cinco notas"
+escena 2 "Los cafés cerrados"
+
+capitulo "II. Los celos"
+escena 3 "La ventana encendida"
+escena 4 "Lo que dura una sonata"

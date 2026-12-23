@@ -1,0 +1,51 @@
+# Cuarto libro. La alta sociedad, vista de cerca, y dos muertes.
+historia "La casa de los Montealbán"
+manuscrito "4-montealban.md"
+
+personaje Narrador nace 1882-07-10
+personaje Refugio nace 1821
+personaje Amparo nace 1858
+personaje Jacinta nace 1845
+personaje "Leonor de Montealbán" nace 1860
+personaje Baltasar
+personaje Fabián nace 1848
+personaje Rodrigo nace 1878-03
+personaje Beatriz nace 1881-11
+personaje "Leandro Urrutia" nace 1843
+
+relacion Baltasar "esposo de" "Leonor de Montealbán"
+relacion Fabián "tío de" Rodrigo
+relacion "Leandro Urrutia" "padre de" Beatriz
+
+lugar México
+lugar "Palacio Montealbán" en México
+lugar Casa en "Palacio Montealbán"
+lugar Zaguán en "Palacio Montealbán"
+
+secreto enfermedad "A Leandro Urrutia le quedan unos meses de vida"
+sabe "Leandro Urrutia" enfermedad
+
+hilo salon "¿Qué hay detrás del nombre de los Montealbán?"
+hilo escribir "¿Escribirá alguna vez en el cuaderno de su abuela?" abierto "se cierra en el séptimo libro"
+
+objeto cuaderno de Narrador
+objeto cilindro de Jacinta
+objeto abanico de "Leonor de Montealbán"
+
+psique "Leonor de Montealbán" rasgo "ingeniosa y sin tiempo"
+psique Baltasar miedo "llegar tarde a la cena"
+vinculo Narrador "Leonor de Montealbán" afecto 2 confianza 0
+vinculo "Leonor de Montealbán" "Leandro Urrutia" afecto 2 confianza 2
+
+capitulo "I. Los vecinos"
+escena 1 "El saludo"
+escena 2 "La abuela"
+
+capitulo "II. El salón"
+escena 3 "La cena"
+escena 4 "El abanico"
+
+trasfondo muerte "Muere Leandro Urrutia"
+  cuando 1903-11
+  en México
+  muere "Leandro Urrutia"

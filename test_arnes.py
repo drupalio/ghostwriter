@@ -265,3 +265,92 @@ def test_el_trasfondo_no_lleva_texto(proyecto):
     with pytest.raises(g.ErrorGhost, match="es un trasfondo"):
         a.escribir("carta", "antes", "Texto.")
     assert [e["escena"] for e in a.comprobar("carta")["escenas"]] == ["1", "2"]
+
+
+# ---------------------------------------------------------------- consultar el grafo, sin cambiar nada
+
+@pytest.fixture
+def ejemplos(tmp_path):
+    import shutil
+    for n in ("valdemora.ghost", "valdemora.md", "maquinaria.ghost", "maquinaria.md", "cronicas.saga"):
+        shutil.copy(AQUI / n, tmp_path / n)
+    return arnes.Arnes(tmp_path)
+
+
+def test_el_grafo_se_recorre_con_los_identificadores_que_devuelve(ejemplos):
+    a = ejemplos
+    inicio = a.grafo("valdemora")["texto"]
+    assert "[capa:tiempo]" in inicio and "8 [escena:8]" in inicio
+    for ident in sorted(set(re.findall(r"\[([a-z]+:[^\]]+)\]", inicio))):
+        assert a.grafo("valdemora", ident)["texto"].strip(), ident  # todo enlace lleva a algún sitio
+    assert "Julia [personaje:Julia] muere" in a.grafo("valdemora", "escena:8")["texto"]
+    marzo = a.grafo("valdemora", "capa:tiempo", desde="2004", hasta="2004")["texto"]
+    assert "escena:8" in marzo and "escena:12" not in marzo
+
+
+def test_buscar_impacto_y_errores_del_grafo(ejemplos):
+    a = ejemplos
+    assert a.buscar("valdemora", "LLAVE")["resultados"] == [{"id": "objeto:llave", "tipo": "objeto", "nombre": "llave"}]
+    assert "20. El sueño [escena:20]" in a.impacto("valdemora", "escena:8")["texto"]
+    for falla, dice in ((lambda: a.grafo("valdemora", "Clara"), "tipo:nombre"),
+                        (lambda: a.grafo("valdemora", "personaje:Clra"), "búscalo por su nombre"),
+                        (lambda: a.grafo("nada"), "no existe el proyecto"),
+                        (lambda: a.grafo("nada.saga"), "no existe la saga"),
+                        (lambda: a.grafo("../x.saga"), "no existe la saga"),
+                        (lambda: a.cambios("cronicas.saga"), "de cada libro")):
+        with pytest.raises(g.ErrorGhost, match=dice):
+            falla()
+
+
+def test_cambios_desde_la_ultima_version(ejemplos):
+    import versiones
+    a = ejemplos
+    if versiones.sin_git():
+        pytest.skip("sin git no hay versiones")
+    with pytest.raises(g.ErrorGhost, match="ninguna versión guardada"):
+        a.cambios("valdemora")
+    a.taller.version({"archivo": "valdemora.ghost", "titulo": "Primera"})
+    ruta = a.carpeta / "valdemora.md"
+    texto = ruta.read_text(encoding="utf-8")
+    assert "[[muere Julia" in texto
+    ruta.write_text(re.sub(r"\[\[muere Julia[^\]]*\]\]", "", texto), encoding="utf-8")
+    assert "Julia" in a.cambios("valdemora")["texto"]
+
+
+def test_una_saga_y_sus_libros(ejemplos):
+    a = ejemplos
+    for nombre in ("cronicas", "cronicas.saga"):
+        r = arnes.llamar(a, "saga", {"saga": nombre})
+        assert [x["titulo"] for x in r["libros"]] == ["Las horas de Valdemora", "La maquinaria de Valdemora"]
+        assert len(r["avisos"]) == 3 and not r["encajan"]
+    assert "Libro 2 de 2" in a.grafo("cronicas.saga", "libro:2")["texto"]
+    assert "[escena:L2-3]" in a.grafo("cronicas.saga", "personaje:Julia")["texto"]
+
+
+def test_las_consultas_por_mcp(ejemplos):
+    def pedir(nombre, **args):
+        salida = io.StringIO()
+        m = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": nombre, "arguments": args}}
+        arnes.servidor_mcp(ejemplos, io.StringIO(json.dumps(m) + "\n"), salida)
+        return json.loads(salida.getvalue())["result"]
+    for nombre, args in (("grafo", {"proyecto": "valdemora", "ver": "escena:8"}),
+                         ("buscar", {"proyecto": "valdemora", "que": "Clara"}),
+                         ("impacto", {"proyecto": "cronicas.saga", "que": "personaje:Julia"}),
+                         ("saga", {"saga": "cronicas"})):
+        assert not pedir(nombre, **args)["isError"], nombre
+    r = pedir("impacto", proyecto="valdemora", que="escena:99")
+    assert r["isError"] and "99" in r["content"][0]["text"]
+
+
+def test_las_consultas_desde_la_terminal(ejemplos, capsys):
+    def orden(*args):
+        assert arnes.main([str(ejemplos.carpeta), *args]) == 0, args
+        return capsys.readouterr().out
+    assert json.loads(orden("grafo", "valdemora", "escena:8"))["texto"].startswith("8. ")
+    assert json.loads(orden("grafo", "valdemora"))["texto"].startswith("Las horas de Valdemora")
+    assert "escena:12" not in orden("grafo", "valdemora", "capa:tiempo", "--desde=2004", "--hasta=2004")
+    assert json.loads(orden("buscar", "valdemora", "llave"))["resultados"][0]["id"] == "objeto:llave"
+    assert "escena:20" in orden("impacto", "valdemora", "escena:8")
+    assert len(json.loads(orden("saga", "cronicas"))["libros"]) == 2
+    assert arnes.main([str(ejemplos.carpeta), "impacto", "valdemora"]) == 2  # le falta de qué
+    assert "error" in json.loads(capsys.readouterr().out)

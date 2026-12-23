@@ -1,0 +1,55 @@
+# Séptimo y último libro. Después de la Revolución, todos son viejos.
+historia "La última tarde"
+manuscrito "7-tarde.md"
+
+personaje Emilio nace 1882-07-10
+personaje Jacinta nace 1845
+personaje Rodrigo nace 1878-03
+personaje Fabián nace 1848
+personaje Nicanor
+personaje "Leonor de Montealbán" nace 1860
+personaje Otilia nace 1856
+personaje Beatriz nace 1881-11
+personaje Olaya nace 1904-10
+personaje "Señora de Montealbán"
+personaje "Eulalia Bringas" nace 1850
+personaje Refugio nace 1821
+
+relacion Beatriz "madre de" Olaya
+relacion Rodrigo "padre de" Olaya
+relacion Rodrigo "esposo de" Beatriz
+relacion Otilia "madre de" Beatriz
+
+lugar México
+lugar Casa en México
+lugar "Estación de Buenavista" en México
+lugar "Casa de la Reforma" en México
+lugar Celaya
+
+secreto caminos "Los dos caminos de San Telmo se juntan detrás del cerro"
+sabe Beatriz caminos
+
+hilo escribir "¿Escribirá alguna vez en el cuaderno de su abuela?"
+
+objeto cuaderno de Emilio
+objeto cilindro de Emilio
+objeto partitura de Emilio
+
+psique Emilio creencia "ya es tarde"
+vinculo Emilio Rodrigo afecto 3 confianza 3
+
+capitulo "I. La guerra"
+escena 1 "El último tren"
+
+trasfondo celaya "Muere Rodrigo cubriendo la retirada"
+  cuando 1915-04-15
+  en Celaya
+  presentes Rodrigo
+  muere Rodrigo
+
+capitulo "II. La recepción"
+escena 2 "El escalón"
+escena 3 "El baile de las caras"
+
+capitulo "III. El cuaderno"
+escena 4 "El zaguán"

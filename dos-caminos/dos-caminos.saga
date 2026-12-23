@@ -1,0 +1,15 @@
+saga "Los dos caminos"
+libro "1-patio.ghost"
+libro "2-urrutia.ghost"
+libro "3-muelle.ghost"
+libro "4-montealban.ghost"
+libro "5-fabian.ghost"
+libro "6-ausente.ghost"
+libro "7-tarde.ghost"
+mismo Narrador Emilio
+mismo Leonor "Leonor de Montealbán"
+mismo "Eulalia Bringas" "Señora Bringas"
+mismo Urrutia "Leandro Urrutia"
+mismo Urrutia Leandro
+distinto Rodrigo en 2
+distinto Casa en 4

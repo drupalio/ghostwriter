@@ -1,0 +1,52 @@
+# Tercer libro. El verano de Veracruz.
+historia "Las muchachas del muelle"
+manuscrito "3-muelle.md"
+
+personaje Narrador nace 1882-07-10
+personaje Refugio nace 1821
+personaje Jacinta nace 1845
+personaje Rodrigo nace 1878-03
+personaje Fabián nace 1848
+personaje Marina nace 1883-02
+personaje Andrea nace 1882
+personaje Ugalde nace 1851
+personaje Chicho
+personaje Otilia nace 1856
+personaje Dama
+
+relacion Fabián "tío de" Rodrigo
+
+lugar Veracruz
+lugar "Hotel del Faro" en Veracruz
+lugar Muelle en Veracruz
+lugar "Estudio de Ugalde" en Veracruz
+lugar Portales en Veracruz
+
+secreto sonata "El maestro Lara, organista de San Telmo, es el autor de la sonata"
+secreto voz "Refugio sabe que está enferma y graba su voz para dejársela al nieto" abierto "él lo descubre en el quinto libro"
+sabe Ugalde sonata
+sabe Refugio voz
+sabe Jacinta voz
+
+hilo dama "¿Quién es la dama de rosa?"
+hilo escribir "¿Escribirá alguna vez en el cuaderno de su abuela?" abierto "se cierra en el séptimo libro"
+hilo marina "¿Quién es Marina?" abierto "se cierra en el sexto libro"
+
+objeto cuaderno de Narrador
+objeto retrato de Ugalde
+objeto cilindro de Refugio
+
+psique Rodrigo rasgo "leal hasta la imprudencia"
+psique Marina rasgo "miente sin necesidad"
+vinculo Narrador Refugio afecto 3 confianza 3
+vinculo Refugio Narrador afecto 3 confianza 3
+
+capitulo "I. El hotel"
+escena 1 "Tres golpes en el tabique"
+escena 2 "El viento norte"
+
+capitulo "II. El pintor"
+escena 3 "El traje de torero"
+
+capitulo "III. La voz"
+escena 4 "El fonógrafo"

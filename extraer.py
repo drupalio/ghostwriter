@@ -23,6 +23,9 @@ import ghostwriter as g
 import word
 
 URL = "http://localhost:11434/api/chat"
+# Solo Ollama en este equipo, y sin pasar por los proxies del sistema: con HTTP_PROXY definido, urllib mandaría por
+# el proxy hasta las peticiones a localhost, y la novela saldría del equipo.
+_RED = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 MODELO = "qwen3:8b"
 CONTEXTO = 8192  # tokens
 MARCA = "#?"
@@ -56,11 +59,34 @@ def _llamar(instrucciones, texto, modelo, tope, temperatura=0, **mas):
                            {"role": "user", "content": texto}], **mas}
     if len(instrucciones + texto) / 2.5 > CONTEXTO - 3000:
         raise g.ErrorGhost("el texto es demasiado largo para leerlo de una vez; divídelo")
+    return _enviar(cuerpo)
+
+
+def charlar(mensajes, modelo, tope, temperatura=0.0, formato=None, semilla=1, herramientas=None,
+            pensar=False):
+    """Una conversación ya hecha (sistema, usuario, asistente…) con el modelo local. El contexto crece si hace falta:
+    8192 tokens, como el resto, mientras quepa (así Ollama no recarga el modelo), y si no, hasta 32768."""
+    largo = sum(len(m.get("content") or "") for m in mensajes) / 2.5 + tope + 500
+    if herramientas:  # sus descripciones también ocupan
+        largo += len(json.dumps(herramientas, ensure_ascii=False)) / 2.5
+    contexto = next((c for c in (CONTEXTO, 16384, 32768) if largo <= c), None)
+    if contexto is None:
+        raise g.ErrorGhost("la conversación es demasiado larga para el modelo")
+    cuerpo = {"model": modelo, "stream": False, "think": pensar, "messages": mensajes,
+              "options": {"temperature": temperatura, "seed": semilla, "num_ctx": contexto, "num_predict": tope}}
+    if formato is not None:
+        cuerpo["format"] = formato
+    if herramientas:
+        cuerpo["tools"] = herramientas
+    return _enviar(cuerpo)
+
+
+def _enviar(cuerpo):
     peticion = urllib.request.Request(URL, json.dumps(cuerpo).encode(),
                                       {"Content-Type": "application/json"})
     for espera in ESPERAS:  # Ollama se reinicia solo al actualizarse: se le da un minuto para volver
         try:
-            with urllib.request.urlopen(peticion, timeout=600) as r:
+            with _RED.open(peticion, timeout=600) as r:
                 return json.load(r)
         except urllib.error.HTTPError as e:
             if e.code < 500 or espera is None:
@@ -74,7 +100,7 @@ def _llamar(instrucciones, texto, modelo, tope, temperatura=0, **mas):
 def comprobar_ia(modelo):
     """Antes de una lectura larga: ¿está Ollama abierto y tiene el modelo?"""
     try:
-        with urllib.request.urlopen(URL.replace("/api/chat", "/api/tags"), timeout=3) as r:
+        with _RED.open(URL.replace("/api/chat", "/api/tags"), timeout=3) as r:
             nombres = {m["name"] for m in json.load(r).get("models", [])}
     except (OSError, ValueError):
         raise g.ErrorGhost("La IA no está disponible: abre Ollama (ollama.com) y vuelve a intentarlo.") from None

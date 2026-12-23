@@ -2,6 +2,7 @@ import http.client
 import io
 import json
 import threading
+import time
 
 import pytest
 
@@ -311,14 +312,14 @@ def test_avisa_si_falta_la_ia(monkeypatch):
     import extraer
     def sin_ollama(*a, **k):
         raise OSError("connection refused")
-    monkeypatch.setattr(extraer.urllib.request, "urlopen", sin_ollama)
+    monkeypatch.setattr(extraer._RED, "open", sin_ollama)
     with pytest.raises(g.ErrorGhost, match="abre Ollama"):
         extraer.comprobar_ia("qwen3:8b")
 
     class Respuesta(io.BytesIO):
         def __enter__(self): return self
         def __exit__(self, *a): pass
-    monkeypatch.setattr(extraer.urllib.request, "urlopen",
+    monkeypatch.setattr(extraer._RED, "open",
                         lambda *a, **k: Respuesta(b'{"models": [{"name": "llama3:latest"}]}'))
     with pytest.raises(g.ErrorGhost, match="ollama pull qwen3:8b"):
         extraer.comprobar_ia("qwen3:8b")
@@ -373,3 +374,96 @@ def test_ficha_nueva_con_capitulos(tmp_path):
     t = interfaz.Taller(tmp_path)
     t.cambiar({"archivo": "h.ghost", "accion": "anadir", "escena": None, "texto": "personaje B"})
     assert (tmp_path / "h.ghost").read_text(encoding="utf-8").startswith("personaje A\npersonaje B\n\n# --- escenas")
+
+
+def test_salta_paquetes_y_proyectos_de_ghost_novel_engine(tmp_path):
+    import zipfile
+    (tmp_path / "h.ghost").write_text(GHOST, encoding="utf-8")
+    (tmp_path / "h.md").write_text("Texto.", encoding="utf-8")
+    entrega = tmp_path / "ENTREGA"
+    proyecto = entrega / "NOVELA"
+    (proyecto / "SOURCE").mkdir(parents=True)
+    (proyecto / "manifest.json").write_text('{"format": "GHOST", "format_version": "1.0.0"}', encoding="utf-8")
+    (proyecto / "SOURCE" / "MAIN.md").write_text("# Novela", encoding="utf-8")
+    (proyecto / "SOURCE" / "otra.ghost").write_text(GHOST, encoding="utf-8")
+    with zipfile.ZipFile(entrega / "NOVELA.ghost", "w") as z:
+        z.writestr("manifest.json", "{}")
+    # una carpeta con un manifest.json que no es de GHOST sí se recorre
+    (tmp_path / "web").mkdir()
+    (tmp_path / "web" / "manifest.json").write_text('{"name": "app"}', encoding="utf-8")
+    (tmp_path / "web" / "notas.md").write_text("Notas.", encoding="utf-8")
+    t = interfaz.Taller(tmp_path)
+    a = t.archivos()
+    assert a["historias"] == ["h.ghost"]
+    assert a["manuscritos"] == ["h.md", "web/notas.md"]
+    with pytest.raises(g.ErrorGhost, match="paquete de GHOST Novel Engine"):
+        t.ruta("ENTREGA/NOVELA.ghost")
+    with pytest.raises(g.ErrorGhost, match="no encuentro"):
+        t.ruta("../fuera.ghost")
+
+
+@pytest.mark.skipif(interfaz.versiones.sin_git() is not None, reason="hace falta git")
+def test_versiones_desde_la_app(tmp_path):
+    t = interfaz.Taller(tmp_path)
+    t.crear({"titulo": "Uno", "texto": "La casa estaba vacía.\n\n***\n\nNadie volvió."})
+    nombre = "uno.ghost"
+    e = t.lista_versiones(nombre)
+    assert [v["automatica"] for v in e["versiones"]] == [True]  # crear deja la primera, automática
+    t.version({"archivo": nombre, "titulo": "Primer borrador"})
+    ed = t.editor(nombre)
+    t.guardar({"archivo": nombre, "ghost": ed["ghost"]["texto"], "ghost_original": ed["ghost"]["texto"],
+               "md": ed["md"]["texto"].replace("vacía", "llena"), "md_original": ed["md"]["texto"]})
+    assert t.historia(nombre)["deshacer"] is True
+    assert t.historia(nombre)["versiones"] == {"borrador": None, "aviso": {"nivel": "sin", "texto": "Sin copia: tus versiones solo están en este equipo"}}
+    viejo = t.lista_versiones(nombre)["versiones"][0]["id"]
+    d = t.comparar_versiones(nombre, viejo)
+    assert d["escenas"][0]["estado"] == "cambiada"
+    t.volver({"archivo": nombre, "version": viejo})
+    assert "vacía" in (tmp_path / "uno.md").read_text(encoding="utf-8")
+    assert t.historia(nombre)["deshacer"] is False  # Deshacer empieza de cero; lo de antes es una versión
+    t.borrador({"archivo": nombre, "accion": "crear", "titulo": "Final triste"})
+    assert t.historia(nombre)["versiones"]["borrador"] == "Final triste"
+    with pytest.raises(g.ErrorGhost, match="desconocida"):
+        t.borrador({"archivo": nombre, "accion": "explotar"})
+    with pytest.raises(g.ErrorGhost, match="no encuentro"):
+        t.lista_versiones("../fuera.ghost")
+    with pytest.raises(g.ErrorGhost, match="elegido"):
+        t.copiar({"archivo": nombre})
+    destino = tmp_path.parent / (tmp_path.name + "-copia")
+    destino.mkdir()
+    t.copia({"archivo": nombre, "carpeta": str(destino)})
+    for _ in range(100):
+        if nombre not in t.versiones.copiando:
+            break
+        time.sleep(0.05)
+    assert (destino / "Ghostwriter" / "uno.versiones.bundle").is_file()
+    assert t.historia(nombre)["versiones"]["aviso"] is None
+    otro = interfaz.Taller(tmp_path.parent / (tmp_path.name + "-otro"))
+    otro.carpeta.mkdir()
+    otro.versiones = interfaz.versiones.Versiones(otro.carpeta)
+    assert otro.recuperables({"origen": str(destino)})["historias"] == [{"historia": nombre, "existe": False}]
+    assert otro.recuperar({"origen": str(destino), "historia": nombre})["historias"] == [nombre]
+
+
+@pytest.mark.skipif(interfaz.versiones.sin_git() is not None, reason="hace falta git")
+def test_rutas_de_versiones(taller):
+    s = interfaz.servidor(taller.carpeta, 0)
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    p = s.server_address[1]
+
+    def pedir_(metodo, ruta, cuerpo=None):
+        c = http.client.HTTPConnection("127.0.0.1", p, timeout=20)
+        c.request(metodo, ruta, json.dumps(cuerpo) if cuerpo is not None else None,
+                  {"Content-Type": "application/json"} if cuerpo is not None else {})
+        r = c.getresponse()
+        return r.status, json.loads(r.read())
+
+    st, d = pedir_("POST", "/api/version", {"archivo": "h.ghost", "titulo": "Antes de nada"})
+    assert st == 200 and d["versiones"][0]["titulo"] == "Antes de nada"
+    st, d = pedir_("GET", "/api/versiones?archivo=h.ghost")
+    assert st == 200 and d["cambios"] is False and d["copia"]["aviso"]["nivel"] == "sin"
+    st, d = pedir_("GET", f"/api/comparar?archivo=h.ghost&viejo={d['versiones'][0]['id']}")
+    assert st == 200 and d["resumen"] == "Sin cambios"
+    st, d = pedir_("POST", "/api/borrador", {"archivo": "h.ghost", "accion": "crear", "titulo": "a/b"})
+    assert st == 400 and "solo puede llevar" in d["error"]
+    s.shutdown()

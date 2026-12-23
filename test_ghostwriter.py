@@ -700,3 +700,13 @@ ley receta : ∀ p, usa p filtro → sabe p receta "nadie usa el filtro sin sabe
     assert leyes(sabe)[0] == []
     tarde = base + 'escena 2 "Después"\n  cuando 2020-06-02\n  en Torre\n  presentes Leo\n  descubre Leo receta\n'
     assert any("sabe Leo receta" in x for x in leyes(tarde)[0])
+
+
+def test_un_paquete_zip_no_es_una_historia(tmp_path, capsys):
+    import zipfile
+    paquete = tmp_path / "NOVELA.ghost"
+    with zipfile.ZipFile(paquete, "w") as z:
+        z.writestr("manifest.json", "{}")
+    assert g.main(["revisar", str(paquete)]) == 2
+    err = capsys.readouterr().err
+    assert "paquete de GHOST Novel Engine" in err and "codec" not in err

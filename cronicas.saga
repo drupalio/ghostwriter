@@ -1,0 +1,5 @@
+# Las dos novelas de Valdemora como una sola obra. Cada libro se escribe y se comprueba por su cuenta;
+# la saga los lee juntos y avisa de lo que no encaja entre ellos.
+saga "Crónicas de Valdemora"
+libro "valdemora.ghost"
+libro "maquinaria.ghost"

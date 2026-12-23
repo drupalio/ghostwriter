@@ -1,0 +1,67 @@
+# Segundo libro de la saga «Crónicas de Valdemora» (crónicas.saga). Se lee solo, pero da por sabido lo del primero:
+# quién sabe qué y quién lleva qué al empezar. La saga comprueba que es así.
+historia "La maquinaria de Valdemora"
+manuscrito "maquinaria.md"
+
+personaje Clara nace 1989-04-03
+personaje Tomás nace 1955-10-21
+personaje Inés nace 1958-02-14
+personaje Julia nace 1960-05-30
+personaje Mateo nace 1987-07-09
+personaje Lucía nace 2011-06-18
+personaje Vidal
+
+relacion Tomás "padre de" Clara
+relacion Inés "hermana de" Tomás
+relacion Mateo "padre de" Lucía
+
+lugar Valdemora
+lugar Taller en Valdemora
+lugar Torre en Valdemora
+lugar Plaza en Valdemora
+lugar Finca en Valdemora
+lugar Madrid
+lugar Estudio en Madrid
+viaje Valdemora Madrid 2h30m
+
+dato Taller "rótulo" "Ibarra. Relojeras"
+
+secreto venta "Inés vendió la maquinaria original a Vidal en 2004 para pagar las deudas del taller" abierto "se cuenta en el primer libro"
+secreto planos "Tomás guardó los planos de la maquinaria original en la tapa de su cuaderno" abierto "se cuenta en el primer libro"
+secreto enfermedad "Vidal está enfermo y no quiere morir con la maquinaria en su vitrina"
+
+# Lo que ya pasó en el primer libro
+sabe Clara venta
+sabe Clara planos
+sabe Inés venta
+sabe Vidal venta
+sabe Vidal enfermedad
+
+hilo vidal "¿Devolverá Vidal la maquinaria al pueblo?"
+hilo campanas "¿Volverá a sonar la torre con su maquinaria de siempre?"
+
+objeto maquinaria de Vidal
+objeto cuaderno de Clara
+objeto lupa de Clara
+objeto llave de Tomás          # Fallo a propósito entre libros: al final del primero la llave la lleva Clara.
+
+suceso devolucion "Vidal devuelve la maquinaria"
+suceso campanada "la torre da las doce con la maquinaria original"
+regla devolucion puede campanada "sin la maquinaria original no hay campanada de siempre"
+
+psique Vidal rasgo "paciente"
+psique Vidal deseo "no morir con la maquinaria en su vitrina"
+psique Clara deseo "que el reloj suene como en tiempos de su madre"
+
+vinculo Clara Mateo afecto 3 confianza 3
+vinculo Clara Vidal afecto 0 confianza -2
+
+capitulo "I. La llamada"
+escena 1 "El estudio"
+escena 2 "La finca"
+escena 3 "El taller"
+escena 4 "La devolución"
+
+capitulo "II. Las doce"
+escena 5 "La torre"
+escena 6 "La plaza"

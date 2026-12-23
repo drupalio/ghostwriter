@@ -12,6 +12,8 @@ Tú escribes la historia. El fantasma vigila que no se contradiga.
    (unos 5 GB). Sin Ollama todo lo demás funciona, y la app avisa de qué falta si pulsas un botón de IA.
 4. Abre `Ghostwriter.app`. Puedes arrastrarla a Aplicaciones o al Dock. Tus historias se guardan en
    Documentos/Ghostwriter (la primera vez trae el ejemplo «Las horas de Valdemora», y macOS pide permiso para usar Documentos).
+5. Elige dónde copiar tus historias fuera del equipo: **Más ▾ → Copia de seguridad…** ([Versiones y
+   copias](#versiones-y-copias)). Hasta entonces, arriba sale «⚠ Sin copia».
 
 La app abre la página en tu navegador. El programa se cierra solo unos cinco minutos después de cerrar la página,
 salvo que la IA esté leyendo. Si algo falla, el detalle está en `~/Library/Logs/Ghostwriter.log`. Si mueves la carpeta,
@@ -20,8 +22,8 @@ vuelve a abrir `instalar.command`.
 ## Ejemplo completo
 
 `valdemora.md` y `valdemora.ghost` («Las horas de Valdemora») son una novela corta de 24 escenas en 10 capítulos que
-usa todas las opciones: cada orden del lenguaje, los siete tipos de psique, soliloquios y apartes, hilos (uno abierto
-para un segundo libro), objetos que cambian de manos o se rompen, secretos, lo que sabe el lector, reglas del mundo
+usa todas las opciones: cada orden del lenguaje, los siete tipos de psique, soliloquios y apartes, una mentira,
+un desconocido que resulta ser otro personaje, hilos (uno abierto para un segundo libro), objetos que cambian de manos o se rompen, secretos, lo que sabe el lector, reglas del mundo
 encadenadas (la helada y la nieve juntas dejan sin luz al pueblo), fechas sin año, un salto atrás a 2004, un sueño,
 notas para ti, cursivas y diálogos con raya. Ábrelo para ver qué enseña cada vista.
 
@@ -38,8 +40,9 @@ Tiene tres fallos puestos a propósito, comentados en el texto, para que veas lo
 
 ## Cómo se usa
 
-Arriba tienes seis pestañas: **Escribir · Escenas · Personajes · Línea de tiempo · Trama · Reglas**. Puedes trabajar
-escribiendo, con clics, o mezclando las dos cosas: todo acaba en los mismos archivos y el núcleo lo comprueba igual.
+Arriba tienes ocho pestañas: **Escribir · Escenas · Personajes · Línea de tiempo · Flujo · Trama · Reglas · Grafo**.
+Puedes trabajar escribiendo, con clics, o mezclando las dos cosas: todo acaba en los mismos archivos y el núcleo lo
+comprueba igual.
 
 ### Escribir
 
@@ -58,7 +61,7 @@ anotación se escribe sola en su sitio. Si antes seleccionas una frase, el hecho
 
 - `[[…]]` va pegado a una frase, y esa frase es su prueba. Al escribir `[[` se cierra solo.
 - Una línea que empieza por `::` vale para toda la escena.
-- El lector no ve las anotaciones: desaparecen al exportar a Word.
+- El lector no ve las anotaciones: desaparecen al exportar a Word o EPUB.
 
 **Lo básico son diez palabras.** Al empezar una anotación, la barra de abajo te las enseña y Tab completa la palabra
 y los nombres:
@@ -87,8 +90,10 @@ anotado lo cuente de verdad el texto, y otro marca lo que suena a máquina (deci
 resumen, relleno). Pulsar un hallazgo selecciona la frase; si es una decisión tuya, «Descartar…» pide el porqué y no
 vuelve a salir. Si reescribes la escena, la revisión con IA hay que repetirla.
 
-**Guardar:** se guarda solo al dejar de escribir y al cambiar de pestaña (también con Cmd+S). Deshacer recuerda los
-cambios aunque cierres el programa. Si el archivo cambió por otro lado mientras escribías, no lo pisa.
+**Guardar:** se guarda solo al dejar de escribir y al cambiar de pestaña (también con Cmd+S). El botón dice
+«Guardado ✓» cuando no queda nada por guardar. Deshacer recuerda los cambios aunque cierres el programa. Si el archivo
+cambió por otro lado mientras escribías, no lo pisa. Para volver a cómo estaba la historia días atrás, o para tener una
+copia fuera del equipo, mira [Versiones y copias](#versiones-y-copias).
 
 ### Las vistas gráficas
 
@@ -99,15 +104,44 @@ cambios aunque cierres el programa. Si el archivo cambió por otro lado mientras
 - **Línea de tiempo** («¿Cuándo y dónde pasa cada cosa?»): arriba, lo que no cuadra en frases (alguien en dos sitios,
   un viaje imposible, una fecha o una edad). Debajo, el calendario con cada escena en su día y una tabla con dónde está
   cada personaje en cada escena, como en el libro o por fecha.
+- **Flujo** («¿Qué lleva a qué?»): tus escenas como un diagrama de decisiones, con flechas que dicen por qué una lleva a
+  otra y, en punteado, los caminos que la historia podría tomar. Mira [El flujo](#el-flujo-y-los-caminos-posibles).
 - **Trama** («¿Qué promete tu historia y qué sabe quien lee?»): arriba, lo que queda suelto. Debajo, una tarjeta por
   pregunta de la historia (dónde se plantea, avanza y se responde), por secreto (cuándo se entera el lector y por quién)
   y por objeto (por qué manos pasa). «Ver como tabla» lo enseña en una rejilla de escenas.
 - **Reglas** («¿Cómo funciona tu mundo?»): arriba, lo que ocurre sin causa o choca con una regla. Eliges un momento del
   libro y ves el grafo (qué provoca qué, qué ha pasado y qué debería pasar), tus reglas escritas en frases y, a la
   derecha, qué viene ahora. Pulsa una caja para ver qué pasaría si ocurriera en ese momento.
+- **Grafo** (la historia entera, para recorrerla): cada escena, personaje, lugar, objeto, secreto o hilo es un punto, y
+  al pulsarlo ves su ficha y con qué se une. Mira [El grafo](#el-grafo).
 
-Desde cualquiera de ellas, un enlace a una escena te lleva a ella en Escribir. **Más ▾** tiene la lectura con IA y
-exportar a Word.
+Desde cualquiera de ellas, un enlace a una escena te lleva a ella en Escribir. **Más ▾** tiene la lectura con IA,
+**Preguntar sobre la historia…**, **Nueva saga…** y exportar a Word o a EPUB.
+
+### El flujo y los caminos posibles
+
+La pestaña **Flujo** dibuja el libro de arriba abajo, en el orden en que se lee:
+
+- **Cajas:** azul, una escena; naranja, una escena con un giro (alguien muere, se entera de un secreto o lo cuenta, se
+  destruye algo); amarillo, una pregunta de la trama. Al final, «Fin» y las preguntas que quedan sin responder.
+- **Flechas de línea continua, lo escrito:** salen de donde alguien se entera de algo y llegan a donde lo usa, de donde
+  se coge un objeto a donde se da, de una causa a su efecto según tus reglas, y de una pregunta a su respuesta. Si a una
+  escena no la trae nada de eso, la flecha es más tenue: solo sigue a otra.
+- **Líneas punteadas, lo que podría pasar:** caminos para ti. Salen de lo que ya has anotado, sin IA: «¿Y si Julia no
+  muere?», «¿Y si Vidal le cuenta a Clara que…?», lo que tus reglas dicen que debería pasar y no pasa, y las preguntas
+  que se quedan sin responder. La flecha punteada llega a la escena que habría que cambiar o, si encaja, a la siguiente.
+
+Ves como mucho seis caminos a la vez, variados. Pulsa una escena para ver los suyos, o un camino para ver qué escenas
+tendrías que cambiar y por qué. Con cada camino puedes:
+
+- **Probarlo en un borrador:** abre una copia aparte con ese hecho ya cambiado y te dice qué escenas reescribir. Tu
+  historia se queda como está, y el texto lo escribes tú.
+- **Apuntarlo:** lo deja como pendiente en su escena.
+- **No me interesa:** lo quita de la vista. Se puede recuperar.
+
+**Pedir ideas a la IA** añade los caminos que se le ocurren al modelo de tu equipo desde esa escena, también en punteado.
+Un camino solo mira este libro: si es de una saga y lo pruebas, a los libros que dependan de ese cambio les llega el aviso
+mientras estés en el borrador.
 
 ### La cinta de opciones
 
@@ -118,16 +152,17 @@ qué editas (**Texto** o **Fichas y reglas**) y guardas. Doble clic en una pesta
 |---|---|
 | **Inicio** | Prosa (Cursiva, Diálogo, Nota, Soliloquio) · Estructura (Escena aquí, Capítulo aquí) · Anotar (Cuándo, Dónde, Quién, Muere, Descubre, Más…) · Buscar (Buscar, Reemplazar) |
 | **Insertar** | Novela (Escena aquí, Capítulo aquí, Nota) · Prosa (Raya) · Contenido (Imagen, Texto de archivo) |
-| **Anotar** | La escena (Cuándo, Dónde, Quién está) · Personajes (Edad, Muere, Descubre, Soliloquio) · Más (Otro hecho, Nueva ficha) |
+| **Anotar** | La escena (Cuándo, Dónde, Quién está) · Personajes (Edad, Muere, Descubre, Miente, Soliloquio) · Más (Otro hecho, Nueva ficha) |
 | **Vista** | Ver (Vista previa, Modo zen) · Opciones (Modo noche, Sincronizar scroll, Guardar solo, Contar palabras, Contar caracteres, Ajustes…) · Ayuda (Atajos) |
-| **Archivo** | Guardar · Exportar como (PDF, Word, Markdown, HTML, HTML con estilo), sin anotaciones ni notas |
+| **Archivo** | Guardar · Versiones (Guardar versión, Versiones, Borradores) · Copia fuera del equipo (Copia de seguridad, Recuperar) · Exportar como (PDF, Word, EPUB, Markdown, HTML, HTML con estilo), sin anotaciones ni notas |
 
 Qué hace cada cosa:
 
 - **Cursiva** (Cmd+I): énfasis, pensamientos, títulos de obras. **Diálogo / Raya** (Alt+-): al empezar la línea abre el
   diálogo y convierte un guion en raya; dentro, abre o cierra el inciso. **Nota** (Cmd+/): para ti; el lector no la ve
   y no sale al exportar. **Soliloquio:** un personaje habla para sí o dice un aparte; lo que revela lo
-  sabe el lector, pero ningún otro personaje.
+  sabe el lector, pero ningún otro personaje. **Miente:** alguien cuenta sobre un secreto algo que no es verdad; quien lo
+  oye se lo cree hasta que se entera. En **Otro hecho** está también «Dos nombres son la misma persona».
 - **Escena aquí:** lo que sigue al cursor pasa a ser una escena nueva, con sus anotaciones. **Capítulo aquí:** además
   empieza ahí un capítulo, que se lleva las escenas que seguían en el de antes. Todo se renumera; «Deshacer» lo devuelve.
 - **Anotar:** cada botón abre su formulario; lo que anotas se pega a la frase seleccionada o, sin selección, a la escena
@@ -142,8 +177,8 @@ Qué hace cada cosa:
   Cmd+D la duplica, Tab completa un nombre.
 - Abajo, las palabras y los caracteres del texto que lee el lector, y el modo de atajos.
 
-Ghostwriter no guarda en GitHub, Dropbox ni otros servicios: tus historias son archivos en tu carpeta. Vim y Emacs
-cubren lo básico.
+Tus historias son archivos normales en tu carpeta; Ghostwriter solo las copia a otro sitio si tú se lo pides
+([Versiones y copias](#versiones-y-copias)). Vim y Emacs cubren lo básico.
 
 ### Arrastrar y soltar
 
@@ -161,8 +196,144 @@ Lo que tiene el icono ⠿ o forma de ficha se puede arrastrar:
 
 «Deshacer» devuelve cualquier cambio hecho arrastrando.
 
+### Versiones y copias
+
+Ghostwriter guarda versiones de cada historia y puede copiarlas fuera del equipo, por si se estropea. Todo está en
+**Archivo** (en la cinta) y en **Más ▾ → Versiones**.
+
+- **Guardar versión:** guarda cómo está ahora la historia, con un nombre («Primer borrador», «Tras las correcciones»).
+  Mientras trabajas, Ghostwriter guarda además una versión automática cada media hora.
+- **Versiones:** la lista, de la más nueva a la más vieja.
+  - **Comparar con ahora** enseña qué escenas cambiaron y, en cada una, las frases que ya no están (en rojo) y las
+    nuevas (en verde), además de las anotaciones y las fichas.
+  - **Volver a esta** deja la historia como estaba entonces. Lo que tenías se guarda antes como versión («Antes de
+    volver a…»), así que no pierdes nada. Deshacer empieza de cero después de volver.
+- **Borradores:** una copia aparte de la historia para probar otro final u otro capítulo sin tocar la principal.
+  - Pasas de uno a otro con el selector del panel; lo que tenías se guarda antes. Mientras estás en uno, arriba se ve
+    «Borrador: …».
+  - **Quedarme con este borrador** lo convierte en la historia principal; la de antes queda en sus versiones.
+  - **Borrar un borrador** lo borra con sus versiones, también de la copia de seguridad, y no se puede deshacer.
+- **Copia de seguridad:** elige una carpeta que no esté solo en este equipo: iCloud Drive, Dropbox, Google Drive o un
+  disco externo (Ghostwriter propone los que encuentra). Si quieres, añade también un repositorio privado y vacío de
+  GitHub u otro servicio; tiene que aceptar subidas sin pedir contraseña, por ejemplo con una clave SSH.
+  - Ghostwriter copia ahí todas las versiones y borradores cada vez que se guarda una versión, la tuya o la automática.
+  - En la carpeta deja una subcarpeta `Ghostwriter` con un archivo `.versiones.bundle` por historia (todas sus
+    versiones) y, en `textos/`, una copia normal de los textos que se abre sin Ghostwriter.
+- **Aviso:** arriba sale «⚠ Sin copia», «⚠ La copia falló» o «⚠ Copia antigua» (más de tres días con cambios sin
+  copiar). Pulsarlo abre la copia de seguridad.
+- **Recuperar:** en un equipo nuevo, instala Ghostwriter y abre **Más ▾ → Recuperar una copia…** (o el botón que sale
+  cuando no hay historias). Elige la carpeta o pega la dirección del repositorio, pulsa «Buscar historias» y luego
+  «Recuperar». La historia vuelve con todas sus versiones y borradores. Nunca pisa una historia que ya tengas.
+
+Por debajo, las versiones se guardan con git, en la carpeta oculta `.ghostwriter/versiones` de tus historias; no
+tienes que usarlo nunca. Si el Mac no tiene las herramientas de Apple que traen git, el panel ofrece instalarlas
+(gratis, unos minutos).
+
 En una historia que sigue un Word, el texto es de solo lectura (se escribe en Word) y las anotaciones van en
 «Fichas y reglas».
+
+## El grafo
+
+Ghostwriter lee tu historia como un grafo de grafos: siete capas (estructura, tiempo, lugares, personajes, objetos,
+quién sabe qué, trama y causas) que comparten puntos. Una escena está en todas: en su capítulo, en el tiempo, en un
+lugar, con unos personajes. No hay nada que rellenar aparte: sale de tus fichas y de las anotaciones del texto.
+
+- **Recorrer.** Pulsa un punto o un enlace del panel para ir a él, y ← para volver. El panel de una escena dice quién
+  está, dónde, cuándo, qué pasa en ella y cómo está todo al empezar. El de un personaje, un objeto, un secreto o un hilo
+  dice en qué escenas sale y qué cambia. Entre dos personajes, qué sienten y en qué escena cambia.
+- **Buscar** por nombre (o con la tecla `/`), quedarte con un **periodo** («Del 1990 al 2005»; lo que no se puede fechar
+  se queda) y ocultar **Capas**, que se recuerda en cada historia.
+- **¿Qué depende de esto?** Si cambias una escena o una ficha, qué escenas releer y por qué: quién vuelve a salir después
+  de morir, quién lleva más tarde un objeto, quién ya sabía un secreto. No cambia nada: es una lista para ti.
+- **Qué cambió**: los hechos que has añadido o quitado desde la última versión guardada (o desde otra que elijas), qué
+  escenas releer por ello y qué contradicciones aparecen o se arreglan. Reescribir una frase sin tocar los hechos no
+  cuenta. **Su historia**, en una ficha, dice cómo ha cambiado de versión en versión. Las dos necesitan
+  [versiones guardadas](#versiones-y-copias).
+- **Exportar** lo que ves: Mermaid, DOT (Graphviz), GraphML (yEd, Gephi, Cytoscape), JSON-LD o texto.
+
+Solo sabe lo que está anotado. Una escena sin anotaciones es un punto suelto, y «¿Qué depende de esto?» no ve lo que
+el texto da a entender sin decirlo.
+
+### Preguntar sobre la historia
+
+**Más ▾ → Preguntar sobre la historia…** (o **Preguntar…** en el Grafo) contesta preguntas con tus palabras: «¿Quién
+sabe lo de la venta antes de la escena 13?», «¿Qué tendría que releer si Julia no muere?». Contesta un modelo de tu
+equipo (`qwen3:8b`, con Ollama abierto): la historia no sale de él. Solo lee; no puede cambiar nada.
+
+Mientras contesta ves qué mira. Antes de dar por buena una respuesta, el programa le enseña las escenas que cita, con su
+texto, y le hace corregir lo que no existe. Los nombres y las escenas de la respuesta son enlaces al Grafo, para que lo
+compruebes. Suele tardar menos de medio minuto; con **Pensarlo más**, alrededor de un minuto, y acierta más con los porqués.
+
+Aun así es un modelo pequeño y se equivoca, sobre todo en los matices: puede decir «bastante» donde era «ciega», dejarse
+algo o contestar distinto a la misma pregunta hecha de otra forma. Fíate más de lo que dice el Grafo que de cómo lo
+cuenta. También funciona en la terminal: `.venv/bin/python asistente.py valdemora.ghost "¿Cuándo muere Julia?"`.
+
+## Sagas: varios libros de una obra
+
+Una saga junta varias historias como libros de una misma obra y comprueba que encajan. Los libros se enlazan **por el
+nombre**: la Clara del segundo es la Clara del primero, con lo que sabía, lo que llevaba y a quién conocía al acabar.
+
+**Más ▾ → Nueva saga…** te deja marcar los libros en el orden en que se leen. Después, al abrir la saga, **Libros** enseña
+tres cosas:
+
+- **Los libros en orden.** Arrástralos para cambiarlos de sitio, o usa las flechas. **+ Añadir un libro** pone otro al
+  final, y **Quitar de la saga** lo saca sin borrarlo. **Otro mundo…** es para un sueño o una versión alternativa: usa los
+  mismos nombres, pero no se compara con los demás.
+- **Lo que no encaja entre ellos**: alguien que muere en el primero y sale en el segundo, un objeto que cambia de manos
+  entre dos libros, lo que un libro da por sabido al empezar y no es así. Un botón te lleva a cada escena.
+- **Quién es quién**: en qué libros sale cada personaje, lugar, objeto, secreto y pregunta de la trama. Si dos se llaman
+  igual y no son el mismo, **Es otra persona** los separa. Si es el mismo con otro nombre, **Es la misma persona que…** los
+  une, y cuando dos nombres se parecen («Clara» y «Clara Ibarra») te lo pregunta.
+
+Si lo que choca está entero dentro de un libro, lo dice la tarjeta de ese libro («1 contradicción en este libro»): ábrelo
+para verla y arreglarla.
+
+**Los libros se avisan entre ellos.** Cada libro usa cosas de los demás: quién sigue vivo, quién lleva qué, quién sabe qué,
+qué preguntas siguen abiertas. Cuando cambias una en un libro, se enteran los que la usan, y solo esos:
+
+- **Al guardar**, una tarjeta te dice a qué libros afecta lo que acabas de cambiar, con un botón que te lleva a la escena. En
+  rojo si choca con ellos; en ámbar si no es un error, pero hay algo que conviene releer.
+- **En el libro afectado**, el aviso se queda esperando («1 aviso de otro libro», arriba) hasta que lo abras, aunque sea
+  otro día. También lo dice su tarjeta en la saga.
+- **Se va solo** si lo arreglas o lo deshaces, en cualquiera de los dos libros. Si no era un error, pulsa **Visto**.
+
+Cambiar una frase sin tocar sus hechos no avisa a nadie. Y no importa cómo cambie el libro: en el editor, en Word, al
+deshacer o fuera de Ghostwriter. La primera vez que se abre una saga no hay con qué comparar, así que se empieza a avisar
+desde ahí. Lo que ya se ha avisado se guarda en la carpeta `.ghostwriter`, no en tus libros.
+
+Dos personas que se llaman igual cuentan como una. Si algo no cuadra, la saga te lo **pregunta**: porque en un libro tendría
+dos años, o porque en uno el texto lo llama Rodrigo Peña y en otro Rodrigo Montealbán. Contestas **Son dos personas** o **Es
+la misma**, y no vuelve a preguntarlo. Si nada las distingue (ni fechas ni apellidos), no puede saberlo: dilo tú en «Quién es
+quién».
+
+Todo se puede deshacer, y nada de esto cambia tus libros: cada uno sigue siendo su propia historia, con su texto, sus
+avisos y sus versiones. Para escribir, ábrelo; arriba dice de qué saga es, y sus avisos con los demás salen como «Entre
+libros». Lo que un libro deja sin explicar y otro de la saga explica (una pregunta que se cierra tres libros después) no
+sale como aviso. Un cambio que impediría leer los libros juntos no se guarda. Y si falta un libro o tiene un error, la saga se abre
+igual y dice cuál es.
+
+El **Grafo** de una saga tiene todos sus libros a la vez: la ficha de un personaje dice qué le pasa en cada uno, y «¿Qué
+depende de esto?» sigue de un libro al siguiente. A quien cambia de nombre lo encuentras por cualquiera de ellos. Las escenas llevan delante su libro: la 3 del segundo es la `L2-3`.
+
+La pantalla escribe un archivo `.saga` de texto, que también puedes cambiar a mano (tus comentarios se conservan):
+
+```
+saga "Crónicas de Valdemora"
+libro "valdemora.ghost"
+libro "maquinaria.ghost"
+libro "cuentos.ghost" mundo Sueño    # pasa en otro mundo: no se compara con los demás
+distinto Clara en 2                  # la Clara del libro 2 es otra persona
+mismo Clara "Clara Ibarra"           # Clara Ibarra es Clara con otro nombre
+mismo Julia en 2                     # la Julia del libro 2 es la de siempre: que no lo pregunte
+```
+
+El ejemplo es `cronicas.saga`: «Las horas de Valdemora» y `maquinaria.ghost`, una continuación de 6 escenas. Tiene dos
+fallos entre libros puestos a propósito: Julia pone la mesa en el segundo aunque murió en el primero, y Tomás lleva una
+llave que tenía Clara (de este salen dos avisos).
+
+Hay otro más largo, `dos-caminos/dos-caminos.saga`: siete libros breves, sin fallos, con uno que pasa antes que el primero
+y personajes que cambian de nombre. Las situaciones recuerdan a propósito a *En busca del tiempo perdido*; el texto es
+original.
 
 ## Detalle de las vistas
 
@@ -204,6 +375,13 @@ Para arrancar desde la terminal en lugar de con `Ghostwriter.app`, usa el comand
 - **Organizar** mueve, renombra o borra una escena, o la cambia de capítulo. Se renumeran las demás y sus hechos las siguen.
   Una escena nueva entra en el capítulo de la de antes.
 - **Exportar a Word** crea un `.docx` con el texto. `*cursiva*` y `**negrita**` se convierten.
+- **Exportar a EPUB** crea un libro electrónico para Apple Books, Kobo, Google Play Libros o cualquier lector: portada
+  con el título y el autor (te lo pide la primera vez y lo recuerda), índice, un archivo por capítulo, `* * *` entre
+  escenas, cursivas, citas, listas y las imágenes de la carpeta `imagenes`. La raya de diálogo no se separa de su
+  palabra al cambiar de línea. Lo que va antes de la primera escena (una dedicatoria, un epígrafe) también sale. Las
+  imágenes de internet no caben en un EPUB, y las que no son PNG, JPEG, GIF ni WebP (las fotos HEIC del iPhone, por
+  ejemplo) no las abren los lectores: en su lugar va su texto, y la app te avisa. El libro pasa
+  [epubcheck](https://github.com/w3c/epubcheck), el validador que usan las tiendas.
 - **Buscar relaciones con IA** solo propone las que una frase nombra de forma explícita, así que se deja algunas.
 - **Buscar emociones con IA** propone una por personaje y escena. La psique no: la decides tú.
 - **Buscar hilos, objetos y muertes con IA** (en Trama) los propone, con heridas y color de ojos y pelo, para que los apruebes.
@@ -214,7 +392,18 @@ Para arrancar desde la terminal en lugar de con `Ghostwriter.app`, usa el comand
 ```bash
 .venv/bin/python ghostwriter.py revisar valdemora.ghost
 .venv/bin/python ghostwriter.py estado valdemora.ghost 9
+.venv/bin/python ghostwriter.py exportar valdemora.ghost --autor "Tu nombre"
 .venv/bin/python -m pytest -q
+```
+
+`exportar` guarda el `.epub` junto a la historia; `--como word` saca un `.docx` y `--salida` elige dónde guardarlo.
+
+El grafo, las sagas y las preguntas también tienen su orden:
+
+```bash
+.venv/bin/python grafo.py valdemora.ghost ficha personaje:Clara
+.venv/bin/python grafo.py valdemora.ghost capa personajes --formato dot
+.venv/bin/python asistente.py cronicas.saga "¿Qué no encaja entre los libros?" --consultas
 ```
 
 Para las pruebas: `.venv/bin/pip install pytest`. Funciona con Python 3.9 o más nuevo.
@@ -231,9 +420,9 @@ que no se puede leer no se guarda.
 ejemplo, están en [ARNES.md](ARNES.md). Los proyectos son un `.ghost` y un `.md` normales: se abren en la app, y su
 «Deshacer» deshace lo que haya escrito el modelo.
 
-```bash
-claude mcp add ghostwriter -- "$PWD/.venv/bin/python" "$PWD/arnes.py" ~/Documents/Ghostwriter mcp
-```
+El modelo tiene que correr en tu equipo, como el resto de la IA de Ghostwriter: un programa de IA local lo arranca
+con `.venv/bin/python arnes.py ~/Documents/Ghostwriter mcp`. No lo conectes a un asistente que funcione en
+internet: tu novela saldría del equipo.
 
 El núcleo garantiza que la historia no se contradiga. Para la prosa hay tres revisiones más, que el modelo tiene que
 cerrar antes de que el libro cuente como terminado:
@@ -255,6 +444,35 @@ reescribiendo la escena o con «descartar» y un motivo, que queda escrito. En l
 
 Esto ayuda, pero no garantiza un libro bueno: el crítico local acierta en lo evidente y a veces marca cosas que
 funcionan. Por eso se puede descartar.
+
+### El escritor local
+
+[escritor.py](escritor.py) es un modelo de tu equipo (`qwen3:8b`, con Ollama) que escribe un libro a través del arnés,
+de principio a fin:
+
+```
+.venv/bin/python escritor.py ~/Documents/Ghostwriter piano --idea "Una afinadora de pianos llega en invierno a un balneario cerrado…" --escenas 6
+```
+
+1. **El plan.** El modelo propone personajes, lugares, secretos, preguntas, objetos, capítulos y escenas. Antes de
+   escribir una línea, el núcleo comprueba el plan entero, como si cada escena ya contara lo que le toca: alguien que
+   revela lo que no sabe, un padre más joven que su hija, un muerto que vuelve, una pregunta que nadie responde, un
+   secreto que el lector nunca sabrá… Lo que falla vuelve al modelo con las palabras del núcleo, y el modelo corrige.
+2. **Las escenas, en orden.** El modelo escribe solo la prosa, con lo que sabe y lleva cada personaje y el final de la
+   escena anterior. Las anotaciones las pone el programa a partir del plan, así que la escena cumple lo que debe. El
+   estilo y las pistas (alguien presente a quien el texto no nombra) vuelven al modelo: lo que tiene su frase (una
+   palabra repetida, una frase hecha) se arregla frase a frase, y lo que es de toda la escena, reescribiéndola. El
+   arreglo solo se queda si mejora.
+3. **La revisión.** El auditor y el crítico leen cada escena; lo que señalan vuelve al modelo para otra reescritura.
+   Lo que quede abierto lo ves en la app, en «Pulir la escena», para decidir tú.
+
+El plan queda en el `.ghost` con comentarios (la idea, quién es cada uno, qué pasa en cada escena). Puedes cambiarlo en
+la app y volver a llamar al escritor sin `--idea`: sigue donde lo dejó y escribe solo lo que falta. Todo lo que escribe
+se deshace con «Deshacer». Opciones: `--palabras` por escena (500), `--sin-revision` (más rápido, sin auditor ni
+crítico), `--rondas` de arreglos por escena (2) y `--modelo`. Nada sale del equipo: habla solo con Ollama en `localhost`.
+
+Un modelo de 8B escribe una historia coherente, porque el núcleo no le deja otra, pero no un libro bueno: la prosa
+suele ser plana y repetitiva. Tómalo como un primer borrador que se puede leer y corregir.
 
 ## Extraer hechos con IA (en local)
 
@@ -316,7 +534,7 @@ Antes de las escenas:
 | Línea | Significado |
 |---|---|
 | `historia "título"` · `manuscrito "valdemora.md"` | Título y texto donde se buscan las citas |
-| `personaje Marta [nace 1992-05-02]` | La fecha puede ser año, mes o día |
+| `personaje Marta [nace 1992-05-02]` | La fecha puede ser año, mes o día, o aproximada: `nace hacia 1992` |
 | `lugar Café [en Madrid]` | Un lugar puede estar dentro de otro |
 | `viaje Madrid Lima 12h` | Duración mínima, en ambos sentidos |
 | `secreto hermanos "descripción"` | Algo que se puede saber o ignorar |
@@ -337,7 +555,8 @@ trasfondo venta "Ramón vende el albarelo"
   deja Ramón albarelo porque "lo vende para pagar el casino"
 ```
 
-En un trasfondo no van `debe`, hilos, `lector`, `presenta`, `soliloquio`, `aparte` ni `menciona`: son cosas del libro.
+En un trasfondo no van `debe`, hilos, `lector`, `presenta`, `soliloquio`, `aparte`, `menciona` ni `mismo`: son cosas
+del libro. Una mentira sí (`version … a …`), si dices a quién se la contaron.
 
 Dentro de `escena ID "título"`:
 
@@ -345,9 +564,12 @@ Dentro de `escena ID "título"`:
 |---|---|
 | `cuando 2026-05-01 [18:00]` · `dura 1h` | Fecha e inicio; duración |
 | `cuando 11-18` · `dia lunes` | Una fecha sin decir el año; el día de la semana |
+| `cuando hacia 1990` | Más o menos: de 1988 a 1992. `hacia 1990-05` es de abril a junio; `hacia 1990-05-12`, tres días antes o después |
+| `cuando antes de 1990` · `cuando después de 1990` · `cuando entre 1988 y 1990` | Una fecha abierta o un intervalo |
 | `dato Marta "color de los ojos" "negros"` | Lo que dice el texto aquí |
 | `cambia Marta "color de los ojos" "azules" [porque "lentillas"]` | Desde aquí es otra cosa |
 | `tras 5 [al menos 2h] [como mucho 1d]` | Orden respecto a otra escena |
+| `durante 5` | Empieza mientras pasa la escena 5 |
 | `en Café` · `presentes Marta, Luis` | Lugar y personajes |
 | `edad Marta 34` | Edad que afirma el texto |
 | `descubre Marta hermanos` | Se entera por primera vez |
@@ -355,7 +577,9 @@ Dentro de `escena ID "título"`:
 | `revela Marta hermanos a Inés` | Lo sabe y se lo cuenta a otro |
 | `soliloquio Marta [hermanos]` | Habla para sí; lo que revela lo sabe el lector, nadie más |
 | `aparte Marta [hermanos]` | Lo dice delante de otros sin que lo oigan; lo sabe el lector, nadie más |
-| `intencional lugar "es un sueño"` | Acepta un choque (`tiempo`, `edad`, `lugar`, `conocimiento`, `vida`, `dato`) |
+| `version Luis soborno "el dinero era de una herencia" a Marta` | Le cuenta algo que no es la verdad del secreto. Sin `a`, se lo cuenta solo al lector |
+| `mismo Luis Desconocido` | Aquí se descubre que dos nombres son la misma persona |
+| `intencional lugar "es un sueño"` | Acepta un choque (`tiempo`, `edad`, `lugar`, `conocimiento`, `vida`, `dato`, `identidad`) |
 | `pendiente "texto"` | Hueco de trama por resolver |
 | `debe muere Luis` | El plan: lo que la escena tiene que contar. No es cierto hasta que el texto lo anote; mientras, queda pendiente |
 
@@ -445,6 +669,15 @@ A `coge`, `usa`, `da`, `deja`, `muestra`, `vinculo` y `contradice`, `porque "mot
   También avisa de un soliloquio con gente delante (es un aparte), de un aparte sin nadie (es un soliloquio) y de
   quien habla sin estar entre los presentes. El ejemplo tiene soliloquios de Inés (escena 6) y de Tomás (escena 16), y
   apartes de Vidal (escena 9) y de Inés (escena 22).
+- La verdad es lo que dice la ficha del secreto. Con `version`, quien ya sabe la verdad miente y quien no la sabe se
+  equivoca: lo decide el núcleo, no hace falta decirlo. Quien la oye se la cree hasta que se entera de la verdad, y no
+  cuenta como que lo sabe: si después habla del secreto, avisa («solo consta lo que le contó Vidal en la escena 9»).
+  También avisa si alguien le cuenta a la misma persona dos versiones distintas. Con el lector pasa igual, en el orden
+  del libro. En el ejemplo, Vidal le miente a Clara en la escena 9.
+- `mismo` vale para toda la historia, también para las escenas de antes: si son la misma persona, no pueden estar en dos
+  sitios a la vez, ni juntos en una escena (salvo en la que se descubre), ni tener dos edades, ni volver uno después de
+  que muera el otro; y lo que sabe o lleva uno lo sabe y lo lleva el otro. El lector no lo sabe hasta esa escena. En el
+  ejemplo, el forastero de la escena 1 resulta ser Vidal en la 22.
 - Usar un objeto que no había salido antes en el libro avisa: parece caído del cielo.
 - Las presentaciones solo se revisan si usas `presenta` al menos una vez.
 - Una herida sin curar no avisa; el Médium la recuerda en cada escena.

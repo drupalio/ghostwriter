@@ -1,0 +1,60 @@
+# Sexto libro. La mujer encerrada, la mujer que se va. Aquí el narrador tiene por fin nombre.
+historia "La ausente"
+manuscrito "6-ausente.md"
+
+personaje Emilio nace 1882-07-10      # el narrador: es Marina quien dice su nombre
+personaje Marina nace 1883-02
+personaje Jacinta nace 1845
+personaje Andrea nace 1882
+personaje Fabián nace 1848
+personaje "Eulalia Bringas" nace 1850
+personaje Consuelo
+
+lugar México
+lugar Casa en México
+lugar "Salón de los Bringas" en México
+lugar Tlacotalpan
+viaje México Tlacotalpan 14h
+
+secreto consuelo "Marina y Consuelo Lara se quisieron" abierto "no se sabrá nunca del todo"
+secreto fabián "Don Fabián ama a los hombres y vive escondiéndolo"
+sabe Marina consuelo
+sabe Consuelo consuelo
+sabe Emilio fabián
+
+hilo marina "¿Quién es Marina?"
+hilo escribir "¿Escribirá alguna vez en el cuaderno de su abuela?" abierto "se cierra en el séptimo libro"
+
+objeto partitura de Consuelo
+objeto cuaderno de Emilio
+
+psique Emilio deseo "saberlo todo de Marina"
+psique Marina rasgo "miente sin necesidad"
+vinculo Emilio Marina afecto 3 confianza -2
+vinculo Marina Emilio afecto 2 confianza 1
+
+trasfondo regalo "Consuelo le regala a Marina el manuscrito de su padre"
+  cuando 1903-08
+  presentes Consuelo, Marina
+  da Consuelo partitura a Marina
+
+capitulo "I. La casa cerrada"
+escena 1 "Un nombre"
+escena 2 "El septeto"
+
+trasfondo salida "Marina se va antes de que amanezca"
+  cuando 1909-04-20 05:00
+  en Casa
+  presentes Marina, Jacinta
+  deja Marina partitura en Casa
+
+capitulo "II. Los baúles"
+escena 3 "El piano"
+
+trasfondo fiebre "Marina muere de fiebres"
+  cuando 1909-06-02
+  en Tlacotalpan
+  presentes Marina
+  muere Marina
+
+escena 4 "Dos versiones"

@@ -34,6 +34,26 @@ y qué te falta por contar.
      estilo, no para quitarte trabajo.
 4. **`comprobar`**: `compila` y `completa` dicen que la historia encaja y que se ha contado todo lo prometido.
    **`terminado`** exige además todas las escenas escritas y revisadas, sin hallazgos abiertos.
+5. **El libro**: `python ghostwriter.py exportar CARPETA/PROYECTO.ghost --autor "Nombre"` lo saca en EPUB, sin
+   anotaciones ni notas, con portada, índice y un archivo por capítulo (`--como word` para un `.docx`).
+
+Para orientarte en un libro largo, sin cambiar nada:
+
+- **`grafo`**: la historia como un grafo de grafos. Sin nada más, sus capas y capítulos; con `ver`, una escena
+  (`escena:8`), una ficha (`personaje:Clara`, `objeto:llave`, `secreto:venta`, `hilo:carta`…) o una capa
+  (`capa:tiempo`). Cada nombre lleva entre corchetes el identificador con el que pedirlo. `desde` y `hasta` lo dejan en
+  un periodo.
+- **`buscar`**: el identificador de algo por su nombre.
+- **`impacto`**: antes de cambiar una escena o una ficha, qué escenas dependen de ella y por qué. Reléelas después.
+- **`cambios`**: qué hechos han cambiado desde la última versión guardada en la app, qué releer y qué contradicciones
+  aparecen o se arreglan.
+- **`saga`**: si el libro es parte de una obra (`NOMBRE.saga`), sus libros y lo que no encaja entre ellos. `grafo`,
+  `buscar` e `impacto` aceptan `NOMBRE.saga` como proyecto; allí la escena 3 del segundo libro es `escena:L2-3`.
+
+Si el libro es de una saga, `escribir`, `declarar` y `comprobar` pueden traer `otros_libros`. En `afecta_a`, a qué libros
+afecta lo que has cambiado en este: un `choque` es un error entre los dos y hay que arreglarlo; un `cambio` solo pide releer.
+`acaba_de_pasar` dice si lo ha provocado este último paso. En `le_afecta`, lo que han cambiado los otros y este usa, con las
+escenas que releer.
 
 Si el plan tiene que cambiar (pasa a menudo: escribir enseña), lee la `teoria`, cámbiala y vuelve a `declarar`.
 `deshacer` vuelve atrás el último `declarar` o `escribir`.
@@ -57,8 +77,9 @@ Si el plan tiene que cambiar (pasa a menudo: escribir enseña), lee la `teoria`,
   llega a saber, salvo los marcados `abierto`.
 - Las **pistas** no bloquean, pero dicen lo que el núcleo no puede ver: una escena sin anclar en el tiempo, alguien
   presente a quien el texto no nombra, alguien nombrado que no consta como presente.
-- Un choque buscado a propósito (un sueño, una mentira, un recuerdo) se declara con
-  `intencional TIPO "motivo"`, y deja de bloquear.
+- Un choque buscado a propósito (un sueño, un recuerdo) se declara con `intencional TIPO "motivo"`, y deja de bloquear.
+  Una mentira no es un choque: se anota con `version`, y el núcleo lleva la cuenta de quién se la cree. Si dos
+  personajes resultan ser el mismo, `mismo` en la escena que lo descubre.
 - **Las anotaciones tienen que ser verdad.** El núcleo se cree lo que anotas; el auditor lo vigila. Si una escena no
   cuenta lo que anota, cambia una de las dos cosas.
 - Coherente no es lo mismo que bueno. El núcleo garantiza que la historia no se contradiga; el estilo, el auditor y
@@ -156,11 +177,18 @@ trasfondo venta "Ramón vende el albarelo"
 
 ## Conectarlo
 
-Como servidor MCP (por ejemplo, en Claude Code):
+Como servidor MCP, para un programa de IA que corra en este equipo con un modelo local. En su configuración de
+servidores MCP:
 
 ```
-claude mcp add ghostwriter -- /ruta/a/ghostwriter/.venv/bin/python /ruta/a/ghostwriter/arnes.py /carpeta/de/historias mcp
+{"mcpServers": {"ghostwriter": {"command": "/ruta/a/ghostwriter/.venv/bin/python",
+                                "args": ["/ruta/a/ghostwriter/arnes.py", "/carpeta/de/historias", "mcp"]}}}
 ```
+
+No lo conectes a un asistente que funcione en internet: la novela no debe salir del equipo del escritor.
+
+Si no tienes un programa así, [escritor.py](escritor.py) hace de modelo con Ollama: planea, escribe y revisa a través
+de este mismo arnés (en el README, «El escritor local»).
 
 Sin MCP, desde la terminal: cada orden contesta en JSON, y `declarar` y `escribir` leen el texto de la entrada.
 
@@ -169,6 +197,8 @@ python arnes.py CARPETA estado carta 2
 python arnes.py CARPETA escribir carta 2 < escena2.md
 python arnes.py CARPETA revisar carta 2
 python arnes.py CARPETA descartar carta 2-1a2b3c4d "Es la voz del narrador, a propósito"
+python arnes.py CARPETA grafo carta personaje:Elena
+python arnes.py CARPETA impacto carta escena:2
 ```
 
 El auditor y el crítico necesitan Ollama abierto con el modelo de la IA (`qwen3:8b`); otro se elige con la variable

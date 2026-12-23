@@ -1,0 +1,65 @@
+# Primer libro de «Los dos caminos». La infancia en San Telmo, recordada veinte años después.
+historia "El patio de los naranjos"
+manuscrito "1-patio.md"
+
+personaje Narrador nace 1882-07-10
+personaje Refugio nace 1821
+personaje Amparo nace 1858
+personaje Jacinta nace 1845
+personaje Urrutia
+personaje Beatriz nace 1881-11
+personaje Lara
+personaje Consuelo
+personaje Leonor
+personaje Germán
+personaje Dama                      # la de rosa: quién es se descubre en el tercer libro
+
+relacion Refugio "madre de" Amparo
+relacion Amparo "madre de" Narrador
+relacion Urrutia "padre de" Beatriz
+relacion Lara "padre de" Consuelo
+relacion Germán "tío de" Narrador
+
+lugar "San Telmo"
+lugar Patio en "San Telmo"
+lugar Iglesia en "San Telmo"
+lugar Río en "San Telmo"
+lugar México
+lugar Casa en México
+lugar "Casa de Germán" en México
+viaje "San Telmo" México 10h
+
+secreto sonata "El maestro Lara, organista de San Telmo, es el autor de la sonata" abierto "se descubre en el tercer libro"
+secreto caminos "Los dos caminos de San Telmo se juntan detrás del cerro" abierto "se descubre en el séptimo libro"
+sabe Lara sonata
+sabe Consuelo sonata
+sabe Beatriz caminos
+
+hilo escribir "¿Escribirá alguna vez en el cuaderno de su abuela?" abierto "se cierra en el séptimo libro"
+hilo dama "¿Quién es la dama de rosa?" abierto "se cierra en el tercer libro"
+
+objeto cuaderno de Refugio
+objeto partitura de Lara
+
+psique Narrador deseo "escribir"
+psique Narrador miedo "la noche"
+vinculo Narrador Refugio afecto 3 confianza 3
+vinculo Narrador Amparo afecto 3 confianza 2
+
+capitulo "I. El membrillo"
+escena 1 "Una taza de azahar"
+
+capitulo "II. San Telmo"
+escena 2 "La noche de la visita"
+escena 3 "El camino del río"
+escena 4 "El camino de la hacienda"
+
+trasfondo entierro "Muere el maestro Lara"
+  cuando 1893-02-03
+  presentes Lara, Consuelo
+  en "San Telmo"
+  da Lara partitura a Consuelo
+  muere Lara
+
+capitulo "III. México"
+escena 5 "La dama de rosa"
