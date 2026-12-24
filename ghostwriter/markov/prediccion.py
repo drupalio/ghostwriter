@@ -9,7 +9,7 @@ from __future__ import annotations
 import random
 
 from ghostwriter.manuscrito.prosa import frases
-from ghostwriter.markov import discurso, fichas, gramatica, hechos
+from ghostwriter.markov import discurso, fichas, gramatica, hechos, voces
 from ghostwriter.markov.cadena import FIN, INICIO, sin_haber_leido
 from ghostwriter.markov.corpus import Seleccion
 from ghostwriter.markov.generador import Generador, tiene_cuerpo
@@ -24,7 +24,11 @@ def _candidato(texto, probabilidad, modelo, factores=(), **mas):
 
 def _generador(encargo, cadenas):
     leido = [frase for _, texto in encargo.corpus.fichas(Seleccion()) for parrafo in texto for frase in parrafo]
-    return Generador(cadenas["lexica"], cadenas["sintactica"], leido, encargo.semilla)
+    obra = next((modelo for modelo in encargo.modelos if modelo.donde), Seleccion())  # o su saga, si es de una
+    narra = Seleccion(obra.donde, voces.NARRA)
+    contado = [texto for _, texto in encargo.corpus.fichas(narra)]
+    presentes = [nombre.split()[0] for nombre in encargo.contexto.get("present") or ()]
+    return Generador(cadenas["lexica"], cadenas["sintactica"], leido, encargo.semilla, contado, presentes)
 
 
 # 1. Continuar una frase
@@ -38,17 +42,33 @@ def de_frase(encargo, cadenas):
     for ficha, p in generador.siguientes(empieza, encargo.cuantos + 1):
         if ficha != FIN and not ficha.isdigit():
             salen.append(_candidato(ficha, p, "lexical", cadenas["lexica"].factores(empieza, ficha), form="word"))
-    frases_nuevas = {}
-    for _ in range(INTENTOS * encargo.cuantos):
-        frase = generador.frase(empieza)
-        if frase and _acaba(empieza, frase):
-            frases_nuevas.setdefault(tuple(frase), generador.tropiezo(frase, empieza))
-    for frase in _variadas(frases_nuevas, encargo.cuantos):
+    for frase in _alternadas(
+        _variadas(
+            dict.fromkeys(_nuevas(generador, generador.con_acciones, empieza, encargo.cuantos), 0), encargo.cuantos
+        ),
+        _variadas(_nuevas(generador, generador.frase, empieza, encargo.cuantos), encargo.cuantos),
+        encargo.cuantos,
+    ):
         bits = generador.bits(frase, empieza)
         texto = fichas.unir(frase, empieza=not empieza)
         factores = cadenas["lexica"].factores(empieza, frase[0])
         salen.append(_candidato(texto, 2**-bits, "lexical", factores, form="sentence", bits=round(bits, 2)))
     return {"candidates": salen[: 2 * encargo.cuantos]}
+
+
+def _nuevas(generador, escribe, empieza, cuantas):
+    """{frase: lo que tropieza quien la lee}"""
+    escritas = (escribe(empieza) for _ in range(INTENTOS * cuantas))
+    return {tuple(frase): generador.tropiezo(frase, empieza) for frase in escritas if frase and _acaba(empieza, frase)}
+
+
+def _alternadas(seguras, sueltas, cuantas):
+    """Dos hechas con acciones enteras por cada una escrita palabra a palabra, que sorprende más y se entiende menos."""
+    seguras, sueltas, salen = list(seguras), list(sueltas), []
+    while len(salen) < cuantas and (seguras or sueltas):
+        de = sueltas if sueltas and (len(salen) % 3 == 2 or not seguras) else seguras
+        salen.append(de.pop(0))
+    return salen
 
 
 def _acaba(empieza, frase):
@@ -68,7 +88,7 @@ def _a_medias(encargo):
 def _variadas(frases_nuevas, cuantas):
     """Las que mejor se leen, sin dos que empiecen igual."""
     vistas = set()
-    for frase, _ in sorted(frases_nuevas.items(), key=lambda una: (una[1], una[0])):
+    for frase, _ in sorted(frases_nuevas.items(), key=lambda una: una[1]):
         if frase[:3] not in vistas:
             vistas.add(frase[:3])
             yield frase
@@ -92,8 +112,10 @@ def de_parrafo(encargo, cadenas):
         if not plan or plan in planes:
             continue
         planes.add(plan)
-        parrafo = [frase for frase in (generador.con_forma(forma, prefiere=pega) for forma in plan) if frase]
-        if len(parrafo) != len(plan):
+        parrafo = []
+        for forma in plan:
+            parrafo.append(generador.con_forma(forma, prefiere=pega, tras=filter(None, parrafo)))
+        if None in parrafo:
             continue
         texto = " ".join(fichas.unir(frase) for frase in parrafo)
         factores = cadenas["discursiva"].factores(antes, plan[0])

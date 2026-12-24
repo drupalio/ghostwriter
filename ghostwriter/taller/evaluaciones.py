@@ -26,8 +26,8 @@ CUANTAS = 5
 class Evaluaciones:
     """Une los tres motores con la carpeta: de aquí para abajo ninguno sabe de archivos ni de la app."""
 
-    def __init__(self, carpeta, biblioteca, grafos, tareas, turno):
-        self.carpeta, self.biblioteca, self.grafos = carpeta, biblioteca, grafos
+    def __init__(self, carpeta, biblioteca, sagas, grafos, tareas, turno):
+        self.carpeta, self.biblioteca, self.sagas, self.grafos = carpeta, biblioteca, sagas, grafos
         self.tareas, self.turno = tareas, turno
         self.almacen = Almacen(carpeta.raiz)
         self.director = Director(self.almacen)
@@ -72,8 +72,9 @@ class Evaluaciones:
     def arranques(self, nombre, escena):
         """La «prediccion» con unas frases sueltas para seguir una escena. Tarda: las relee el modelo local, si está."""
         self._poner_al_dia(nombre)
-        prosa = self._nucleo(nombre)[2].get(escena, "")
-        return self._releidas(nombre, "predict_paragraph", prosa, ARRANQUES)
+        _, nucleo, prosas = self._nucleo(nombre)
+        contexto = {"present": nucleo.historia.escenas[escena].presentes} if escena in nucleo.historia.escenas else {}
+        return self._releidas(nombre, "predict_paragraph", prosas.get(escena, ""), ARRANQUES, context=contexto)
 
     # Cada motor por su lado
 
@@ -111,11 +112,22 @@ class Evaluaciones:
 
     def _markov(self, nombre, operacion, texto="", **mas):
         peticion = {"engine": "markov", "operation": operacion, "context_id": nombre, "text": texto, **mas}
-        return self.director.pedir(contratos.sellar("peticion-prediccion", {"models": [f"obra:{nombre}"], **peticion}))
+        saga, _ = self.sagas.companeros(nombre)
+        modelos = [*([f"saga:{saga}"] if saga else []), f"obra:{nombre}"]
+        return self.director.pedir(contratos.sellar("peticion-prediccion", {"models": modelos, **peticion}))
 
     def _poner_al_dia(self, nombre):
-        _, nucleo, prosas = self._nucleo(nombre)
-        self.director.corpus.aprender_historia(nombre, nucleo.libro, prosas)
+        """Markov, al día con lo último guardado de este libro y de los demás de su saga. Solo vuelve a leer las escenas
+        que han cambiado."""
+        saga, otros = self.sagas.companeros(nombre)
+        for libro in [nombre, *otros]:
+            try:
+                _, nucleo, prosas = self._nucleo(libro)
+            except (ErrorGhost, OSError):
+                if libro == nombre:
+                    raise
+                continue  # otro libro a medio escribir no impide seguir con este
+            self.director.corpus.aprender_historia(libro, nucleo.libro, prosas, {"saga": saga})
 
     # Evaluar
 
@@ -187,8 +199,7 @@ class Evaluaciones:
         return caso.preparar(nombre, propuesta, texto, nucleo, prosas, motores, self.turno)
 
     def _aprender(self, este):
-        """Markov, al día con lo último guardado. Solo vuelve a leer las escenas que han cambiado."""
-        self.director.corpus.aprender_historia(este.archivo, este.historia, este.prosas)
+        self._poner_al_dia(este.archivo)
 
     def _recordar(self, nombre):
         guardados.recordar(self.almacen, nombre, modelo.exportar(self.grafos.de_historia(nombre)))

@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import re
 
-from ghostwriter.evaluador.caso import prueba
+from ghostwriter.evaluador import suposiciones
+from ghostwriter.evaluador.caso import IDEA, TEXTO, prueba
 from ghostwriter.ia.asistente.reconocer import AL_REVES
 from ghostwriter.ia.lectura import citas
 from ghostwriter.lenguaje.sintaxis import con_y, llano
@@ -28,7 +29,9 @@ def entrada(caso, _antes):
     }
     parientes, dudas, consta = _parientes(caso, salen["characters"])
     lugar, duda = _sitio_de(caso, texto, parientes)
-    lugar = lugar or _donde_pasa(texto, caso.historia.lugares)
+    if caso.clase == IDEA and not caso.propuesta["facts"] and suposiciones.nada_pasa(texto):
+        dudas.insert(0, _duda(texto.strip(" ."), "es una suposición. Di qué pasa de verdad en la escena"))
+    lugar = lugar or _donde_pasa(texto if caso.clase == TEXTO else suposiciones.lo_que_pasa(texto), historia.lugares)
     if lugar and lugar not in salen["places"]:
         salen["places"].append(lugar)
     return {

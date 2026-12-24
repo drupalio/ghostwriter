@@ -68,7 +68,8 @@ Cada hecho lleva su certeza: `CONFIRMED` (lo escribiste o lo aprobaste), `INFERR
 Lo que solo se deduce nunca da una contradicción segura: da un aviso «si lo he entendido bien».
 
 **Instalarlo.** En un Mac con chip de Apple y macOS 15 o posterior no hay que hacer nada: viene compilado en `lean/bin` (3 MB). No
-lleva firma de Apple, así que si bajas Ghostwriter con el navegador, macOS lo retiene; el instalador te pregunta si lo permites.
+lleva firma de Apple, así que si bajas Ghostwriter con el navegador, macOS lo retiene; el instalador te pregunta si lo permites. Si lo bajas
+con `git clone`, no lo retiene.
 
 En cualquier otro equipo se compila una vez con Lean 4.37.1 (unos 650 MB de descarga, de
 [leanprover/lean4](https://github.com/leanprover/lean4/releases)):
@@ -88,16 +89,19 @@ Son cadenas de Markov de varios órdenes, con suavizado y con vuelta a contextos
 |---|---|
 | Palabras | Qué palabra sigue a otras |
 | Construcción | Qué clase de palabra sigue a otra |
+| Acciones | Qué hace alguien después de hacer otra cosa: «dobló la carta», «no miró atrás» |
 | Hechos | Qué paso de la trama sigue a otro: se abre un hilo, se cuenta un secreto, alguien muere |
 | Discurso | Cómo se alternan acción, descripción, diálogo y pensamiento, y cómo es cada escena |
 | Estilo | El perfil de un texto frente a otro: largo de las frases, puntuación, vocabulario |
 
-Aprende de tus historias al evaluarlas, y solo relee las escenas que han cambiado. Hay un modelo por obra, por narrador y por
-personaje. Con `aprender` le das textos de referencia, y con `aprender … --olvidar` los olvida. De todo lo que lee guarda una copia
+Aprende de tus historias al evaluarlas, y solo relee las escenas que han cambiado. Un libro de una saga aprende también de los
+demás. Hay un modelo por saga, por obra, por narrador y por personaje. Con `aprender` le das textos de referencia, y con `aprender … --olvidar` los olvida. De todo lo que lee guarda una copia
 comprimida en tu equipo, para no proponerte frases que ya existen. Con la misma semilla contesta siempre lo mismo.
 
-Una frase solo sale si cada palabra se ha leído detrás de las de antes, si hay un verbo por oración y si concuerda. Con Ollama
-abierto, el modelo local relee cada una y descarta las que cuentan algo imposible ([repaso.py](ghostwriter/evaluador/repaso.py)); no
+Las frases salen de dos maneras. La mayoría encadena acciones enteras que el libro ya ha contado de alguien, y a veces se las da
+a otro personaje de la escena: «Mateo dobló la carta y se levantó sin contestar» ([oraciones.py](ghostwriter/markov/oraciones.py)).
+Lo que solo vale para una persona («se quedó quieta», «miró a su padre») no cambia de dueño. Las demás van palabra a palabra, y
+solo salen si cada una se ha leído detrás de las de antes, si hay un verbo por oración y si concuerdan. Con Ollama abierto, el modelo local relee cada una y descarta las que cuentan algo imposible ([repaso.py](ghostwriter/evaluador/repaso.py)); no
 escribe ni cambia ninguna. Si no queda ninguna buena, no se enseña nada.
 
 ## En la terminal
@@ -135,9 +139,12 @@ borras pierdes eso, nunca la novela.
 - **Lean no sabe si algo está bien escrito.** Eso no se puede demostrar, y fingirlo sería engañarte. Cada dictamen dice qué ha
   quedado sin mirar.
 - **Markov no entiende la historia.** Sus pasos de trama se prueban con el núcleo antes de enseñarlos. Sus frases son sueltas: se
-  leen bien, pero no saben qué ha pasado. Con un solo libro salen pocas, y sin Ollama se cuela alguna rara.
+  leen bien, pero no saben qué ha pasado, y repiten acciones que ya están en tu libro. Con un libro corto en el que casi nadie
+  hace nada (mucha descripción, mucho recuerdo) salen pocas.
 - **Lo que se aparta del estilo no es un error**, y así se dice.
 - **Sin modelo local, la idea se lee por los nombres**: reconoce personajes, lugares, muertes y secretos, y poco más. Con él
-  entiende mejor, y también se equivoca: si duda de quién está en la escena te lo pregunta, y siempre puedes corregir los
-  hechos antes de fiarte del resultado.
+  entiende mejor, y también se equivoca. Si duda de quién está en la escena o de dónde pasa, te lo pregunta, y siempre puedes
+  corregir los hechos antes de fiarte del resultado. Lo que en la idea solo se teme, se promete, se finge o se cuenta no se toma
+  por hecho ([suposiciones.py](ghostwriter/evaluador/suposiciones.py)). De «Si Teresa muriera, Irene no volvería» no saca nada:
+  te pregunta qué pasa de verdad.
 - **Nadie valora si una idea es buena.** Dice si cabe, qué deja sin resolver y si es previsible.

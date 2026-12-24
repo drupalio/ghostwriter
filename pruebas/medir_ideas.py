@@ -1,4 +1,4 @@
-"""Mide cómo de bien se leen las ideas: python pruebas/medir_ideas.py [valdemora|triaca]. Necesita Ollama abierto.
+"""Mide cómo de bien se leen las ideas: python pruebas/medir_ideas.py [valdemora|triaca][-enrevesadas]. Necesita Ollama abierto.
 
 No es una prueba automática: un modelo local no contesta igual en todas partes. Sirve para saber si un cambio en la
 lectura (evaluador/descomponer.py) mejora o empeora. Cada idea lleva los hechos que de verdad cuenta; entre paréntesis,
@@ -104,6 +104,67 @@ Irene despierta en el piso de Valencia y no encuentra a su madre.
   en Piso; está Irene
 """,
 }
+# Las que más cuestan: lo que se supone, se teme, se niega, se promete o se dice de lejos no ha pasado.
+IDEAS["valdemora-enrevesadas"] = """
+Si Vidal muriera, Mateo se quedaría con la finca.
+  (está Mateo); (está Vidal)
+¿Y si Vidal muere en su finca?
+  en Finca; está Vidal; muere Vidal
+Si Tomás se enterara de la venta, echaría a Inés del taller.
+  (está Tomás); (está Inés)
+Clara está a punto de contarle a Tomás que Inés vendió la maquinaria, pero se calla.
+  está Clara; está Tomás
+Tomás promete que irá a Madrid a ver a Clara.
+  está Tomás; (está Clara)
+Inés teme que Mateo le cuente a Clara lo de la venta.
+  está Inés
+Lucía finge que Tomás ha muerto para que Clara vuelva a Valdemora.
+  está Lucía; (está Clara)
+Clara llama por teléfono a Inés desde Madrid.
+  está Clara; en Madrid; (está Inés); (en Estudio)
+Mateo no le dice a nadie que ha visto a Vidal en el taller.
+  está Mateo
+Vidal escribe a Tomás una carta donde admite que compró la maquinaria.
+  está Vidal
+Aunque Inés se lo prohíbe, Clara entra en la torre.
+  en Torre; está Clara; (está Inés)
+Nadie sabe si Vidal ha muerto.
+  (está Vidal)
+Mateo le jura a Clara que Tomás no murió en la torre.
+  está Mateo; está Clara
+En vez de ir a la finca, Clara se queda en el taller con su padre.
+  en Taller; está Clara; está Tomás
+"""
+IDEAS["triaca-enrevesadas"] = """
+Si Pilar muriera, nadie abriría el armario de la farmacia.
+  (está Pilar)
+¿Y si Andrés muere en el bar?
+  en Bar; está Andrés; muere Andrés
+Si Irene se enterara de lo que pasó con el albarelo, no volvería a hablar con Pilar.
+  (está Irene); (está Pilar)
+Pilar está a punto de decirle a Irene quién vendió el albarelo, pero entra Andrés.
+  está Pilar; está Irene; está Andrés
+Andrés asegura que irá a Valencia a hablar con Teresa.
+  está Andrés; (está Teresa)
+Teresa teme que Pilar le cuente a Irene lo de la acusación.
+  está Teresa
+Andrés finge que Pilar ha muerto para quedarse con la farmacia.
+  está Andrés
+Irene llama a Teresa desde la farmacia y le pregunta por Ramón.
+  en Farmacia; está Irene; (está Teresa)
+Pilar no le cuenta a nadie que Ramón vendió el albarelo.
+  está Pilar
+Ramón le escribe a Teresa una carta que nunca envía.
+  está Ramón
+Aunque Pilar no quiere, Irene abre el armario de la farmacia.
+  en Farmacia; está Irene; (está Pilar)
+Teresa no sabe si Ramón sigue vivo o ha muerto.
+  está Teresa
+Andrés le jura a Irene que Ramón no murió en la farmacia.
+  está Andrés; está Irene
+En lugar de volver a Valencia, Irene se queda en Cerrolobo con Pilar.
+  en Cerrolobo; está Irene; está Pilar
+"""
 HISTORIA = {"valdemora": ("valdemora.ghost", "12"), "triaca": ("novela/triaca.ghost", "5")}
 
 
@@ -120,7 +181,7 @@ def hechos_de(linea):
 
 def medir(cual, modelo=MODELO, avisar=print):
     """(aciertos, inventados, olvidados)"""
-    archivo, escena = HISTORIA[cual]
+    archivo, escena = HISTORIA[cual.partition("-")[0]]
     texto = (RAIZ / archivo).read_text(encoding="utf-8")
     nucleo = Nucleo(lectura.leer(texto))
     bien = de_mas = de_menos = 0

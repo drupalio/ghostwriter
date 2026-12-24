@@ -112,7 +112,7 @@ def completa(fichas, clases):
     for i, ficha in enumerate(fichas):
         compara = ficha == "que" and COMPARAN & set(fichas[max(0, i - 4) : i])
         piden += ficha in PIDEN_VERBO and not compara
-    return sum(clase in VERBOS for clase in clases) >= piden and fichas[-2:-1] != ["que"]
+    return sum(clase in VERBOS for clase in clases) >= piden and fichas[-2:-1] not in (["que"], ["—"])
 
 
 def concuerda(fichas, clases):

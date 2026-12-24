@@ -5,7 +5,7 @@ set -e
 export LC_ALL=C MACOSX_DEPLOYMENT_TARGET=15.0
 cd "$(dirname "$0")"
 LAKE="${LAKE:-lake}"
-SISTEMA="$("${PYTHON:-python3}" -c 'import platform; print(f"{platform.system()}-{platform.machine()}".lower())')"
+SISTEMA="$("${PYTHON:-python3}" -c 'import platform; print(f"{platform.system()}-{platform.machine()}".lower(), end="")')"
 "$LAKE" build
 mkdir -p "bin/$SISTEMA"
 for programa in .lake/build/bin/ghostwriter-lean*; do

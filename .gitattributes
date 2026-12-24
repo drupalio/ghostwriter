@@ -1,0 +1,7 @@
+# La huella del validador se calcula sobre estos archivos: que Windows no les cambie los finales de línea.
+*.lean text eol=lf
+lean/lakefile.toml text eol=lf
+lean/lean-toolchain text eol=lf
+*.sh text eol=lf
+*.command text eol=lf
+lean/bin/** -text

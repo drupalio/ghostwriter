@@ -70,7 +70,9 @@ class Taller:
             self.ideas,
             self.historias,
         )
-        self.evaluaciones = Evaluaciones(self.carpeta, self.biblioteca, self.grafos, self.tareas, self.turno)
+        self.evaluaciones = Evaluaciones(
+            self.carpeta, self.biblioteca, self.sagas, self.grafos, self.tareas, self.turno
+        )
         self.preguntas = Preguntas(self)
         # Antes de guardar se mira cómo estaba todo, para tener con qué comparar; después, se avisa a la saga.
         self.historial.antes_de_guardar.append(self.senales.avisar_a_los_demas)

@@ -142,6 +142,14 @@ class Sagas:
                     salida.append((archivo, libro.numero, libro.mundo, saga.titulo))
         return salida
 
+    def companeros(self, nombre):
+        """(la primera saga que tiene este libro, los demás libros de su mundo), o (None, []) si va por libre."""
+        for archivo, _, mundo, _ in self.de_libro(nombre):
+            saga = formato.leer((self.carpeta.raiz / archivo).read_text(encoding="utf-8"))
+            rutas = [formato.ruta_libro(archivo, libro.ruta) for libro in saga.libros if libro.mundo == mundo]
+            return archivo, [ruta for ruta in rutas if ruta != nombre]
+        return None, []
+
     def resueltos(self, nombre, texto, nucleo):
         """Lo que este libro deja sin explicar a solas y explican los demás libros de sus sagas: {motivo: saga}. El
         texto puede ser el del editor, sin guardar todavía."""

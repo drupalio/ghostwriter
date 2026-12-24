@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import http.client
 import json
+import shutil
 import threading
 import time
 import urllib.parse
@@ -17,6 +18,7 @@ from ghostwriter.formal import lean
 from ghostwriter.ia import ollama
 from ghostwriter.lenguaje.modelo import ErrorGhost
 from ghostwriter.revision import segunda_opinion
+from ghostwriter.taller import evaluaciones
 from ghostwriter.taller.taller import Taller
 from ghostwriter.terminal import principal
 from ghostwriter.web.servidor import Servidor
@@ -45,6 +47,21 @@ escena 2 "El entierro"
 """
 MD = "# La vuelta\n\n**1.** María cerró la puerta y no miró atrás.\n\n**2.** Enterraron a Luis por la mañana.\n"
 VIVO = {"texto": "Luis llega a Madrid", "escena": "2", "hechos": ["en Madrid", "presentes Luis"]}
+
+
+def test_un_libro_aprende_tambien_de_los_demas_de_su_saga(monkeypatch, tmp_path):
+    monkeypatch.setattr(evaluaciones, "_hay_ia", lambda: False)
+    shutil.copytree(RAIZ / "dos-caminos", tmp_path / "dos-caminos", ignore=shutil.ignore_patterns(".*"))
+    taller = Taller(tmp_path)
+    libro = "dos-caminos/1-patio.ghost"
+    saga, otros = taller.sagas.companeros(libro)
+    assert (saga, len(otros)) == ("dos-caminos/dos-caminos.saga", 6)
+    salen = [
+        uno for uno in taller.evaluaciones.frases(libro, "continuar", "")["candidates"] if uno["form"] == "sentence"
+    ]
+    assert len(salen) >= 3
+    (tmp_path / "dos-caminos/3-muelle.ghost").write_text("esto no es una historia", encoding="utf-8")
+    assert taller.evaluaciones.frases(libro, "continuar", "")["status"] == "ok"  # uno a medio escribir no estorba
 
 
 @pytest.fixture

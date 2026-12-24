@@ -6,6 +6,7 @@ import random
 
 from ghostwriter.markov import discurso, fichas, gramatica
 from ghostwriter.markov.cadena import FIN, INICIO
+from ghostwriter.markov.oraciones import Oraciones
 
 COPIA = 7  # palabras seguidas iguales a un texto leído: desde ahí ya no es una propuesta, es una cita
 LARGA = 45  # fichas de una frase, como mucho
@@ -16,14 +17,16 @@ MEJORES = 60
 APOYO = 2  # palabras de antes con las que se ha tenido que leer cada una
 APOYO_CLASES = 3  # y clases de palabra
 NADA, ENLACE, ENTERO = range(3)  # el respaldo que tiene una palabra en lo leído
-ENLACES = 1  # veces que una frase puede pasar de una leída a otra por una sola palabra en común
+ENLACES = 1  # veces que puede pasar de una frase leída a otra por una sola palabra en común, si no hay otra cosa
 
 
 class Generador:
-    def __init__(self, lexica, sintactica, leido, semilla):
-        """`leido`: los textos ya partidos en frases de fichas, para no copiarlos."""
+    def __init__(self, lexica, sintactica, leido, semilla, contado=(), presentes=()):
+        """`leido`: los textos ya partidos en frases de fichas, para no copiarlos. `contado`: lo que narra la obra, para
+        sacar de ahí lo que hace cada uno; `presentes`, de quién puede hablar."""
         self.lexica, self.sintactica = lexica, sintactica
         self.azar = random.Random(semilla)
+        self.oraciones, self.presentes = Oraciones(contado, random.Random(semilla)), presentes
         self._sabidas = {}  # las últimas fichas -> lo que sigue: muchas frases empiezan igual
         self.enteras = {tuple(frase) for frase in leido}
         self.citas = {tuple(frase[i : i + COPIA]) for frase in leido for i in range(len(frase) - COPIA + 1)}
@@ -60,9 +63,9 @@ class Generador:
 
     def frase(self, empieza=()):
         """Una frase que sigue a `empieza` (sin repetirlo), o None si no sale una entera, legible y sin copiar."""
-        escritas, enlaces = list(empieza), 0
+        escritas, enlaces = list(empieza), 0 if self.oraciones.bastan and not empieza else ENLACES
         while len(escritas) < len(empieza) + LARGA:
-            vale = {ENTERO, ENLACE} if enlaces < ENLACES else {ENTERO}
+            vale = {ENTERO, ENLACE} if enlaces else {ENTERO}
             opciones = [uno for uno in self._pasos(escritas) if uno[2] in vale and self._sirve(escritas, uno[0])]
             if not opciones:
                 return None
@@ -70,9 +73,20 @@ class Generador:
             if ficha == FIN:
                 nueva = escritas[len(empieza) :]
                 return nueva if nueva and self._se_deja_leer(escritas) else None
-            enlaces += respaldo == ENLACE
+            enlaces -= respaldo == ENLACE
             escritas.append(ficha)
         return None
+
+    def con_acciones(self, empieza=()):
+        """Una frase hecha con acciones enteras, o None: solo si no hay nada empezado, o nada más que un nombre."""
+        if len(empieza) > 1 or empieza and empieza[0] not in self.oraciones.veces:
+            return None
+        frase = self.oraciones.frase(self.presentes, *empieza)
+        return None if not frase or self._es_cita([*empieza, *frase]) else frase
+
+    def _es_cita(self, frase):
+        trozos = (tuple(frase[i : i + COPIA]) for i in range(len(frase) - COPIA + 1))
+        return tuple(frase) in self.enteras or any(trozo in self.citas for trozo in trozos)
 
     def _se_deja_leer(self, frase):
         """Entera, sin copiar, con un verbo por cada oración y con el participio de acuerdo con el sujeto."""
@@ -92,10 +106,12 @@ class Generador:
             return False
         return ficha not in PAUSAS or bool(escritas) and escritas[-1] not in PAUSAS
 
-    def con_forma(self, forma, intentos=30, prefiere=None):
+    def con_forma(self, forma, intentos=30, prefiere=None, tras=()):
         """Una frase de esa forma («acción corta»), o None si no sale. `prefiere(frase)` dice cuánto pega con lo de
-        antes, para elegir entre las que salgan."""
-        salen = [frase for frase in (self.frase() for _ in range(intentos)) if frase and tiene_cuerpo(frase)]
+        antes, para elegir entre las que salgan. No repite las palabras largas de las de `tras`."""
+        dichas = {ficha for frase in tras for ficha in frase if len(ficha) > 3 and ficha[0].islower()}
+        escritas = [escribe() for escribe in (self.con_acciones, self.frase) for _ in range(intentos)]
+        salen = [frase for frase in escritas if frase and tiene_cuerpo(frase) and not dichas & set(frase)]
         buenas = [frase for frase in salen if discurso.forma(frase) == forma]
         if not buenas:
             hace = discurso.sin_largo(forma)

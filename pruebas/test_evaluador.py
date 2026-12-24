@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import re
+
 import pytest
 
 from ghostwriter.almacen import sesiones
 from ghostwriter.almacen.base import Almacen
 from ghostwriter.contratos import contratos
-from ghostwriter.evaluador import caso, contraste, informe, predictivo, veredicto
+from ghostwriter.evaluador import caso, contraste, informe, predictivo, suposiciones, veredicto
 from ghostwriter.evaluador.evaluador import ETAPAS, Evaluador
 from ghostwriter.formal import lean
 from ghostwriter.ia import ollama
@@ -277,7 +279,7 @@ def test_que_sea_raro_no_es_un_error(almacen):
 def ia(monkeypatch):
     """Un modelo de mentira: qué lee, qué critica, cuánto se cree la segunda vez y a quién ve en la escena o muerto."""
 
-    def poner(leido=None, problemas=(), seguro=0.9, estan=None, mueren=None):
+    def poner(leido=None, problemas=(), seguro=0.9, estan=None, mueren=None, pasa=1.0):
         lectura_ = {
             "afirmaciones": [], "lugar": None, "mueren": [], "saberes": [], "dudas": [], **(leido or {})
         }  # fmt: skip
@@ -288,6 +290,7 @@ def ia(monkeypatch):
         )
         monkeypatch.setattr(segunda_opinion, "es_un_problema", lambda *a: seguro)
         monkeypatch.setattr(segunda_opinion, "esta_en_la_escena", lambda _, quien, m: (estan or {}).get(quien, 0))
+        monkeypatch.setattr(segunda_opinion, "pasa_en", lambda *a: pasa)
         monkeypatch.setattr(segunda_opinion, "muere_en_la_escena", lambda _, quien, m: (mueren or {}).get(quien, 0))
 
     return poner
@@ -348,6 +351,58 @@ def test_quien_solo_se_nombra_no_esta_y_si_no_queda_claro_se_pregunta(almacen, i
 def test_un_lugar_que_solo_da_nombre_no_es_donde_pasa(almacen, ia, idea, pasa):
     ia({"lugar": "Madrid"})
     assert ("en Madrid #?" in evaluar(almacen, idea, modelo="m")["proposal"]["facts"]) is pasa
+
+
+@pytest.mark.parametrize(
+    "idea, queda",
+    [
+        ("Eva teme que Luis muera en Madrid.", "Eva teme."),
+        ("Luis le jura a Eva que María no murió, pero Eva no lo cree.", "Luis le jura a Eva, pero Eva no lo cree."),
+        ("En vez de ir a Madrid, Luis se queda.", ", Luis se queda."),
+        ("Luis quema la carta antes de que Eva la vea.", "Luis quema la carta."),
+        ("¿Y si Luis muere en Madrid?", "Luis muere en Madrid?"),
+        ("Si Luis muriera, Eva volvería a Madrid. María llora.", "María llora."),
+        ("Clara entra en la librería y pregunta por Eva.", "Clara entra en la librería y pregunta."),
+        ("Mira si está Clara en la librería.", "Mira si está Clara en la librería."),
+    ],
+)
+def test_lo_que_se_teme_se_promete_o_se_supone_no_pasa(idea, queda):
+    assert re.sub(r" +(?=[,.])", "", " ".join(suposiciones.lo_que_pasa(idea).split())) == queda
+
+
+@pytest.mark.parametrize("con_ia", [True, False])
+def test_de_una_suposicion_no_se_saca_ningun_hecho(almacen, ia, con_ia):
+    ia({"lugar": "Madrid", "mueren": ["Luis"]}, estan={"Eva": 0.9, "Luis": 0.9}, mueren={"Luis": 0.9})
+    dicho = evaluar(almacen, "Si Luis muriera, Eva volvería a Madrid", modelo="m" if con_ia else None)
+    assert dicho["proposal"]["facts"] == []
+    assert dicho["status"] == "INSUFFICIENT_DATA" and "es una suposición" in dicho["reasons"][0]
+    dicho = evaluar(almacen, "Si Luis muriera, Eva volvería a Madrid. María llora", modelo="m" if con_ia else None)
+    assert dicho["proposal"]["facts"] == ["presentes María #?"] and dicho["status"] != "INSUFFICIENT_DATA"
+    dicho = evaluar(almacen, "Si Luis muriera, Eva volvería a Madrid", facts=["muere Luis"])  # ya ha dicho qué pasa
+    assert dicho["status"] != "INSUFFICIENT_DATA"
+
+
+def test_lo_que_solo_se_teme_no_llega_a_los_hechos(almacen, ia):
+    ia({"lugar": "Madrid", "mueren": ["Luis"]}, estan={"Luis": 0.9}, mueren={"Luis": 0.9})
+    dicho = evaluar(almacen, "Eva teme que Luis muera en Madrid", modelo="m")
+    assert dicho["proposal"]["facts"] == ["presentes Eva #?"]
+
+
+def test_si_no_queda_claro_donde_pasa_se_pregunta(almacen, ia):
+    ia({"lugar": "Madrid"}, pasa=0.4)
+    dicho = evaluar(almacen, "Eva y Luis cruzan Madrid", modelo="m")
+    assert "en Madrid #?" not in dicho["proposal"]["facts"]
+    assert "¿Pasa en Madrid?" in [uno["description"] for uno in de(dicho, "information")]
+    ia({"lugar": "Madrid"}, pasa=0.1)  # pero quien llama desde un sitio está en él
+    assert "en Madrid #?" in evaluar(almacen, "Eva llama a Luis desde Madrid", modelo="m")["proposal"]["facts"]
+    assert "en Madrid #?" in evaluar(almacen, "Eva vuelve a Madrid", modelo="m")["proposal"]["facts"]
+
+
+def test_lo_que_se_cuenta_por_carta_aun_no_se_sabe(almacen, ia):
+    saber = {"personaje": "Eva", "accion": "revela", "secreto": "carta", "oyentes": ["Luis"]}
+    ia({"saberes": [saber]}, estan={"Luis": 0.9})
+    dicho = evaluar(almacen, "Eva escribe a Luis y le cuenta lo de la carta", modelo="m")
+    assert not [linea for linea in dicho["proposal"]["facts"] if linea.startswith("revela")]
 
 
 def test_la_ia_no_mete_a_quien_la_idea_no_nombra(almacen, ia):

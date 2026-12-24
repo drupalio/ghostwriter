@@ -39,6 +39,12 @@ def esta_en_la_escena(idea, quien, modelo):
     return _probabilidad_en_la_idea(f"¿{quien} está en esa escena, en persona?", idea, si, no, modelo)
 
 
+def pasa_en(idea, lugar, modelo):
+    """Probabilidad de que la escena de una idea pase en un sitio, y no solo lo nombre («promete que irá a Madrid»)."""
+    no = "no: solo se nombra, o es adonde alguien quiere ir o de donde viene"
+    return _probabilidad_en_la_idea(f"¿Esa escena pasa en {lugar}?", idea, "sí, pasa allí", no, modelo)
+
+
 def muere_en_la_escena(idea, quien, modelo):
     """Probabilidad de que alguien muera de verdad en lo que cuenta una idea."""
     no = "no: no llega a morir, ya había muerto o solo se piensa en su muerte"

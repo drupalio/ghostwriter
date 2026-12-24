@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import random
 from pathlib import Path
 
 import pytest
@@ -12,10 +13,10 @@ from ghostwriter.almacen.base import Almacen
 from ghostwriter.contratos import contratos
 from ghostwriter.lenguaje import lectura
 from ghostwriter.manuscrito import anotaciones, partes
-from ghostwriter.markov import contexto, discurso, fichas, gramatica, patrones, perfil, voces
+from ghostwriter.markov import contexto, discurso, fichas, gramatica, oraciones, patrones, perfil, prediccion, voces
 from ghostwriter.markov.cadena import FIN, Cadena, sin_haber_leido
 from ghostwriter.markov.corpus import Corpus, Seleccion, seleccion
-from ghostwriter.markov.director import OPERACIONES, Director
+from ghostwriter.markov.director import OPERACIONES, Director, Encargo
 from ghostwriter.nucleo.nucleo import Nucleo
 
 
@@ -219,18 +220,56 @@ def test_una_frase_entera_tiene_sus_verbos_y_concuerda():
 
 
 def test_cada_palabra_se_ha_leido_detras_de_las_de_antes(director):
-    """Una frase puede pasar de una leída a otra, pero solo una vez, y no por una coma."""
+    """En las que van palabra a palabra, cada tres seguidas ya estaban juntas en algún sitio."""
     leidas = [frase for _, texto in director.corpus.fichas(Seleccion()) for p in texto for frase in p]
     trios = {tuple(frase[i : i + 3]) for frase in leidas for i in range(len(frase) - 2)}
-    propios, vistas = director.corpus.propios(), 0
-    for semilla in range(4):
-        for uno in pedir(director, "predict_continuation", models=MIA, text="", seed=semilla)["candidates"]:
-            if uno["form"] == "sentence":
-                frase = fichas.de_frase(uno["text"], propios)
-                sueltos = [frase[i : i + 3] for i in range(len(frase) - 2) if tuple(frase[i : i + 3]) not in trios]
-                assert len(sueltos) <= 1, uno["text"]
-                vistas += 1
-    assert vistas > 4
+    pide = {"operation": "predict_continuation", "models": MIA, "text": ""}
+    encargo = Encargo(director.corpus, pide)
+    cadenas = {nivel: director.corpus.cadena(encargo.modelos, nivel) for nivel in ("lexica", "sintactica")}
+    generador = prediccion._generador(encargo, cadenas)
+    salen = [frase for frase in (generador.frase() for _ in range(400)) if frase]
+    assert len(salen) > 4
+    for frase in salen:
+        assert all(tuple(frase[i : i + 3]) in trios for i in range(len(frase) - 2)), frase
+
+
+def acciones(*frases):
+    return [
+        ("*" if una.solo_suya else "") + fichas.unir(una.dice, empieza=False)
+        for frase in frases
+        for una in oraciones.acciones(fichas.de_frase(frase, {"Clara", "Tomás", "Inés"}))
+    ]
+
+
+def test_lo_que_hace_cada_uno():
+    """Una acción entera, o nada: lo que apunta a algo dicho antes no se entiende en otro sitio."""
+    assert acciones("Clara dobló la carta y no miró atrás.") == ["dobló la carta", "no miró atrás"]
+    assert acciones("Me levanté sin ruido.", "Se levantó sin ruido.") == ["me levanté sin ruido"]
+    assert acciones("Clara se quedó quieta.", "Clara miró a su padre.") == ["*se quedó quieta", "*miró a su padre"]
+    assert not acciones("Clara la dobló.", "Clara volvió para verlo.", "Clara subió detrás de él.", "Tomás murió.")
+    assert not acciones("Tomás tenía setenta años.", "La carta cayó al suelo.", "Clara dijo que.")
+
+
+def test_las_acciones_se_reparten_sin_cambiar_lo_que_es_de_cada_uno():
+    leidas = ["Clara dobló la carta.", "Clara se quedó quieta.", "Clara apagó la luz.", "Tomás cerró el agua."]
+    leidas += ["Tomás asintió.", "Tomás esperaba en la puerta.", "Clara miró a Inés.", "Inés sonrió."]
+    propios = {"Clara", "Tomás", "Inés"}
+    hechas = oraciones.Oraciones([[[fichas.de_frase(una, propios) for una in leidas]]], random.Random(3))
+    salen = {fichas.unir(hechas.frase()) for _ in range(300)}
+    assert "Tomás dobló la carta." in salen and len(salen) > 60
+    assert not any("Tomás se quedó quieta" in una or "Inés miró a Inés" in una for una in salen)
+    assert not any("esperaba" in una and ("dobló" in una or "cerró" in una) for una in salen)
+    solo_tomas = {fichas.unir(hechas.frase(["Tomás"])).split()[0] for _ in range(50)}
+    assert solo_tomas == {"Tomás"}
+    assert not oraciones.Oraciones([[[fichas.de_frase(leidas[0], propios)]]], random.Random(3)).frase()
+
+
+def test_un_parrafo_no_repite_lo_que_acaba_de_decir(director):
+    for semilla in range(5):
+        for uno in pedir(director, "predict_paragraph", models=MIA, text="", seed=semilla)["candidates"]:
+            frases = [set(frase.split()) for frase in uno["text"].split(". ")]
+            largas = [palabra for frase in frases for palabra in frase if len(palabra) > 4 and palabra.islower()]
+            assert len(largas) == len(set(largas)), uno["text"]
 
 
 def test_no_copia_siete_palabras_seguidas_de_lo_leido(director):

@@ -139,13 +139,26 @@ explique, `nucleo.preguntar`. Si es algo que el libro debe, `nucleo.deber`.
 **Algo que mire el evaluador**: una función en [analizadores.py](ghostwriter/evaluador/analizadores.py) que dé hallazgos, y su
 sitio en la tabla de la clase de propuesta que toque. Di siempre su naturaleza: solo lo `DEMOSTRABLE` puede suspender una idea.
 
-**Una regla en Lean**: en [Reglas.lean](lean/Ghostwriter/Reglas.lean), su teorema en
+**Tocar el validador de Lean**: una regla va en [Reglas.lean](lean/Ghostwriter/Reglas.lean), su teorema en
 [Garantias.lean](lean/Ghostwriter/Garantias.lean) y, si necesita otro dato, en
 [estado.py](ghostwriter/formal/estado.py) y en el contrato. `test_formal.py` compara Lean con el núcleo en historias al azar.
 Después, `lean/empaquetar.sh`: el validador que se usa es el de `lean/bin`, y una prueba avisa si no sale de este código.
 
+Ese guion solo compila para tu equipo. Los demás los compila y los prueba GitHub cada vez que se sube un cambio de `lean/`
+([validador.yml](.github/workflows/validador.yml)). Cuando acabe, mira su número con el primer mandato, ponlo en el segundo y
+haz un commit con lo que llegue:
+
+```bash
+gh run list --workflow validador.yml --limit 1
+gh run download NÚMERO --dir lean/bin && chmod +x lean/bin/*/ghostwriter-lean*
+```
+
+Si cambias la versión de Lean, cambia también las huellas de ese archivo por las que publica
+[leanprover/lean4](https://github.com/leanprover/lean4/releases).
+
 **La lectura de ideas**: con Ollama abierto, `python pruebas/medir_ideas.py` dice cuántos hechos acierta, inventa y olvida. Mídela
-antes y después de tocar [descomponer.py](ghostwriter/evaluador/descomponer.py) o sus preguntas al modelo.
+antes y después de tocar [descomponer.py](ghostwriter/evaluador/descomponer.py), [suposiciones.py](ghostwriter/evaluador/suposiciones.py)
+o las preguntas al modelo.
 
 **Un campo en un contrato**: si es opcional, sube la segunda cifra de la versión; si rompe a quien lo lee, archivo nuevo (`v2`).
 

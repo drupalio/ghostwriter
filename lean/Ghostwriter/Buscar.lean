@@ -78,6 +78,42 @@ def malSeparados (c : Cronologia) (quedan : List Formula) (v : Var) (cual : Int)
       else some (u, suyo, semanas)
     | _ => none
 
+/-- Dos salidas para algo que la cronología de ahora no cumple: por lo que dice `por`, tiene que ser `a` o `b`. -/
+structure Reparto where
+  por : List Formula
+  a : Formula
+  b : Formula
+  junta : Prueba → Prueba → Prueba
+
+/-- Cómo repartir una exigencia que no se cumple. -/
+def reparto (c : Cronologia) (quedan : List Formula) : Formula → Option Reparto
+  | .alguna a b => some { por := [.alguna a b], a, b, junta := .casos a b }
+  | .semana v cual true =>
+    match malSeparados c quedan v cual with
+    | some (u, suyo, semanas) => some {
+        por := [.semana u suyo true, .semana v cual true], a := comoMucho u v suyo cual semanas
+        b := alMenos u v suyo cual semanas, junta := .entreDias u v suyo cual semanas }
+    | none =>
+      let semana := (valor c v / dia - 1 - cual) / 7
+      some { por := [.semana v cual true], a := hastaEseDia v cual semana, b := desdeElSiguiente v cual semana
+             junta := .corte v cual semana }
+  | _ => none
+
+/-- ¿Se ve ya, sin repartir nada más, que `f` no cabe? -/
+def noCabe (sup : Array Dif) (f : Formula) : Bool :=
+  let (ds, fs) := piezas f
+  fs.contains .no || !ds.isEmpty && (resolver (sup ++ ds)).isOk == false
+
+/-- Los repartos que se miran antes de elegir uno: mirarlos todos, en un libro largo, tarda más que equivocarse. -/
+def aLaVista : Nat := 12
+
+/-- El que cierra antes: sin ninguna salida, con una o, si no, el primero. Así no se van probando semanas de una escena
+que no tiene que ver con el choque. -/
+def elMejor (sup : Array Dif) (repartos : List Reparto) : Option Reparto :=
+  let mirados := (repartos.take aLaVista).map fun r => (r, noCabe sup r.a, noCabe sup r.b)
+  let elegido := (mirados.find? fun (_, a, b) => a && b) <|> (mirados.find? fun (_, a, b) => a || b)
+  (elegido.map (·.1)) <|> repartos.head?
+
 mutual
 
 /-- Mira si todo lo supuesto cabe. `sup`: las diferencias; `quedan`: lo que se puede cumplir de más de una manera. -/
@@ -89,23 +125,16 @@ partial def ramificar (sup : Array Dif) (quedan : List Formula) : StateM Nat Hal
   | .error (v, ds) => return .imposible (.vuelta v ds) (ds.map .dif)
   | .ok minuto =>
     let c := aCronologia minuto
-    match quedan.find? fun f => !decide (f.vale c) with
-    | some (.alguna a b) => entre [.alguna a b] a b (.casos a b) sup quedan
-    | some (.semana v cual true) =>
-      match malSeparados c quedan v cual with
-      | some (u, suyo, semanas) =>
-        entre [.semana u suyo true, .semana v cual true] (comoMucho u v suyo cual semanas) (alMenos u v suyo cual semanas)
-          (.entreDias u v suyo cual semanas) sup quedan
-      | none =>
-        let semana := (valor c v / dia - 1 - cual) / 7
-        entre [.semana v cual true] (hastaEseDia v cual semana) (desdeElSiguiente v cual semana) (.corte v cual semana)
-          sup quedan
-    | some _ => return .sinDecidir
-    | none => return .posible c
+    match quedan.filter fun f => !decide (f.vale c) with
+    | [] => return .posible c
+    | fallan =>
+      match elMejor sup (fallan.filterMap (reparto c quedan)) with
+      | some r => entre r sup quedan
+      | none => return .sinDecidir
 
-/-- Por lo que dice `por`, tiene que ser `a` o `b`: se prueba con las dos. -/
-partial def entre (por : List Formula) (a b : Formula) (junta : Prueba → Prueba → Prueba) (sup : Array Dif) (quedan : List Formula) :
-    StateM Nat Hallazgo := do
+/-- Se prueba con las dos salidas de un reparto. -/
+partial def entre (r : Reparto) (sup : Array Dif) (quedan : List Formula) : StateM Nat Hallazgo := do
+  let { por, a, b, junta } := r
   match ← suponer a sup quedan with
   | .imposible p usa =>
     -- si la prueba no usa lo que se ha supuesto, vale para los dos casos

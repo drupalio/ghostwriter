@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 
 import al_azar
@@ -18,6 +19,8 @@ from ghostwriter.nucleo.nucleo import Nucleo
 con_lean = pytest.mark.skipif(
     not lean.programa(), reason="el validador de Lean no está compilado (lake build en lean/)"
 )
+
+con_sh = pytest.mark.skipif(os.name == "nt", reason="el validador de mentira es un guion de sh")
 
 PERSONAS = """personaje Ana nace 1990
 personaje Eva nace 1995
@@ -255,6 +258,15 @@ def test_lean_y_el_nucleo_coinciden_en_historias_al_azar(leyes):
 
 
 @con_lean
+@pytest.mark.parametrize("semilla, leyes", [(5665, 0), (5033, 3)])
+def test_no_se_pierde_probando_semanas(semilla, leyes):
+    """Escenas en domingo dentro de otras sin fecha: hay que ir a por el choque, no recorrer el calendario."""
+    dictamen = lean.validar(nucleo(al_azar.historia(semilla, leyes)))
+    assert all(falta["certified"] for falta in dictamen["violations"] if falta["kind"] == "hard")
+    assert "hard" in {falta["kind"] for falta in dictamen["violations"]}
+
+
+@con_lean
 @pytest.mark.parametrize("libro", ["valdemora.ghost", "novela/triaca.ghost"])
 def test_los_libros_de_ejemplo(libro):
     uno = nucleo((RAIZ / libro).read_text(encoding="utf-8"))
@@ -295,11 +307,15 @@ def test_la_mano_que_se_pierde_y_vuelve():
     assert explicada["status"] == "verified"
 
 
-def test_sin_lean_se_dice_y_no_parece_un_aprobado(monkeypatch, tmp_path):
+def test_sin_lean_se_dice_y_no_parece_un_aprobado(monkeypatch):
     monkeypatch.setattr(lean, "programa", lambda: None)
     dictamen = lean.validar(nucleo(historia("presentes Ana")))
     assert (dictamen["status"], dictamen["checked"]) == ("unchecked", [])
     assert dictamen["reason"] == lean.SIN_LEAN
+
+
+@con_sh
+def test_si_lean_falla_se_dice(monkeypatch, tmp_path):
     roto = tmp_path / "roto"
     roto.write_text("#!/bin/sh\necho mal >&2\nexit 3\n")
     roto.chmod(0o755)
@@ -309,6 +325,7 @@ def test_sin_lean_se_dice_y_no_parece_un_aprobado(monkeypatch, tmp_path):
     assert "mal" in dictamen["reason"]
 
 
+@con_sh
 def test_un_validador_antiguo_no_se_da_por_bueno(monkeypatch, tmp_path):
     """Uno compilado antes de que hubiera leyes las pasaría por alto sin decir nada."""
     monkeypatch.setattr(lean, "programa", lambda: None)

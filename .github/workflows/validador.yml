@@ -1,0 +1,78 @@
+# Compila el validador de Lean para cada sistema y lo prueba en una máquina de ese sistema.
+# Cómo recoger lo que sale: MANTENER.md, «Tocar el validador de Lean».
+name: Validador de Lean
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ["lean/**/*.lean", "lean/lakefile.toml", "lean/lean-toolchain", "lean/empaquetar.sh", ".github/workflows/validador.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  compilar:
+    name: ${{ matrix.sistema }}
+    runs-on: ${{ matrix.maquina }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # La huella es la SHA-256 que publica leanprover/lean4 para ese archivo: si se cambia lean-toolchain, cambian todas.
+        include:
+          - sistema: darwin-arm64
+            maquina: macos-15
+            lean: darwin_aarch64
+            huella: 0df6123af7fc756bd9f5688afebf700f1bf6412d997e581b27e341afb45c8a75
+          - sistema: darwin-x86_64
+            maquina: macos-15-intel
+            lean: darwin
+            huella: ec5de78c1ee5749b68de230e7181211d99ab79517b674d63f05ddeee94682b27
+          - sistema: linux-x86_64
+            maquina: ubuntu-22.04
+            lean: linux
+            huella: dd354d8f12414de3ca9c53290c70c38f4272bd6d6c9b659da24fd3438873bea1
+          - sistema: linux-aarch64
+            maquina: ubuntu-22.04-arm
+            lean: linux_aarch64
+            huella: 58a922df91f3ffb084639f0cacc2cf370716c520a41d26c2a4da7e22fc31078f
+          - sistema: windows-amd64
+            maquina: windows-2025
+            lean: windows
+            huella: a1e619c20898254ca487566410ff56fcaf896c8ce7e93a6dcd73119dcd66bdc1
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Bajar Lean y comprobar su huella
+        env:
+          LEAN: ${{ matrix.lean }}
+          HUELLA: ${{ matrix.huella }}
+        run: |
+          version="$(sed 's/.*:v//' lean/lean-toolchain | tr -d '\r')"
+          curl -fsSL --retry 3 -o lean.tar.zst \
+            "https://github.com/leanprover/lean4/releases/download/v$version/lean-$version-$LEAN.tar.zst"
+          test "$(shasum -a 256 lean.tar.zst | cut -c1-64)" = "$HUELLA"
+          mkdir .lean
+          zstd -dc lean.tar.zst | tar -xf - -C .lean
+          rm lean.tar.zst
+          echo "LAKE=$PWD/.lean/lean-$version-$LEAN/bin/lake" >>"$GITHUB_ENV"
+      - name: Compilar
+        run: |
+          rm -rf lean/bin
+          PYTHON=python lean/empaquetar.sh
+          test -d "lean/bin/${{ matrix.sistema }}"
+      - name: Probar el programa compilado, sin Lean a mano
+        run: |
+          rm -rf .lean lean/.lake
+          python -m pip install -q -r requirements-dev.txt
+          python -m pytest -q pruebas/test_formal.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.sistema }}
+          path: lean/bin/${{ matrix.sistema }}
+          if-no-files-found: error
