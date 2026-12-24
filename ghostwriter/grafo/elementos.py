@@ -22,7 +22,7 @@ EXPLICA_CAPA = {
     "personajes": "Parentescos, vínculos, en qué escenas sale cada uno y qué nombres son de la misma persona.",
     "objetos": "De quién es cada cosa y por qué manos pasa.",
     "saber": "Quién sabe cada secreto y desde dónde, y quién cuenta otra cosa; también el lector.",
-    "trama": "Hilos que se abren y se cierran, sucesos y las reglas que los encadenan.",
+    "trama": "Hilos que se abren y se cierran, sucesos, las reglas que los encadenan y los temas del libro.",
 }
 CASA = {
     "historia": "estructura",
@@ -37,6 +37,8 @@ CASA = {
     "lector": "saber",
     "hilo": "trama",
     "suceso": "trama",
+    "institucion": "personajes",
+    "tema": "trama",
 }
 TIPOS = {
     "historia": "historia",
@@ -51,11 +53,13 @@ TIPOS = {
     "lector": "lector",
     "hilo": "hilo",
     "suceso": "suceso",
+    "institucion": "institución",
+    "tema": "tema",
     "capa": "capa",
 }
 VISTAS = ("historia", "capa", "libro", "capitulo", "escena", "ficha", "relacion", "impacto")
 # Lo que une dos libros de una saga: los nodos que salen en los dos.
-COMPARTE = ("personaje", "lugar", "objeto", "secreto", "hilo", "suceso")
+COMPARTE = ("personaje", "lugar", "objeto", "secreto", "hilo", "suceso", "institucion", "tema")
 FORMATOS = ("mermaid", "dot", "graphml", "jsonld", "json", "texto")
 SIN_LIMITE = (date.max.toordinal() + 1) * DIA
 # Lo que hace una escena a un nodo, dicho desde el nodo: «Clara sale», «el hilo se abre»
@@ -75,6 +79,8 @@ EN_ESCENA = {
     "soliloquio": "habla para sí",
     "aparte": "dice un aparte",
     "pasa en": "es donde pasa la escena",
+    "la cuenta": "cuenta la escena",
+    "trata de": "es de lo que trata la escena",
 }
 DICHO = {"soliloquio": "habla para sí de", "aparte": "dice en un aparte", "se entera": "se entera de"}
 

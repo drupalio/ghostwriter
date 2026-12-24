@@ -23,6 +23,8 @@ export const TIPOS = {
   lector: 'lector',
   hilo: 'hilo',
   suceso: 'suceso',
+  institucion: 'institución',
+  tema: 'tema',
   capa: 'capa',
 };
 
@@ -52,6 +54,8 @@ const COLOR_DE_TIPO = {
   lector: 'var(--rojo)',
   hilo: '#2f7fb8',
   suceso: '#9a5bb0',
+  institucion: '#4f7d5c',
+  tema: '#b0607a',
 };
 
 export const colorDe = ({ tipo, capa }) =>

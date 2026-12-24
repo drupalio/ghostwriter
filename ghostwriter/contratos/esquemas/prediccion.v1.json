@@ -1,0 +1,380 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ghostwriter/prediccion.v1",
+  "title": "Lo que contesta el motor de Markov: probabilidades, no verdades",
+  "type": "object",
+  "required": [
+    "contract",
+    "version",
+    "engine",
+    "operation",
+    "context_id",
+    "status",
+    "models_used",
+    "seed"
+  ],
+  "properties": {
+    "contract": {
+      "const": "prediccion"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^1\\.\\d+$"
+    },
+    "engine": {
+      "const": "markov"
+    },
+    "operation": {
+      "type": "string",
+      "enum": [
+        "predict_continuation",
+        "predict_paragraph",
+        "predict_scene",
+        "frequent_sequences",
+        "compare_styles",
+        "style_deviation",
+        "reword",
+        "structure_probability",
+        "repetition",
+        "compare_corpus"
+      ]
+    },
+    "context_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ok",
+        "insufficient_data"
+      ]
+    },
+    "reason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "seed": {
+      "type": "integer"
+    },
+    "models_used": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "states",
+          "texts"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "states": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "texts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "lexical",
+              "syntactic",
+              "semantic",
+              "discursive",
+              "stylistic"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "candidates": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/candidate"
+      }
+    },
+    "patterns": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/pattern"
+      }
+    },
+    "differences": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/difference"
+      }
+    },
+    "readings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/reading"
+      }
+    },
+    "distance": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "usual_distance": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "percentile": {
+      "type": [
+        "number",
+        "null"
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "factor": {
+      "type": "object",
+      "required": [
+        "model",
+        "order",
+        "context",
+        "seen",
+        "of",
+        "share"
+      ],
+      "properties": {
+        "model": {
+          "type": "string"
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "context": {
+          "type": "string"
+        },
+        "seen": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "of": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "candidate": {
+      "type": "object",
+      "required": [
+        "text",
+        "probability",
+        "model",
+        "factors"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "probability": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "model": {
+          "type": "string",
+          "enum": [
+            "lexical",
+            "syntactic",
+            "semantic",
+            "discursive",
+            "stylistic"
+          ]
+        },
+        "factors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/factor"
+          }
+        },
+        "bits": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "notation": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "replaces": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "form": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "pattern": {
+      "type": "object",
+      "required": [
+        "pattern",
+        "text",
+        "seen",
+        "model"
+      ],
+      "properties": {
+        "pattern": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "text": {
+          "type": "string"
+        },
+        "seen": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "model": {
+          "type": "string",
+          "enum": [
+            "lexical",
+            "syntactic",
+            "semantic",
+            "discursive",
+            "stylistic"
+          ]
+        },
+        "share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "expected": {
+          "type": "number"
+        },
+        "bits": {
+          "type": "number"
+        },
+        "places": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "difference": {
+      "type": "object",
+      "required": [
+        "trait",
+        "what",
+        "in_a",
+        "in_b"
+      ],
+      "properties": {
+        "trait": {
+          "type": "string"
+        },
+        "what": {
+          "type": "string"
+        },
+        "in_a": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "in_b": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "reading": {
+      "type": "object",
+      "required": [
+        "model",
+        "bits_per_state",
+        "usual_bits",
+        "note",
+        "surprises"
+      ],
+      "properties": {
+        "model": {
+          "type": "string",
+          "enum": [
+            "lexical",
+            "syntactic",
+            "semantic",
+            "discursive",
+            "stylistic"
+          ]
+        },
+        "bits_per_state": {
+          "type": "number"
+        },
+        "usual_bits": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "note": {
+          "type": "string"
+        },
+        "surprises": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "what",
+              "after",
+              "bits"
+            ],
+            "properties": {
+              "what": {
+                "type": "string"
+              },
+              "after": {
+                "type": "string"
+              },
+              "bits": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

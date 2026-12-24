@@ -1,0 +1,317 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ghostwriter/modelo-narrativo.v1",
+  "title": "El grafo narrativo que comparten los tres motores",
+  "type": "object",
+  "required": [
+    "contract",
+    "version",
+    "work",
+    "nodes",
+    "relations",
+    "order"
+  ],
+  "properties": {
+    "contract": {
+      "const": "modelo-narrativo"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^1\\.\\d+$"
+    },
+    "work": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "kind"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "story",
+            "saga"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/node"
+      }
+    },
+    "relations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/relation"
+      }
+    },
+    "order": {
+      "type": "object",
+      "required": [
+        "reading",
+        "story"
+      ],
+      "properties": {
+        "reading": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "story": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "source": {
+      "type": "object",
+      "required": [
+        "line"
+      ],
+      "properties": {
+        "line": {
+          "type": "integer"
+        },
+        "scene": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "quote": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "file": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "certainty": {
+      "type": "string",
+      "enum": [
+        "CONFIRMED",
+        "INFERRED",
+        "UNCERTAIN",
+        "UNRESOLVED"
+      ]
+    },
+    "position": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "book": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "chapter": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reading": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "story": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "change": {
+      "type": "object",
+      "required": [
+        "when",
+        "what"
+      ],
+      "properties": {
+        "when": {
+          "type": "string"
+        },
+        "what": {
+          "type": "string",
+          "enum": [
+            "added",
+            "changed",
+            "removed"
+          ]
+        },
+        "before": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "after": {
+          "type": [
+            "object",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "node": {
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "name",
+        "attributes",
+        "certainty",
+        "position",
+        "sources"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "work",
+            "book",
+            "chapter",
+            "scene",
+            "background",
+            "character",
+            "place",
+            "object",
+            "institution",
+            "secret",
+            "thread",
+            "event",
+            "theme",
+            "reader"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "attributes": {
+          "type": "object"
+        },
+        "certainty": {
+          "$ref": "#/$defs/certainty"
+        },
+        "position": {
+          "$ref": "#/$defs/position"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/source"
+          }
+        },
+        "history": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/change"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "relation": {
+      "type": "object",
+      "required": [
+        "id",
+        "from",
+        "to",
+        "type",
+        "kind",
+        "attributes",
+        "certainty",
+        "position",
+        "sources"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "kinship",
+            "friendship",
+            "enmity",
+            "bond",
+            "possession",
+            "participation",
+            "causality",
+            "location",
+            "dependency",
+            "sequence",
+            "reference",
+            "knowledge",
+            "structure",
+            "identity"
+          ]
+        },
+        "attributes": {
+          "type": "object"
+        },
+        "certainty": {
+          "$ref": "#/$defs/certainty"
+        },
+        "position": {
+          "$ref": "#/$defs/position"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/source"
+          }
+        },
+        "history": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/change"
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

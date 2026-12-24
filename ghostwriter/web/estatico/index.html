@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="/css/trama.css" />
     <link rel="stylesheet" href="/css/saga.css" />
     <link rel="stylesheet" href="/css/reglas.css" />
+    <link rel="stylesheet" href="/css/evaluar.css" />
     <link rel="stylesheet" href="/css/flujo.css" />
     <link rel="stylesheet" href="/css/arrastrar.css" />
     <link rel="stylesheet" href="/css/cabecera.css" />
@@ -243,7 +244,7 @@
         hidden
         title="Estás en un borrador aparte. Pulsa para ver tus borradores y versiones."></button>
       <button id="vaviso" class="vchip aviso" hidden></button>
-      <button id="deshacer">Deshacer</button>
+      <button id="deshacer" disabled>Deshacer</button>
       <button id="abrirword" hidden>Abrir en Word</button>
       <span class="vistas" role="group" aria-label="Vistas">
         <button
@@ -265,6 +266,7 @@
         </button>
         <button id="vtrama" aria-pressed="false" title="Hilos, secretos, lector y objetos">Trama</button>
         <button id="vreglas" aria-pressed="false" title="Cómo funciona tu mundo y qué podría pasar">Reglas</button>
+        <button id="vevaluar" aria-pressed="false" title="Cuenta una idea y mira si cabe en tu novela">Evaluar</button>
         <button
           id="vnavegar"
           aria-pressed="false"
@@ -426,6 +428,18 @@
                   </div>
                 </div>
                 <div class="nombre">Buscar</div>
+              </div>
+              <div class="g">
+                <div class="bs">
+                  <button
+                    class="gr"
+                    id="ed-continuar"
+                    data-i="g:➜"
+                    title="Qué podría venir después de esta escena, y si cabe en tu novela">
+                    ¿Y ahora?
+                  </button>
+                </div>
+                <div class="nombre">Ideas</div>
               </div>
             </div>
             <div class="panelc" data-p="insertar" hidden>
@@ -721,6 +735,10 @@
       <div id="reglas" hidden>
         <div id="red"></div>
         <div id="futuro"></div>
+      </div>
+      <div id="evaluar" hidden>
+        <div id="ev-idea"></div>
+        <div id="ev-informe" role="region" aria-label="Resultado" aria-live="polite"></div>
       </div>
       <div id="gente" hidden>
         <div id="grafo"></div>

@@ -130,6 +130,16 @@ def _mismo(historia, _escena, args, hecho):
     historia.identidades.append((a, b, hecho))
 
 
+def _narra(historia, escena, args, hecho):
+    sintaxis.exigir(len(args) == 1 and escena.narra is None, "un solo «narra PERSONAJE» por escena")
+    escena.narra = (_personaje(historia, args[0]), hecho)
+
+
+def _trata(historia, escena, args, hecho):
+    sintaxis.exigir(args, "trata TEMA, TEMA…")
+    escena.temas += [(sintaxis.conocido(tema, historia.temas, "tema"), hecho) for tema in args]
+
+
 # Quién sabe qué
 
 
@@ -201,6 +211,8 @@ VERBOS = {
     "presentes": _presentes,
     "edad": _edad,
     "mismo": _mismo,
+    "narra": _narra,
+    "trata": _trata,
     "descubre": _descubre,
     "menciona": _menciona,
     "revela": _revela,

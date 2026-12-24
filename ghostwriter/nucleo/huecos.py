@@ -27,7 +27,7 @@ def _saberes_sin_origen(nucleo, escenas):
             if momentos is None:  # lo sabe desde siempre
                 continue
             ahora = saber.momento(nucleo, escena, i)
-            if not nucleo.posible(z3.Or([momento < ahora for momento in momentos])):
+            if not nucleo.posible(z3.Or([momento < ahora for momento, _ in momentos])):
                 habla = {"soliloquio": "habla para sí de", "aparte": "dice en un aparte"}.get(verbo, "habla de")
                 nucleo.preguntar(
                     f"{personaje} {habla} «{nucleo.historia.secretos[secreto]}» en la escena {escena.id}, "

@@ -2,11 +2,20 @@
 
 from __future__ import annotations
 
+import threading
+
 import z3
 
 from ghostwriter.nucleo.modelo import Conflicto
 
 ESPERA = 5000  # milisegundos que se le dan a Z3 para cada pregunta
+
+# Z3 no admite varios hilos a la vez y es uno para todo el programa: quien pueda coincidir con otro, que lo use con este
+# cerrojo. El mismo hilo puede volver a entrar.
+TURNO = threading.RLock()
+
+# Python suelta lo que ya no se usa desde el hilo que le toca, sin pedir turno. En este modo, Z3 deja esas bajas en cola.
+z3.Z3_enable_concurrent_dec_ref(z3.main_ctx().ref())
 
 
 class Motor:
@@ -54,8 +63,20 @@ class Motor:
 
     def _explicar(self, regla, marca):
         """El conflicto, con las líneas justas que chocan."""
-        reglas = [regla if m.eq(marca) else self.aceptadas[m] for m in self._minimo(marca)]
-        por_linea = {hecho.linea: hecho for una in reglas for hecho in una.hechos}
+        dichos = {}
+        if regla.en_detalle:
+            formula, dichos = regla.en_detalle()
+            detalle = z3.Bool(f"{marca}_en_detalle")
+            self.solver.add(z3.Implies(detalle, formula))
+            if self.solver.check([*self.aceptadas, *dichos, detalle]) == z3.unsat:
+                marca = detalle
+            else:  # no le ha dado tiempo: se explica con lo que ya se sabía
+                self.solver.check([*self.aceptadas, marca])
+        hechos = list(regla.hechos)
+        for m in self._minimo(marca):
+            if not m.eq(marca):
+                hechos += [dichos[m]] if m in dichos else self.aceptadas[m].hechos
+        por_linea = {hecho.linea: hecho for hecho in hechos}
         return Conflicto(regla, sorted(por_linea.values(), key=lambda hecho: hecho.linea))
 
     def _minimo(self, marca):
@@ -66,6 +87,18 @@ class Motor:
             if not m.eq(marca) and self.solver.check(resto) == z3.unsat:
                 chocan = resto
         return chocan
+
+    def cronologia(self, ademas=()):
+        """Una cronología que cumple todo lo aceptado y, si se puede, también `ademas`."""
+        for formulas in (ademas, ()):
+            self.solver.push()
+            self.solver.add(*formulas)
+            cabe = self.solver.check(list(self.aceptadas)) == z3.sat
+            modelo = self.solver.model() if cabe else None
+            self.solver.pop()
+            if cabe:
+                return modelo
+        return self._modelo
 
     def lineas_aceptadas(self):
         return {hecho.linea for regla in self.aceptadas.values() for hecho in regla.hechos}

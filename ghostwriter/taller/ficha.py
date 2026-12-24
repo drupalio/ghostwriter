@@ -72,6 +72,8 @@ def fichas(nucleo):
         "hilos": historia.hilos,
         "objetos": list(historia.objetos),
         "posibles": historia.posibles,
+        "instituciones": historia.instituciones,
+        "temas": historia.temas,
         "tipos": historia.tipos,
         "abiertos": [list(clave) for clave in historia.abiertos],
         "propiedades": {
@@ -118,7 +120,11 @@ def _por_dentro(nucleo):
 def _entre_personajes(nucleo):
     historia = nucleo.libro
     return {
-        "relaciones": [{"a": a, "tipo": tipo, "b": b, **_sitio(hecho)} for a, tipo, b, hecho in historia.relaciones],
+        "relaciones": [
+            {"a": a, "tipo": tipo, "b": b, **_sitio(hecho)}
+            for a, tipo, b, hecho in historia.relaciones
+            if {a, b} <= historia.personajes.keys()
+        ],
         "vinculos": [
             {"a": a, "b": b, **valores, "porque": porque, **_sitio(hecho)}
             for a, b, valores, porque, hecho in historia.vinculos

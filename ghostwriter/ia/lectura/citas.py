@@ -55,6 +55,12 @@ def parecidas(a, b):
     return bool(a and b) and len(a & b) >= 0.7 * min(len(a), len(b))
 
 
+def se_rozan(a, b):
+    """Comparten al menos dos palabras que pesan y más de la mitad de la más corta: quizá hablan de lo mismo."""
+    a, b = palabras(a), palabras(b)
+    return len(a & b) >= max(2, 0.6 * min(len(a), len(b)))
+
+
 def corta(cita):
     """La primera frase basta si la cita se alarga."""
     return re.split(FIN_DE_FRASE, cita)[0] if len(cita) > 90 else cita

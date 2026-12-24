@@ -109,11 +109,28 @@ def _con_abierto(historia, clase, tabla, forma, args, hecho):
 
 
 def _suceso(historia, args, hecho):
-    sintaxis.exigir(len(args) == 2, 'suceso NOMBRE "qué pasa"')
+    _con_texto(historia, "suceso", historia.posibles, 'suceso NOMBRE "qué pasa"', args, hecho)
+
+
+def _institucion(historia, args, hecho):
+    _con_texto(historia, "institucion", historia.instituciones, 'institucion NOMBRE "qué es"', args, hecho)
+
+
+def _tema(historia, args, hecho):
+    _con_texto(historia, "tema", historia.temas, 'tema NOMBRE "de qué trata"', args, hecho)
+
+
+def _con_texto(historia, clase, tabla, forma, args, hecho):
+    sintaxis.exigir(len(args) == 2, forma)
     nombre, texto = args
-    sintaxis.nuevo(nombre, historia.posibles, "suceso")
-    historia.posibles[nombre] = texto
-    historia.fichas["suceso", nombre] = hecho
+    sintaxis.nuevo(nombre, tabla, clase)
+    tabla[nombre] = texto
+    historia.fichas[clase, nombre] = hecho
+
+
+def _narra(historia, args, hecho):
+    sintaxis.exigir(len(args) == 1 and historia.narra is None, "un solo «narra PERSONAJE» para todo el libro")
+    historia.narra = (sintaxis.conocido(args[0], historia.personajes, "personaje"), hecho)
 
 
 def _regla(historia, args, hecho):
@@ -169,8 +186,9 @@ def _pendiente(historia, args, hecho):
 def _relacion(historia, args, hecho):
     sintaxis.exigir(len(args) == 3, 'relacion PERSONAJE "hermana de" PERSONAJE')
     a, relacion, b = args
-    sintaxis.conocido(a, historia.personajes, "personaje")
-    sintaxis.conocido(b, historia.personajes, "personaje")
+    quienes = {**historia.personajes, **historia.instituciones}
+    sintaxis.conocido(a, quienes, "personaje")
+    sintaxis.conocido(b, quienes, "personaje")
     sintaxis.exigir(a != b, "dos personajes distintos")
     historia.relaciones.append((a, relacion, b, hecho))
 
@@ -187,6 +205,9 @@ FICHAS = {
     "secreto": _secreto,
     "hilo": _hilo,
     "suceso": _suceso,
+    "institucion": _institucion,
+    "tema": _tema,
+    "narra": _narra,
     "regla": _regla,
     "objeto": _objeto,
     "sabe": _sabe,

@@ -15,7 +15,19 @@ HISTORIA = {"escena", "capitulo", "trasfondo", "sigue"}
 # Órdenes que nombran una escena en su primer argumento.
 NOMBRAN_ESCENA = {"escena", "sigue", "trasfondo", "tras", "durante"}
 # Lo que se declara con nombre: si dos libros lo declaran, cuenta una vez.
-CON_NOMBRE = {"personaje", "lugar", "secreto", "objeto", "hilo", "suceso", "tipo", "propiedad", "estado"}
+CON_NOMBRE = {
+    "personaje",
+    "lugar",
+    "secreto",
+    "objeto",
+    "hilo",
+    "suceso",
+    "tipo",
+    "propiedad",
+    "estado",
+    "institucion",
+    "tema",
+}
 PRINCIPAL = "principal"
 TOKEN = re.compile(r'(\s+|,|#.*|"[^"]*"|[^\s,"#]+)')
 SIN_NOMBRES = {"historia", "capitulo", "escena", "trasfondo"}  # lo suyo entre comillas es un título

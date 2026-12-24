@@ -4,6 +4,7 @@ import { api } from '../base/api.js';
 import { preguntar } from '../base/dialogos.js';
 import { $, decir, el, plural } from '../base/dom.js';
 import { estado, libre } from '../base/estado.js';
+import { anunciar } from '../base/sucesos.js';
 import { abrir, archivos, releerSiEs } from './abrir.js';
 import { elegirPrimero } from './ir.js';
 
@@ -24,6 +25,7 @@ export async function seguir() {
   try {
     const { tarea } = await api('archivos');
     if (!tarea) return;
+    if (tarea.evaluacion && tarea.estado !== 'leyendo') anunciar('evaluado');
     if (tarea.estado === 'error') return decir(tarea.error);
     if (tarea.estado === 'leyendo') {
       decir(decirAvance(tarea), true);
@@ -37,11 +39,13 @@ export async function seguir() {
   }
 }
 
-function decirAvance({ manuscrito, total, hecho, trama, futuros }) {
+function decirAvance({ manuscrito, total, hecho, trama, futuros, pasos }) {
+  if (pasos) return `Evaluando: ${pasos[hecho].toLowerCase()}…`;
   return `Leyendo ${manuscrito}` + (total ? `: ${trama || futuros ? 'paso' : 'escena'} ${hecho + 1} de ${total}` : '…');
 }
 
 async function mostrar(tarea) {
+  if (tarea.evaluacion) return; // lo enseña la vista «Evaluar»
   if (tarea.futuros || tarea.relaciones || tarea.emociones || tarea.trama) await releerSiEs(tarea.archivo);
   else if (tarea.escena)
     await releerSiEs(tarea.archivo, () => {
@@ -55,6 +59,7 @@ async function mostrar(tarea) {
 
 function decirResultado(tarea) {
   const { nuevos, futuros, trama, emociones, relaciones, escena, descartes } = tarea;
+  if (tarea.evaluacion) return 'Evaluación lista, en Evaluar.';
   if (futuros)
     return nuevos
       ? `Sugerencias listas para después de la escena ${futuros}, en Reglas.`

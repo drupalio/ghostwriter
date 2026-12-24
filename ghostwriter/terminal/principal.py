@@ -11,13 +11,13 @@ import sys
 
 from ghostwriter.grafo.elementos import ErrorGrafo
 from ghostwriter.lenguaje.modelo import ErrorGhost
-from ghostwriter.terminal import app, arnes, comprobar, consultar, escribir, proponer
+from ghostwriter.terminal import app, arnes, comprobar, consultar, escribir, motores, proponer
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="ghostwriter", description="Comprueba la continuidad de una novela.")
     ordenes = ap.add_subparsers(dest="orden", required=True, metavar="orden")
-    for modulo in (app, comprobar, consultar, proponer, escribir, arnes):
+    for modulo in (app, comprobar, consultar, motores, proponer, escribir, arnes):
         modulo.anadir(ordenes)
     a = ap.parse_args(argv)
     try:

@@ -91,6 +91,8 @@ EXPLICA = {
     ),
     "descubre": lambda nombres, args: f"{args[0]} descubre, con sus propios ojos, esto: {nombres.secreto(args[1])}.",
     "version": _version,
+    "narra": lambda nombres, args: f"La escena se cuenta por los ojos de {args[0]}: solo lo que ve, oye y sabe.",
+    "trata": lambda nombres, args: f"De fondo, el tema: {sintaxis.con_y(args)}.",
     "mismo": lambda nombres, args: f"Se descubre que {sintaxis.con_y(args[:2])} son la misma persona.",
     "menciona": lambda nombres, args: f"{args[0]} deja ver que sabe esto: {nombres.secreto(args[1])}.",
     "coge": lambda nombres, args: f"{args[0]} coge {nombres.objeto(args[1])}.",

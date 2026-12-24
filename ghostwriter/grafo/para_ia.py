@@ -40,7 +40,7 @@ def a_ia(vista):
                 salida.append(t)
             elif t.get("ir"):
                 texto = t["t"]
-                if t["ir"].startswith(("secreto:", "hilo:", "suceso:")):
+                if t["ir"].startswith(("secreto:", "hilo:", "suceso:", "tema:")):
                     texto = t["ir"].partition(":")[2] if t["ir"] in dichos else texto
                     dichos.add(t["ir"])
                 elif t["ir"].startswith("escena:") and re.fullmatch(r"\d+\w*", texto):

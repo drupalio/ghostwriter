@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import zipfile
+from datetime import date
 
 import pytest
 from comun import RAIZ
 
 from ghostwriter.lenguaje import lectura
+from ghostwriter.lenguaje.fechas import DIA
 from ghostwriter.lenguaje.modelo import ErrorGhost
 from ghostwriter.lenguaje.vocabulario import SUCESOS
 from ghostwriter.manuscrito import anotaciones, citas
@@ -787,6 +789,12 @@ def leyes(texto):
     return [t for t, _ in n.sin_explicar if "ley «" in t], [t for t, _ in n.abiertos if "ley «" in t], n
 
 
+def choques_de_ley(texto):
+    """[(motivo, [las líneas que chocan])]"""
+    choques = Nucleo(lectura.leer(texto)).conflictos
+    return [(c.regla.motivo, [h.texto for h in c.hechos]) for c in choques if c.regla.tipo == "ley"]
+
+
 def test_ley_con_plazo_pendiente_cumplida_y_rota():
     rotas, abiertas, _ = leyes(MAGIA)
     assert not rotas and any("falta que pase «olvida Leo» antes de 1d" in x for x in abiertas)
@@ -806,15 +814,89 @@ def test_ley_que_prohibe_invariante_y_edad():
         MAGIA.replace("  usa Leo filtro\n", "  coge Leo amuleto\n  usa Ana filtro\n")
         + 'escena 2 "Luego"\n  cuando 2020-06-01 12:00\n  presentes Leo, Eco\n  ocurre olvida Leo\n  coge Eco filtro\n'
     )
-    rotas, _, _ = leyes(t)
+    rotas = [motivo for motivo, _ in choques_de_ley(t)]
     assert any("ley «amuleto»" in x and "no puede ser «olvida Leo»" in x for x in rotas)  # lleva el amuleto
     assert not any("ley «menores»" in x for x in rotas)  # Ana tiene 20 años
     t2 = t.replace("personaje Ana nace 2000-01-01", "personaje Ana nace 2005-01-01")
-    rotas2, _, _ = leyes(t2)
+    rotas2 = [motivo for motivo, _ in choques_de_ley(t2)]
     assert any("ley «menores»" in x and "«usa Ana filtro»" in x for x in rotas2)  # con 15 años
     t3 = t + "  coge Eco amuleto\n"
-    rotas3, _, _ = leyes(t3)
+    rotas3 = [motivo for motivo, _ in choques_de_ley(t3)]
     assert any("ley «corte»" in x and "Eco" in x for x in rotas3)
+
+
+AMULETO = """personaje Leo
+personaje Ana
+lugar Torre
+objeto amuleto de Leo
+objeto vela
+suceso olvida "pierde la memoria"
+ley amuleto : ∀ p, tiene p amuleto → ¬ olvida p
+escena 1 "Uno"
+  en Torre
+  presentes Leo, Ana
+  da Leo amuleto a Ana
+  coge Leo vela
+escena 2 "Dos"
+  {orden}presentes Ana
+  ocurre olvida Ana
+"""
+
+
+def test_ley_rota_cita_solo_las_lineas_que_chocan():
+    """Z3 busca el grupo mínimo: la vela y quién está presente no pintan nada."""
+    ((motivo, lineas),) = choques_de_ley(AMULETO.format(orden="tras 1\n  "))
+    assert "en la escena 2 se cumple «tiene Ana amuleto»" in motivo
+    assert lineas == [
+        "ley amuleto : ∀ p tiene p amuleto → ¬ olvida p",
+        "da Leo amuleto a Ana",
+        "tras 1",
+        "ocurre olvida Ana",
+    ]
+
+
+def test_ley_que_depende_del_orden_no_es_una_contradiccion():
+    """Sin fechas ni «tras», la escena 2 podría pasar antes: se avisa, pero no se da por imposible."""
+    texto = AMULETO.format(orden="")
+    (rota,) = leyes(texto)[0]
+    assert not choques_de_ley(texto) and rota.endswith("dilo con «tras» o con la fecha")
+
+
+def test_una_ley_ayuda_a_saber_la_fecha():
+    """Si en la torre solo se entra con veinte años, la escena tiene que ser del año en que Leo los tiene."""
+    texto = """personaje Leo nace 2000-05-20
+personaje Ana nace {nace}
+lugar Torre
+ley torre : ∀ p, en p Torre → edad p = 20
+escena 1 "Uno"
+  en Torre
+  presentes Leo, Ana
+"""
+    n = Nucleo(lectura.leer(texto.format(nace="2000-09-01")))
+    desde, hasta = (date.fromordinal(minuto // DIA) for minuto in n.extremos(n.inicio["1"]))
+    assert not n.conflictos and date(2020, 8, 25) < desde < hasta < date(2021, 5, 25)
+    ((motivo, lineas),) = choques_de_ley(texto.format(nace="1990-09-01"))  # con diez más no caben los dos
+    assert "edad Ana = 20" in motivo
+    assert {"personaje Leo nace 2000-05-20", "personaje Ana nace 1990-09-01"} <= set(lineas)
+
+
+def test_ley_durante_vuelve_a_contar_cada_vez():
+    texto = """personaje Leo
+objeto vino
+suceso baila "baila"
+ley resaca : ∀ p, usa p vino → ¬ baila p durante 2d
+escena 1 "Uno"
+  cuando 2020-06-01
+  usa Leo vino porque "fiesta"
+escena 2 "Dos"
+  cuando 2020-06-05
+  usa Leo vino
+escena 3 "Tres"
+  cuando 2020-06-06
+  ocurre baila Leo
+"""
+    ((motivo, _),) = choques_de_ley(texto)
+    assert "desde «usa Leo vino» en la escena 2" in motivo and "pasa en la escena 3" in motivo
 
 
 def test_ley_intencional():

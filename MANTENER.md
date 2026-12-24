@@ -1,7 +1,7 @@
 # Mantener Ghostwriter
 
 Para quien vaya a cambiar el código. Cómo se usa está en [README.md](README.md); por qué es así, en
-[DISEÑO.md](DISEÑO.md).
+[DISEÑO.md](DISEÑO.md); el evaluador, Lean y Markov, en [MOTORES.md](MOTORES.md).
 
 ## Empezar
 
@@ -21,12 +21,14 @@ Antes de dar un cambio por bueno:
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
 ```
 
-Las pruebas no necesitan Ollama ni conexión: la IA es de mentira. Para una sola parte, `pytest -q pruebas/test_saga.py`.
+Las pruebas no necesitan Ollama ni conexión: la IA es de mentira. Las de Lean se saltan si no lo has compilado
+([cómo](MOTORES.md#el-validador-formal)). Para una sola parte, `pytest -q pruebas/test_saga.py`.
 
 ## Las ideas que lo explican casi todo
 
-1. **El `.ghost` y el manuscrito son la única verdad.** No hay base de datos. Todo lo demás (avisos, grafo, trama, línea de
-   tiempo) se vuelve a deducir de esos dos archivos.
+1. **El `.ghost` y el manuscrito son la única verdad.** Todo lo demás (avisos, grafo, trama, línea de tiempo) se vuelve a
+   deducir de esos dos archivos. `.ghostwriter/motores.sqlite` guarda las evaluaciones y lo que aprende Markov: si se borra, la
+   novela sigue entera.
 2. **El núcleo decide, la IA solo propone.** Si algo es una contradicción lo dice Z3, no un modelo de lenguaje. Lo que
    lee la IA entra marcado con `#?` hasta que alguien lo aprueba.
 3. **La novela no sale del equipo.** Un solo módulo abre conexiones, [ollama.py](ghostwriter/ia/ollama.py), y solo con este
@@ -46,8 +48,11 @@ El código está en `ghostwriter/`, en capas. Cada una usa solo las de más abaj
 | `arnes` | Las herramientas con las que escribe un modelo | [arnes.py](ghostwriter/arnes/arnes.py) |
 | `taller` | Todo lo que se puede hacer con una carpeta de historias | [taller.py](ghostwriter/taller/taller.py) |
 | `versiones` | Versiones, borradores y copias, con git por debajo | [versiones.py](ghostwriter/versiones/versiones.py) |
+| `evaluador` | Junta los tres motores para juzgar una idea | [evaluador.py](ghostwriter/evaluador/evaluador.py) |
 | `revision` | Estilo (sin IA), auditor y crítico | [cuaderno.py](ghostwriter/revision/cuaderno.py) |
 | `ia` | Leer un texto y contestar preguntas con Ollama | [ollama.py](ghostwriter/ia/ollama.py) |
+| `formal` | Pregunta al validador de Lean, que está en `lean/` | [lean.py](ghostwriter/formal/lean.py) |
+| `markov` | Las cadenas: qué suele venir y cómo suena | [director.py](ghostwriter/markov/director.py) |
 | `flujo` | El diagrama de escenas y los caminos posibles | [diagrama.py](ghostwriter/flujo/diagrama.py) |
 | `senales` | A qué libros de una saga avisar de un cambio | [senales.py](ghostwriter/senales/senales.py) |
 | `grafo` | La historia como grafo de grafos | [construccion.py](ghostwriter/grafo/construccion.py) |
@@ -55,6 +60,8 @@ El código está en `ghostwriter/`, en capas. Cada una usa solo las de más abaj
 | `nucleo` | Comprueba con Z3 que todo puede ser verdad a la vez | [nucleo.py](ghostwriter/nucleo/nucleo.py) |
 | `manuscrito` | Partir el texto en escenas; Word y EPUB | [partes.py](ghostwriter/manuscrito/partes.py) |
 | `lenguaje` | Leer el `.ghost` y decirlo en español | [lectura.py](ghostwriter/lenguaje/lectura.py) |
+| `almacen` | Lo que se guarda en SQLite: evaluaciones, lo aprendido, el grafo de antes | [base.py](ghostwriter/almacen/base.py) |
+| `contratos` | Los mensajes entre motores, con versión | [contratos.py](ghostwriter/contratos/contratos.py) |
 | `disco` | Escribir archivos sin dejarlos a medias | [disco.py](ghostwriter/disco.py) |
 
 Qué pasa cuando alguien añade un hecho en la app:
@@ -81,6 +88,7 @@ módulos, sin compilar ni instalar nada. Hay una carpeta por vista:
 | `editor` | «Escribir»: el texto, la cinta, los atajos, Vim y Emacs |
 | `navegar` | «Grafo», y el panel de preguntas a la IA |
 | `saga` | «Libros», y los avisos entre libros |
+| `evaluar` | «Evaluar»: la idea, el informe y lo que podría venir |
 | `escenas`, `reglas`, `flujo`, `mapa`, `personajes`, `trama` | Una vista cada una (`mapa` es la línea de tiempo) |
 | `versiones` | La ventana de versiones, borradores y copias |
 
@@ -127,6 +135,15 @@ explique, `nucleo.preguntar`. Si es algo que el libro debe, `nucleo.deber`.
 
 **Una orden de terminal**: un módulo de `terminal` con `anadir(ordenes)`, y su nombre en
 [principal.py](ghostwriter/terminal/principal.py).
+
+**Algo que mire el evaluador**: una función en [analizadores.py](ghostwriter/evaluador/analizadores.py) que dé hallazgos, y su
+sitio en la tabla de la clase de propuesta que toque. Di siempre su naturaleza: solo lo `DEMOSTRABLE` puede suspender una idea.
+
+**Una regla en Lean**: en [Reglas.lean](lean/Ghostwriter/Reglas.lean), su teorema en
+[Garantias.lean](lean/Ghostwriter/Garantias.lean) y, si necesita otro dato, en
+[estado.py](ghostwriter/formal/estado.py) y en el contrato. `test_formal.py` compara Lean con el núcleo en historias al azar.
+
+**Un campo en un contrato**: si es opcional, sube la segunda cifra de la versión; si rompe a quien lo lee, archivo nuevo (`v2`).
 
 **Una herramienta del arnés**: el método en [arnes.py](ghostwriter/arnes/arnes.py) y su descripción en
 [herramientas.py](ghostwriter/arnes/herramientas.py), con el mismo nombre.

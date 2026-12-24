@@ -29,6 +29,7 @@ import * as preguntas from './navegar/preguntas.js';
 import * as nuevaSaga from './saga/nueva.js';
 import * as senales from './saga/senales.js';
 import * as versiones from './versiones/versiones.js';
+import * as evaluar from './evaluar/evaluar.js';
 import { $, decir, el } from './base/dom.js';
 import { editorSucio, estado, libre, navegacion } from './base/estado.js';
 import { conectar, pintar, soltar } from './base/pantalla.js';
@@ -39,6 +40,7 @@ import { pintarAvisos } from './escenas/avisos.js';
 import { pintarEscenas } from './escenas/lista.js';
 import { pintarMedium } from './escenas/medium.js';
 import { pintarCentro } from './escenas/texto.js';
+import { pintarEvaluar } from './evaluar/evaluar.js';
 import { pintarFlujo } from './flujo/flujo.js';
 import { abrir, abrirSaga, archivos, leerCambiosDeWord } from './historia/abrir.js';
 import { cambiar } from './historia/cambios.js';
@@ -63,6 +65,7 @@ const VISTAS = {
   flujo: pintarFlujo,
   trama: pintarTrama,
   reglas: pintarReglas,
+  evaluar: pintarEvaluar,
   navegar: pintarNavegar,
   saga: pintarSaga,
 };
@@ -78,6 +81,7 @@ const CON_BOTONES = [
   teclado,
   versiones,
   preguntas,
+  evaluar,
   grafo,
   editor,
   escribir,
@@ -117,7 +121,7 @@ function pintarVistaDeEscenas() {
 }
 
 function prepararCabecera() {
-  for (const vista of ['texto', 'mapa', 'gente', 'flujo', 'trama', 'reglas', 'navegar'])
+  for (const vista of ['texto', 'mapa', 'gente', 'flujo', 'trama', 'reglas', 'evaluar', 'navegar'])
     $('v' + vista).onclick = async () => {
       if (await soltar()) cambiarDeVista(vista);
     };

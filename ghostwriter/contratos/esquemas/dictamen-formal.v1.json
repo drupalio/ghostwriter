@@ -1,0 +1,211 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ghostwriter/dictamen-formal.v1",
+  "title": "Lo que contesta Lean: qué invariantes se cumplen y cuáles no",
+  "type": "object",
+  "required": [
+    "contract",
+    "version",
+    "engine",
+    "operation",
+    "context_id",
+    "status",
+    "checked",
+    "violations"
+  ],
+  "properties": {
+    "contract": {
+      "const": "dictamen-formal"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^1\\.\\d+$"
+    },
+    "engine": {
+      "const": "lean"
+    },
+    "operation": {
+      "type": "string",
+      "enum": [
+        "validate_narrative_state",
+        "validate_rewrite"
+      ]
+    },
+    "context_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "verified",
+        "failed",
+        "warnings",
+        "unchecked"
+      ]
+    },
+    "reason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "lean_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "checked": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "rule",
+          "kind",
+          "instances",
+          "failed"
+        ],
+        "properties": {
+          "rule": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "hard",
+              "soft"
+            ]
+          },
+          "instances": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "failed": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "violations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "rule",
+          "kind",
+          "entity",
+          "description",
+          "certainty",
+          "scenes",
+          "sources"
+        ],
+        "properties": {
+          "rule": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "hard",
+              "soft"
+            ]
+          },
+          "entity": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "certainty": {
+            "$ref": "#/$defs/certainty"
+          },
+          "scenes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/source"
+            }
+          },
+          "certified": {
+            "type": "boolean"
+          },
+          "introduced": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "not_checked": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "what",
+          "why"
+        ],
+        "properties": {
+          "what": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "certainty": {
+      "type": "string",
+      "enum": [
+        "CONFIRMED",
+        "INFERRED",
+        "UNCERTAIN",
+        "UNRESOLVED"
+      ]
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "line"
+      ],
+      "properties": {
+        "line": {
+          "type": "integer"
+        },
+        "scene": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

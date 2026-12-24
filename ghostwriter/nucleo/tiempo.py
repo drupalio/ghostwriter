@@ -110,14 +110,18 @@ def _regla(escena, condicion, hecho, motivo, pista=PISTA):
 
 def _sin_anio(nucleo, escena, empieza):
     """«cuando 24-12»: ese día, de alguno de los años posibles."""
-    mes, dia, desde, hasta, hecho = escena.sin_anio
-    dias = [
-        date(anio, mes, dia).toordinal() * DIA
-        for anio in nucleo.anios
-        if (mes, dia) != (2, 29) or calendar.isleap(anio)
-    ]
-    alguno = z3.Or([z3.And(empieza >= ese + desde, empieza <= ese + hasta) for ese in dias])
-    return _regla(escena, alguno, hecho, f"El día de la escena {escena.id} no encaja con el orden de la historia")
+    alguno = z3.Or([z3.And(empieza >= desde, empieza <= hasta) for desde, hasta in ventanas_sin_anio(nucleo, escena)])
+    return _regla(
+        escena, alguno, escena.sin_anio[-1], f"El día de la escena {escena.id} no encaja con el orden de la historia"
+    )
+
+
+def ventanas_sin_anio(nucleo, escena):
+    """[(primer minuto, último)] de ese día en cada año posible."""
+    mes, dia, desde, hasta, _ = escena.sin_anio
+    anios = [anio for anio in nucleo.anios if (mes, dia) != (2, 29) or calendar.isleap(anio)]
+    dias = [date(anio, mes, dia).toordinal() * DIA for anio in anios]
+    return [(ese + desde, ese + hasta) for ese in dias]
 
 
 def _dia_de_la_semana(escena, empieza):

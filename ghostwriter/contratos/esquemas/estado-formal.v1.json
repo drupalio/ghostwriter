@@ -1,0 +1,968 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ghostwriter/estado-formal.v1",
+  "title": "Lo que se le pide a Lean que compruebe",
+  "type": "object",
+  "required": [
+    "contract",
+    "version",
+    "engine",
+    "operation",
+    "entities",
+    "scenes",
+    "facts",
+    "timeline"
+  ],
+  "properties": {
+    "contract": {
+      "const": "estado-formal"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^1\\.\\d+$"
+    },
+    "engine": {
+      "const": "lean"
+    },
+    "operation": {
+      "type": "string",
+      "enum": [
+        "validate_narrative_state",
+        "validate_rewrite"
+      ]
+    },
+    "context_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "entities": {
+      "$ref": "#/$defs/entities"
+    },
+    "scenes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/scene"
+      }
+    },
+    "facts": {
+      "$ref": "#/$defs/facts"
+    },
+    "timeline": {
+      "$ref": "#/$defs/timeline"
+    },
+    "before": {
+      "$ref": "#/$defs/state"
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "certainty": {
+      "type": "string",
+      "enum": [
+        "CONFIRMED",
+        "INFERRED",
+        "UNCERTAIN",
+        "UNRESOLVED"
+      ]
+    },
+    "entities": {
+      "type": "object",
+      "required": [
+        "characters",
+        "places",
+        "objects",
+        "trips"
+      ],
+      "properties": {
+        "characters": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "places": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "inside": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "objects": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "trips": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "a",
+              "b",
+              "minutes"
+            ],
+            "properties": {
+              "a": {
+                "type": "string"
+              },
+              "b": {
+                "type": "string"
+              },
+              "minutes": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "scene": {
+      "type": "object",
+      "required": [
+        "id",
+        "order",
+        "duration",
+        "exempt"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "order": {
+          "type": "integer"
+        },
+        "duration": {
+          "type": "integer"
+        },
+        "chapter": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "exempt": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "facts": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "present": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "certainty",
+              "line",
+              "who",
+              "scene"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "certainty": {
+                "$ref": "#/$defs/certainty"
+              },
+              "line": {
+                "type": "integer"
+              },
+              "who": {
+                "type": "string"
+              },
+              "scene": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "place": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "certainty",
+              "line",
+              "scene",
+              "place"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "certainty": {
+                "$ref": "#/$defs/certainty"
+              },
+              "line": {
+                "type": "integer"
+              },
+              "scene": {
+                "type": "string"
+              },
+              "place": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "date": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "certainty",
+              "line",
+              "scene",
+              "windows"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "certainty": {
+                "$ref": "#/$defs/certainty"
+              },
+              "line": {
+                "type": "integer"
+              },
+              "scene": {
+                "type": "string"
+              },
+              "windows": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "weekday": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "certainty",
+              "line",
+              "scene",
+              "weekday"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "certainty": {
+                "$ref": "#/$defs/certainty"
+              },
+              "line": {
+                "type": "integer"
+              },
+              "scene": {
+                "type": "string"
+              },
+              "weekday": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 6
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "after": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "certainty",
+              "line",
+              "scene",
+              "other",
+              "min"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "certainty": {
+                "$ref": "#/$defs/certainty"
+              },
+              "line": {
+                "type": "integer"
+              },
+              "scene": {
+                "type": "string"
+              },
+              "other": {
+                "type": "string"
+              },
+              "min": {
+                "type": "integer"
+              },
+              "max": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "during": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "certainty",
+              "line",
+              "scene",
+              "other"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "certainty": {
+                "$ref": "#/$defs/certainty"
+              },
+              "line": {
+                "type": "integer"
+              },
+              "scene": {
+                "type": "string"
+              },
+              "other": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "born": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "certainty",
+              "line",
+              "who",
+              "from",
+              "to"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "certainty": {
+                "$ref": "#/$defs/certainty"
+              },
+              "line": {
+                "type": "integer"
+              },
+              "who": {
+                "type": "string"
+              },
+              "from": {
+                "type": "integer"
+              },
+              "to": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "age": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "certainty",
+              "line",
+              "who",
+              "years",
+              "scene"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "certainty": {
+                "$ref": "#/$defs/certainty"
+              },
+              "line": {
+                "type": "integer"
+              },
+              "who": {
+                "type": "string"
+              },
+              "years": {
+                "type": "integer"
+              },
+              "scene": {
+                "type": "string"
+              },
+              "born_after": {
+                "type": "integer"
+              },
+              "born_by": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "parent": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "certainty",
+              "line",
+              "parent",
+              "child"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "certainty": {
+                "$ref": "#/$defs/certainty"
+              },
+              "line": {
+                "type": "integer"
+              },
+              "parent": {
+                "type": "string"
+              },
+              "child": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "same": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "certainty",
+              "line",
+              "a",
+              "b"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "certainty": {
+                "$ref": "#/$defs/certainty"
+              },
+              "line": {
+                "type": "integer"
+              },
+              "a": {
+                "type": "string"
+              },
+              "b": {
+                "type": "string"
+              },
+              "scene": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "death": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "certainty",
+              "line",
+              "who",
+              "scene"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "certainty": {
+                "$ref": "#/$defs/certainty"
+              },
+              "line": {
+                "type": "integer"
+              },
+              "who": {
+                "type": "string"
+              },
+              "scene": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "knowledge": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "certainty",
+              "line",
+              "who",
+              "secret",
+              "mode",
+              "scene",
+              "position",
+              "since"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "certainty": {
+                "$ref": "#/$defs/certainty"
+              },
+              "line": {
+                "type": "integer"
+              },
+              "who": {
+                "type": "string"
+              },
+              "secret": {
+                "type": "string"
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "learns",
+                  "uses",
+                  "hears",
+                  "always"
+                ]
+              },
+              "scene": {
+                "type": "string"
+              },
+              "position": {
+                "type": "integer"
+              },
+              "since": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "certainty",
+              "line",
+              "subject",
+              "property",
+              "value",
+              "change"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "certainty": {
+                "$ref": "#/$defs/certainty"
+              },
+              "line": {
+                "type": "integer"
+              },
+              "subject": {
+                "type": "string"
+              },
+              "property": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
+              "scene": {
+                "type": "string"
+              },
+              "change": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "object": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "certainty",
+              "line",
+              "action",
+              "object",
+              "scene",
+              "position",
+              "explained"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "certainty": {
+                "$ref": "#/$defs/certainty"
+              },
+              "line": {
+                "type": "integer"
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "take",
+                  "use",
+                  "give",
+                  "drop",
+                  "destroy",
+                  "show"
+                ]
+              },
+              "object": {
+                "type": "string"
+              },
+              "scene": {
+                "type": "string"
+              },
+              "position": {
+                "type": "integer"
+              },
+              "who": {
+                "type": "string"
+              },
+              "holder": {
+                "type": "string"
+              },
+              "place": {
+                "type": "string"
+              },
+              "explained": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "object_start": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "certainty",
+              "line",
+              "object"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "certainty": {
+                "$ref": "#/$defs/certainty"
+              },
+              "line": {
+                "type": "integer"
+              },
+              "object": {
+                "type": "string"
+              },
+              "holder": {
+                "type": "string"
+              },
+              "place": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "body": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "certainty",
+              "line",
+              "who",
+              "wound",
+              "scene",
+              "position",
+              "heals"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "certainty": {
+                "$ref": "#/$defs/certainty"
+              },
+              "line": {
+                "type": "integer"
+              },
+              "who": {
+                "type": "string"
+              },
+              "wound": {
+                "type": "string"
+              },
+              "scene": {
+                "type": "string"
+              },
+              "position": {
+                "type": "integer"
+              },
+              "heals": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "narrator": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "certainty",
+              "line",
+              "who",
+              "scene"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "certainty": {
+                "$ref": "#/$defs/certainty"
+              },
+              "line": {
+                "type": "integer"
+              },
+              "who": {
+                "type": "string"
+              },
+              "scene": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "event": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "certainty",
+              "line",
+              "event",
+              "scene",
+              "avoided",
+              "explained"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "certainty": {
+                "$ref": "#/$defs/certainty"
+              },
+              "line": {
+                "type": "integer"
+              },
+              "event": {
+                "type": "string"
+              },
+              "scene": {
+                "type": "string"
+              },
+              "who": {
+                "type": "string"
+              },
+              "avoided": {
+                "type": "boolean"
+              },
+              "explained": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "world_rule": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "certainty",
+              "line",
+              "causes",
+              "effect",
+              "result"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "certainty": {
+                "$ref": "#/$defs/certainty"
+              },
+              "line": {
+                "type": "integer"
+              },
+              "causes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "effect": {
+                "type": "string",
+                "enum": [
+                  "causes",
+                  "allows",
+                  "prevents"
+                ]
+              },
+              "result": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "present",
+        "place",
+        "date",
+        "weekday",
+        "after",
+        "during",
+        "born",
+        "age",
+        "parent",
+        "same",
+        "death",
+        "knowledge",
+        "value",
+        "object",
+        "object_start",
+        "body",
+        "narrator",
+        "event",
+        "world_rule"
+      ]
+    },
+    "timeline": {
+      "type": "object",
+      "required": [
+        "scenes",
+        "births"
+      ],
+      "properties": {
+        "scenes": {
+          "type": "array",
+          "items": {
+            "type": "array"
+          }
+        },
+        "births": {
+          "type": "array",
+          "items": {
+            "type": "array"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "state": {
+      "type": "object",
+      "required": [
+        "entities",
+        "scenes",
+        "facts",
+        "timeline"
+      ],
+      "properties": {
+        "entities": {
+          "$ref": "#/$defs/entities"
+        },
+        "scenes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/scene"
+          }
+        },
+        "facts": {
+          "$ref": "#/$defs/facts"
+        },
+        "timeline": {
+          "$ref": "#/$defs/timeline"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

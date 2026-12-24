@@ -7,6 +7,9 @@ export const losLugares = () => estado.historia.lugares;
 export const losObjetos = () => estado.historia.objetos;
 export const losSecretos = () => Object.keys(estado.historia.secretos);
 export const losHilos = () => Object.keys(estado.historia.hilos);
+const lasInstituciones = () => Object.keys(estado.historia.instituciones);
+export const losTemas = () => Object.keys(estado.historia.temas);
+export const conQuien = () => [...losPersonajes(), ...lasInstituciones()];
 export const cualquierCosa = () => [...losPersonajes(), ...losLugares(), ...losObjetos()];
 
 // Escribir

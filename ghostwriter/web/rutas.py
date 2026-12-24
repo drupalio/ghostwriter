@@ -54,6 +54,9 @@ def consultas(taller):
         "/api/comparar": lambda pide: taller.versionado.comparar(pide["archivo"], pide["viejo"], pide.get("nuevo")),
         "/api/flujo": lambda pide: taller.flujos.ver(pide["archivo"]),
         "/api/caminos": lambda pide: taller.flujos.caminos(pide["archivo"], pide["escena"]),
+        "/api/evaluaciones": lambda pide: taller.evaluaciones.lista(pide["archivo"]),
+        "/api/evaluacion": lambda pide: taller.evaluaciones.ver(pide["archivo"], pide["sesion"]),
+        "/api/posibles": lambda pide: taller.evaluaciones.que_podria_venir(pide["archivo"], pide["escena"]),
         "/api/grafo": taller.grafos.ver,
         "/api/grafo_buscar": taller.grafos.buscar,
         "/api/grafo_exportar": grafo_exportar,
@@ -99,6 +102,10 @@ def acciones(taller):
         "/api/descartar_nota": taller.revisiones.descartar,
         "/api/preguntar": taller.preguntas.preguntar,
         "/api/parar_pregunta": taller.preguntas.parar,
+        # el evaluador
+        "/api/evaluar": taller.evaluaciones.evaluar,
+        "/api/decidir": taller.evaluaciones.decidir,
+        "/api/borrar_evaluacion": taller.evaluaciones.borrar,
         # versiones
         "/api/version": taller.versionado.guardar,
         "/api/volver": taller.versionado.volver,

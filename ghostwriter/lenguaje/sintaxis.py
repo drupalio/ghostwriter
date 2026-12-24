@@ -6,8 +6,8 @@ import difflib
 import re
 import unicodedata
 
-from ghostwriter.lenguaje.modelo import ErrorGhost
-from ghostwriter.lenguaje.vocabulario import MARCA
+from ghostwriter.lenguaje.modelo import CONFIRMADO, DUDOSO, INFERIDO, ErrorGhost
+from ghostwriter.lenguaje.vocabulario import MARCA, MARCA_DUDA
 
 
 def trocear(linea):
@@ -80,6 +80,12 @@ def entrecomillar(s):
 
 def sin_marca(linea):
     return linea.rstrip()[: -len(MARCA)].rstrip() if linea.rstrip().endswith(MARCA) else linea
+
+
+def certeza(linea):
+    """Lo que dice de la línea la marca con la que acaba."""
+    final = linea.rstrip()
+    return DUDOSO if final.endswith(MARCA_DUDA) else INFERIDO if final.endswith(MARCA) else CONFIRMADO
 
 
 def una_linea(s):

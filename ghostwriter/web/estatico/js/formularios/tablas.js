@@ -10,6 +10,7 @@
 import {
   claveDePsique,
   comillas,
+  conQuien,
   cualquierCosa,
   deSuceso,
   entrecomillar,
@@ -25,6 +26,7 @@ import {
   losPersonajes,
   losSecretos,
   losSucesos,
+  losTemas,
   porque,
   tiposDePsique,
 } from './opciones.js';
@@ -62,7 +64,7 @@ export const FICHA = {
     pide: [
       ['Personaje', losPersonajes],
       ['Relación', 'hermana de, enemigo de, madre de'],
-      ['Con', losPersonajes],
+      ['Con', conQuien],
     ],
     escribe: ([uno, relacion, otro]) => `relacion ${nombre(uno)} "${comillas(relacion)}" ${nombre(otro)}`,
   },
@@ -105,6 +107,21 @@ export const FICHA = {
     ],
     escribe: ([secreto, verdad]) => `secreto ${nombre(secreto)} "${comillas(verdad)}"`,
   },
+  Institución: {
+    pide: [
+      ['Nombre', 'Banco'],
+      ['Qué es', 'el banco del pueblo'],
+    ],
+    escribe: ([institucion, que]) => `institucion ${nombre(institucion)} "${comillas(que)}"`,
+  },
+  Tema: {
+    pide: [
+      ['Nombre corto', 'culpa'],
+      ['De qué trata', 'lo que se hereda sin haberlo hecho'],
+    ],
+    escribe: ([tema, que]) => `tema ${nombre(tema)} "${comillas(que)}"`,
+  },
+  'Quién cuenta el libro': deUno('narra', 'Personaje', losPersonajes),
   'Lo sabe desde el principio': deDos('sabe', 'Secreto', losSecretos),
   'Dato que no cambia solo': {
     pide: [
@@ -180,6 +197,8 @@ export const ESCENA = {
     escribe: ([quien, secreto, mentira, aQuien]) =>
       `version ${nombre(quien)} ${nombre(secreto)} "${comillas(mentira)}"${siHay(' a ', aQuien)}`,
   },
+  'Quién cuenta la escena': deUno('narra', 'Personaje', losPersonajes),
+  'Trata un tema': deUno('trata', 'Tema', losTemas),
   'Dos nombres son la misma persona': deDos('mismo', 'Es también', losPersonajes),
   'Habla solo (soliloquio)': soliloquio('soliloquio'),
   'Lo dice aparte': soliloquio('aparte'),
@@ -261,6 +280,7 @@ export const GRUPOS = {
     'Lugar',
     'Edad',
     'Presenta a un personaje',
+    'Quién cuenta la escena',
     'Dos nombres son la misma persona',
     'Dice un dato que no cambia solo',
     'Cambia un dato',
@@ -279,7 +299,7 @@ export const GRUPOS = {
     'El lector necesita saberlo para entender',
     'El lector no se entera, a propósito',
   ],
-  Hilos: ['Abre un hilo', 'Avanza un hilo', 'Cierra un hilo', 'Algo pendiente de resolver'],
+  Hilos: ['Abre un hilo', 'Avanza un hilo', 'Cierra un hilo', 'Trata un tema', 'Algo pendiente de resolver'],
   Objetos: [
     'Se ve un objeto',
     'Coge un objeto',

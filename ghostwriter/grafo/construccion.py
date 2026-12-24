@@ -128,8 +128,13 @@ def _personajes(grafo):
                 primero.isoformat() if primero == ultimo else f"entre {primero.isoformat()} y {ultimo.isoformat()}"
             )
         grafo.nodo("personaje", personaje, **extra)
+    for institucion, que in historia.instituciones.items():
+        grafo.nodo("institucion", institucion, que=que)
+    alguien = lambda nombre: grafo.nodo("institucion", nombre) if nombre in historia.instituciones else persona(nombre)
     for a, relacion, b, hecho in historia.relaciones:
-        grafo.arista(persona(a), persona(b), relacion, "personajes", hecho)
+        grafo.arista(alguien(a), alguien(b), relacion, "personajes", hecho)
+    if historia.narra:
+        grafo.arista("historia", persona(historia.narra[0]), "la cuenta", "personajes", historia.narra[1])
     for de, hacia, valores, porque, hecho in historia.vinculos:
         grafo.arista(
             persona(de),
@@ -146,6 +151,8 @@ def _personajes(grafo):
         for personaje in escena.presentes:
             hecho = escena.quienes.get(personaje)
             grafo.arista(nodo, persona(personaje), "está", "personajes", hecho, escena=escena.id)
+        if escena.narra:
+            grafo.arista(nodo, persona(escena.narra[0]), "la cuenta", "personajes", escena.narra[1])
         for verbo, personaje, secreto, hecho in escena.a_solas:
             if secreto is None:  # si cuenta un secreto, va en la capa de quién sabe qué
                 grafo.arista(nodo, persona(personaje), verbo, "personajes", hecho)
@@ -222,6 +229,11 @@ def _trama(grafo):
         grafo.nodo("hilo", nombre, pregunta, abierto=historia.abiertos.get(("hilo", nombre)))
     for nombre, texto in historia.posibles.items():
         grafo.nodo("suceso", nombre, texto)
+    for nombre, texto in historia.temas.items():
+        grafo.nodo("tema", nombre, texto)
+    for escena in historia.escenas.values():
+        for tema, hecho in escena.temas:
+            grafo.arista(grafo.id_escena(escena.id), grafo.nodo("tema", tema), "trata de", "trama", hecho)
     for causas, efecto, resultado, porque, hecho in historia.reglas:
         for causa in causas:
             grafo.arista(

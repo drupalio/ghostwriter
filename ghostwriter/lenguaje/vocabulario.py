@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-TIPOS = ("tiempo", "edad", "lugar", "conocimiento", "vida", "dato", "ley", "identidad")
+TIPOS = ("tiempo", "edad", "lugar", "conocimiento", "vida", "dato", "ley", "identidad", "narrador")
 PSIQUE = ("rasgo", "deseo", "necesidad", "miedo", "herida", "creencia", "limite")
 NOMBRE_PSIQUE = {"limite": "límite"}  # las que llevan tilde al decirlas
 # Un vínculo va de -3 a 3; dicho con palabras se entiende sin saber la escala
@@ -58,6 +58,8 @@ NOMBRES_DEBE = {
     "revela": ["personaje", "secreto"],
     "version": ["personaje", "secreto"],
     "mismo": ["personaje", "personaje"],
+    "narra": ["personaje"],
+    "trata": ["tema"],
 }
 # Lo que puede pasar dentro de una escena: lo que un «debe» del plan puede pedir.
 EN_ESCENA = set(SUCESOS) | {
@@ -76,6 +78,8 @@ EN_ESCENA = set(SUCESOS) | {
     "aparte",
     "version",
     "mismo",
+    "narra",
+    "trata",
     "intencional",
     "psique",
     "vinculo",
@@ -87,7 +91,20 @@ EN_ESCENA = set(SUCESOS) | {
 }
 # Un trasfondo es lo que pasó fuera de las páginas: cuenta para el tiempo, los objetos y lo que sabe cada uno, pero el
 # lector no lo vive. Por eso no lleva lo que toca al lector ni al plan.
-FUERA_NO = {"debe", "abre", "avanza", "cierra", "lector", "presenta", "soliloquio", "aparte", "menciona", "mismo"}
+FUERA_NO = {
+    "debe",
+    "abre",
+    "avanza",
+    "cierra",
+    "lector",
+    "presenta",
+    "soliloquio",
+    "aparte",
+    "menciona",
+    "mismo",
+    "narra",
+    "trata",
+}
 # Tipos: lo que el escritor declara (tipo Color := negro | verde) y los que trae el núcleo.
 DOMINIOS = {"Personaje": "personajes", "Lugar": "lugares", "Objeto": "objetos"}
 BASICOS = {*DOMINIOS, "Número"}
@@ -100,6 +117,9 @@ DECLARA = {
     "secreto",
     "hilo",
     "suceso",
+    "institucion",
+    "tema",
+    "narra",
     "regla",
     "objeto",
     "sabe",
@@ -148,4 +168,5 @@ COMPARA = {
     "≥": lambda a, b: a >= b,
 }
 FICHAS_LEY = {"personaje": "personajes", "objeto": "objetos", "lugar": "lugares", "secreto": "secretos"}
-MARCA = "#?"
+MARCA = "#?"  # al final de la línea: lo propone la IA y nadie lo ha aprobado
+MARCA_DUDA = "#??"  # al final de la línea: el escritor no lo tiene decidido

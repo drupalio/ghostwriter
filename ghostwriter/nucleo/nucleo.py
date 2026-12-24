@@ -22,6 +22,7 @@ from ghostwriter.nucleo import (
     lugares,
     mentiras,
     momento,
+    perspectiva,
     saber,
     tiempo,
     valores,
@@ -59,7 +60,6 @@ class Nucleo:
         self._acotar()
         for regla in self._reglas():
             self.motor.probar(regla)
-        self.conflictos.sort(key=lambda choque: choque.regla.hechos[-1].linea)
         self.cronologia = tiempo.cronologia(self)
         self.por_escribir = cumplimiento.por_escribir(historia)
 
@@ -67,9 +67,11 @@ class Nucleo:
         huecos.buscar(self)
         giros.buscar(self)
         lector.seguir(self)
+        perspectiva.seguir(self)
         estado.seguir(self)
         consecuencias.seguir(self)
         leyes_propias.seguir(self)
+        self.conflictos.sort(key=lambda choque: choque.regla.hechos[-1].linea)
 
     # Las reglas
 

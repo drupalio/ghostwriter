@@ -1,0 +1,9 @@
+name = "ghostwriter"
+defaultTargets = ["ghostwriter-lean"]
+
+[[lean_lib]]
+name = "Ghostwriter"
+
+[[lean_exe]]
+name = "ghostwriter-lean"
+root = "Main"

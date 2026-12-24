@@ -61,6 +61,8 @@ class Editor:
                     *historia.hilos,
                     *historia.objetos,
                     *historia.posibles,
+                    *historia.instituciones,
+                    *historia.temas,
                 }
             ),
             "sugerencias": sumar.sugerir_presentes(historia, md, tramos),

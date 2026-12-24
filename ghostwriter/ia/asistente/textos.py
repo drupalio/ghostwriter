@@ -18,8 +18,21 @@ CLASES = {
     "pendiente": "Pendiente",
     "saga": "No encaja con otro libro",
 }
-ORDEN = ("libro", "personaje", "secreto", "hilo", "objeto", "lugar", "suceso", "trasfondo", "capitulo", "escena")
-FRASES = ("secreto", "hilo", "suceso")  # su nombre es una frase entera
+ORDEN = (
+    "libro",
+    "personaje",
+    "secreto",
+    "hilo",
+    "objeto",
+    "lugar",
+    "suceso",
+    "institucion",
+    "tema",
+    "trasfondo",
+    "capitulo",
+    "escena",
+)
+FRASES = ("secreto", "hilo", "suceso", "tema")  # su nombre es una frase entera
 QUITADA = "(Consulta quitada por espacio: repítela si la necesitas.)"
 SISTEMA = """Ayudas a un escritor con su novela y contestas a sus preguntas sobre ella. Todo lo de la novela (personajes, \
 lugares, objetos, secretos, hilos, escenas) está en un grafo que consultas con las herramientas.

@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 import statistics
 
-from ghostwriter.manuscrito import anotaciones
+from ghostwriter.manuscrito.prosa import PALABRA, frases, narracion, prosa
 
 # Frases hechas de la prosa generada: casi nunca aportan nada y el lector las reconoce.
 CLICHES = [
@@ -115,35 +115,9 @@ debajo delante detrás lunes martes miércoles jueves viernes sábado domingo en
 hacia desde agosto septiembre octubre noviembre diciembre cinco cuatro siete nueve ocho doce quince veinte treinta cuarenta
 cincuenta sesenta setenta ochenta noventa cientos ciento mil""".split()
 )
-PALABRA = re.compile(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+")
 LO_QUE_YA_SABEN = re.compile(
     r"(?<!\w)(como (ya )?(sabes|sabe usted|sabéis|saben ustedes|te dije|te he dicho)|ya sabes que|recuerda que)(?!\w)"
 )
-
-
-def prosa(texto):
-    """Lo que lee el lector, sin títulos ni separadores."""
-    t = anotaciones.limpiar(texto)
-    t = re.sub(r"^\s*(#.*|\*\s*\*\s*\*|\*\*[^*\s]+\.\*\*)\s*$", "", t, flags=re.M)
-    return re.sub(r"\*\*[^*\s]+\.\*\*\s*", "", t)
-
-
-def narracion(texto):
-    """El texto con lo que dicen los personajes en blanco (mismo largo, para que las posiciones sigan valiendo): las
-    réplicas tras la raya y lo que va entre comillas. Quedan los incisos del narrador («—dijo Marcos—»)."""
-    partes = []
-    for linea in texto.split("\n"):
-        if linea.lstrip().startswith("—"):
-            trozos = linea.split("—")
-            linea = "—".join(" " * len(x) if k % 2 else x for k, x in enumerate(trozos))
-        partes.append(re.sub(r"«[^»]*»|“[^”]*”", lambda m: " " * len(m[0]), linea))
-    return "\n".join(partes)
-
-
-def frases(texto):
-    """Frases, partiendo por . ? ! … aunque vayan dentro de un diálogo."""
-    trozos = re.split(r"(?<=[.?!…])\s+(?=[—«“A-ZÁÉÍÓÚÑ¿¡])", " ".join(texto.split()))
-    return [f for f in trozos if PALABRA.search(f)]
 
 
 def _entera(expresion):

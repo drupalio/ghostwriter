@@ -14,7 +14,7 @@ TIEMPO = {"antes de", "durante"}
 # Estar en una escena o que pase en un lugar no cambia nada para las escenas de después; lo demás sí: morir, sufrir,
 # presentarse, un objeto que cambia de manos, un secreto que se cuenta, un hilo que se abre o un suceso.
 NO_CAMBIA = ORDEN | TIEMPO | {"está", "pasa en", "dentro de", "viaje"}
-COSAS = ("objeto", "secreto", "hilo", "suceso")
+COSAS = ("objeto", "secreto", "hilo", "suceso", "tema")
 LARGO = 70  # letras de un motivo
 
 
@@ -141,4 +141,4 @@ def _nombre(grafo, ident):
     nodo = grafo.nodos[ident]
     if nodo["tipo"] == "lector":
         return "el lector"
-    return f"«{nodo['nombre']}»" if nodo["tipo"] in ("secreto", "hilo", "suceso") else nodo["nombre"]
+    return f"«{nodo['nombre']}»" if nodo["tipo"] in ("secreto", "hilo", "suceso", "tema") else nodo["nombre"]

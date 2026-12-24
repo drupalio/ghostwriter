@@ -8,7 +8,7 @@ import { cambiar } from '../historia/cambios.js';
 import { escenaDe } from '../historia/datos.js';
 import { ir } from '../historia/ir.js';
 
-/** `idea`: { que, hechos }. `momento`: la posición de la escena después de la que iría. */
+/** `idea`: { que, hechos, texto }; sin texto, un apunte con lo que pasa. `momento`: la posición de la escena después de la que iría. */
 export async function llevar(idea, momento) {
   if (!libre()) return;
   const { orden } = estado.historia,
@@ -20,7 +20,7 @@ export async function llevar(idea, momento) {
       ...orden.slice(momento + 1).map((id) => el('option', { value: id }, `${id}. ${escenaDe(id).titulo}`)),
     ),
     titulo = el('input', { value: idea.que }),
-    texto = el('textarea', { rows: 3 }, `[${idea.que}.]`),
+    texto = el('textarea', { rows: 3 }, idea.texto ?? `[${idea.que}.]`),
     deEscenaNueva = el(
       'div',
       {},

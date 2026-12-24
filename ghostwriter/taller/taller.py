@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
-import threading
 from pathlib import Path
 
+from ghostwriter.nucleo.motor import TURNO
 from ghostwriter.saga.formato import EXTENSION
 from ghostwriter.taller.biblioteca import Biblioteca
 from ghostwriter.taller.cambios import Cambios
 from ghostwriter.taller.carpeta import Carpeta
 from ghostwriter.taller.editor import Editor
+from ghostwriter.taller.evaluaciones import Evaluaciones
 from ghostwriter.taller.flujos import Flujos
 from ghostwriter.taller.grafos import Grafos
 from ghostwriter.taller.historial import Historial
@@ -31,7 +32,7 @@ class Taller:
     """La carpeta de historias y todo lo que se puede hacer con ella."""
 
     def __init__(self, raiz):
-        self.turno = threading.RLock()  # Z3 no admite varios hilos a la vez; el mismo hilo puede volver a entrar
+        self.turno = TURNO
         self.carpeta = Carpeta(raiz)
         self.versiones = Versiones(self.carpeta.raiz)
         self.historial = Historial(self.carpeta)
@@ -69,6 +70,7 @@ class Taller:
             self.ideas,
             self.historias,
         )
+        self.evaluaciones = Evaluaciones(self.carpeta, self.biblioteca, self.grafos, self.tareas, self.turno)
         self.preguntas = Preguntas(self)
         # Antes de guardar se mira cómo estaba todo, para tener con qué comparar; después, se avisa a la saga.
         self.historial.antes_de_guardar.append(self.senales.avisar_a_los_demas)

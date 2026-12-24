@@ -15,6 +15,8 @@ from comun import ESTATICO, RAIZ
 # De abajo arriba. MANTENER.md explica qué hay en cada una.
 CAPAS = (
     "disco",
+    "contratos",
+    "almacen",
     "lenguaje",
     "manuscrito",
     "nucleo",
@@ -22,8 +24,11 @@ CAPAS = (
     "grafo",
     "senales",
     "flujo",
+    "markov",
+    "formal",
     "ia",
     "revision",
+    "evaluador",
     "versiones",
     "taller",
     "arnes",
@@ -43,6 +48,7 @@ CARPETAS = (
     "saga",
     "escenas",
     "reglas",
+    "evaluar",
     "flujo",
     "mapa",
     "personajes",

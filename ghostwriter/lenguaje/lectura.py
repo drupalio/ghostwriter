@@ -9,7 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from ghostwriter.lenguaje import datos, declaraciones, escena, interior, leyes, sintaxis, sucesos
-from ghostwriter.lenguaje.modelo import ErrorGhost, Escena, Hecho, Historia
+from ghostwriter.lenguaje.modelo import SIN_RESOLVER, ErrorGhost, Escena, Hecho, Historia
 from ghostwriter.lenguaje.vocabulario import EN_ESCENA, FUERA_NO, NOMBRES_DEBE, SUCESOS
 
 SOLO_EN_ESCENA = {
@@ -51,6 +51,7 @@ class _Lector:
         verbo, args = piezas[0][0], [texto for texto, _ in piezas[1:]]
         visible = " ".join(f'"{texto}"' if entre_comillas else texto for texto, entre_comillas in piezas)
         hecho = Hecho(numero, visible, cita, self.escena.id if self.escena else None)
+        hecho.certeza = SIN_RESOLVER if verbo == "pendiente" else sintaxis.certeza(linea)
         if self.capitulo_sin_escenas and verbo != "escena":
             raise ErrorGhost("después de «capitulo» va una escena")
         if verbo in self.estructura:

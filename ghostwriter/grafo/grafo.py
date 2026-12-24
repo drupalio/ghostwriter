@@ -15,6 +15,7 @@ from ghostwriter.grafo.elementos import (
 from ghostwriter.grafo.filtro import Filtro
 from ghostwriter.grafo.vistas.tabla import VER
 from ghostwriter.lenguaje import sintaxis
+from ghostwriter.lenguaje.modelo import CONFIRMADO
 from ghostwriter.saga import referencias
 
 
@@ -103,6 +104,8 @@ class Grafo:
             arista["linea"] = hecho.linea
             if hecho.cita:
                 arista["cita"] = hecho.cita
+            if hecho.certeza != CONFIRMADO:
+                arista["certeza"] = hecho.certeza
         arista.update({campo: valor for campo, valor in extra.items() if valor not in (None, [], "")})
         self.aristas.append(arista)
 

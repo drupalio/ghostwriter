@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 
 from ghostwriter.lenguaje import fechas, sintaxis
-from ghostwriter.lenguaje.vocabulario import AFECTO, CONFIANZA, EFECTOS, NOMBRE_PSIQUE
+from ghostwriter.lenguaje.vocabulario import AFECTO, CONFIANZA, DE_HILO, DE_OBJETO, EFECTOS, NOMBRE_PSIQUE
 
 DICE_EFECTO = {"causa": "pasa", "puede": "puede pasar", "impide": "no puede pasar"}
 
@@ -23,16 +23,25 @@ def frase(piezas):
 
 
 def de_linea(linea, historia=None):
-    """La línea .ghost tal como está escrita, en español corriente; con la historia, los secretos y lugares dicen qué
-    son."""
+    """La línea .ghost tal como está escrita, en español corriente; con la historia, los secretos, los hilos, los sucesos
+    y los lugares dicen qué son."""
     piezas = [pieza[0] for pieza in sintaxis.trocear(linea)]
     dicho = frase(piezas)
     if historia is None:
         return dicho
-    for secreto, que in historia.secretos.items():
-        dicho = dicho.replace(f"«{secreto}»", f"«{secreto}» ({que})")
+    for nombre, que in _lo_que_nombra(piezas[0], historia).items():
+        dicho = dicho.replace(f"«{nombre}»", f"«{nombre}» ({que})")
     donde = historia.lugares.get(piezas[1]) if piezas[0] == "en" and len(piezas) > 1 else None
     return f"{dicho} (que está en {donde})" if donde else dicho
+
+
+def _lo_que_nombra(verbo, historia):
+    """Un secreto, un hilo y un objeto pueden llamarse igual («carta»): cuál es lo dice el verbo."""
+    if verbo in DE_HILO:
+        return historia.hilos
+    if verbo in DE_OBJETO:
+        return {}
+    return historia.posibles if verbo in ("ocurre", "evita") else historia.secretos
 
 
 # Trozos que se repiten
@@ -47,7 +56,7 @@ def _mayuscula(texto):
 
 
 def _lista(nombres):
-    return " y ".join(filter(None, [", ".join(nombres[:-1]), nombres[-1]])) if nombres else ""
+    return sintaxis.con_y(nombres)
 
 
 def _porque(a, puesto):
@@ -136,6 +145,8 @@ FRASES = {
     "secreto": lambda a: f"Secreto «{a[0]}»: {a[1]}" + (f" (el lector no lo sabrá: {a[3]})" if len(a) > 3 else ""),
     "hilo": lambda a: f"Hilo «{a[0]}»: {a[1]}" + (f" (queda abierto: {a[3]})" if len(a) > 3 else ""),
     "suceso": lambda a: f"Suceso: {a[1]}",
+    "institucion": lambda a: f"Institución: {a[0]}, {a[1]}",
+    "tema": lambda a: f"Tema «{a[0]}»: {a[1]}",
     "regla": _regla,
     "relacion": lambda a: f"{a[0]}, {a[1]} {a[2]}",
     "vinculo": vinculo,
@@ -156,6 +167,8 @@ FRASES = {
     "presentes": lambda a: ("Está " if len(a) == 1 else "Están ") + _lista(a),
     "edad": lambda a: f"{a[0]} tiene {a[1]} años",
     "presenta": lambda a: f"Presenta a {a[0]}",
+    "narra": lambda a: f"Lo cuenta {a[0]}",
+    "trata": lambda a: f"Trata de {_lista(a)}",
     # quién sabe qué
     "descubre": lambda a: f"{a[0]} descubre «{a[1]}»",
     "menciona": lambda a: f"{a[0]} ya sabe «{a[1]}» y lo menciona",

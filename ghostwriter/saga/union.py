@@ -88,6 +88,8 @@ class _Union:
         self.declarado = {}  # clave -> (piezas, puesto en la teoría, sitio)
         self.vistas = set()  # las piezas de cada línea de la teoría, para no repetirla
         self.sale_en = {}  # clave -> primer libro que lo declara o, si es un vínculo o un dato, que lo cambia
+        self.narrador = None  # quién cuenta el libro que se está añadiendo: (línea, sitio)
+        self.narradas = {}  # escena -> puesto en la historia de ese «narra», por si la escena dice otra cosa
         self.elenco = []  # de cada libro, (sus personajes, sus secretos)
 
     def anadir(self, libro, texto):
@@ -96,7 +98,7 @@ class _Union:
         nombres.update({nombre: f"{nombre}·L{numero}" for nombre in self.saga.distintos.get(numero, ())})
         self.titulos[numero] = Path(libro.ruta).stem
         self.elenco.append((set(), set()))
-        en_escenas = False
+        en_escenas, self.narrador = False, None
         for i, linea in enumerate(texto.splitlines(), 1):
             try:
                 piezas = [texto for texto, _ in sintaxis.trocear(linea)]
@@ -118,6 +120,8 @@ class _Union:
             en_escenas = en_escenas or verbo in HISTORIA
             if en_escenas:
                 self._en_escena(verbo, args, linea, (numero, i))
+            elif verbo == "narra":  # vale para las escenas de este libro, no para las de los demás
+                self.narrador = (linea, (numero, i))
             elif self._dice_como_estan(verbo, args, numero):
                 self.esperados.append((numero, i, verbo, args))
             else:
@@ -131,6 +135,10 @@ class _Union:
     def _en_escena(self, verbo, args, linea, sitio):
         """Las escenas se llaman L2-3 (la 3 del libro 2) y los capítulos, «L2 · título»."""
         numero = sitio[0]
+        if verbo in ("escena", "sigue") and args:
+            self.escena = (numero, args[0])
+        elif verbo == "narra" and self.escena in self.narradas:
+            self.historia[self.narradas.pop(self.escena)] = ("", sitio)
         if verbo in NOMBRAN_ESCENA and args:
             linea = re.sub(
                 rf'^(\s*{verbo}\s+)("?){re.escape(args[0])}\2(?=[\s,#]|$)',
@@ -143,6 +151,9 @@ class _Union:
         elif verbo in ("vinculo", "dato", "cambia") and len(args) > 1:
             self.sale_en.setdefault(("vinculo" if verbo == "vinculo" else "dato", args[0], args[1]), numero)
         self.historia.append((linea, sitio))
+        if verbo == "escena" and self.narrador:
+            self.narradas[self.escena] = len(self.historia)
+            self.historia.append(self.narrador)
 
     def _dice_como_estan(self, verbo, args, numero):
         """¿Esta línea de la teoría de un libro posterior dice cómo están las cosas al empezar ese libro? Lo es si

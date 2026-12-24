@@ -138,12 +138,9 @@ edita.
    Hecho: `tipo`, `propiedad` (no cambia sin `cambia … porque`) y `estado` (cambia con la historia), con el valor
    comprobado contra su tipo al leerlo y visible en el estado de cada escena. Falta: las reglas del núcleo siguen en
    Python (no hay preludio en Ghost), y relaciones, heridas, emociones y psique siguen siendo texto.
-3. **Hecha en parte.** **Axiomas y leyes con `∀`**, escritos por el escritor y comprobados por Z3, con el choque mínimo
-   explicado.
-   Hecho: `ley` con `∀`, `∧`, `¬`, comparaciones y plazos (`antes de`, `durante`), probada con cada combinación de
-   valores escena a escena, con `intencional ley`. Falta: no pasa por Z3 (se evalúa sobre la cronología que el núcleo
-   ya ha resuelto, así que una ley no ayuda a fechar escenas), y el aviso nombra la escena y la ley, no el grupo
-   mínimo de líneas que chocan.
+3. **Hecha.** **Axiomas y leyes con `∀`**, escritos por el escritor y comprobados por Z3, con el choque mínimo
+   explicado: `ley` con `∀`, `∧`, `¬`, comparaciones y plazos (`antes de`, `durante`), `intencional ley`, y las leyes que
+   se cumplen ayudan a fechar escenas.
 4. **La IA al margen**: sugerencias en el editor y el menú «Asistente».
 
 Cada fase termina con la app funcionando y con «Las horas de Valdemora» escrito de la forma nueva.
@@ -155,5 +152,8 @@ Además, fuera de las fases:
   lo que pasó fuera de las páginas.
 - **La revisión de la prosa**: estilo sin IA, y un auditor y un crítico con un modelo local. Lo que digan se cierra
   reescribiendo o descartando con motivo; un libro no está terminado hasta que no queda nada abierto.
+
+- **Los tres motores** ([MOTORES.md](MOTORES.md)): un evaluador de ideas, un validador en Lean 4 y un predictor con cadenas de
+  Markov, sobre la misma historia.
 
 Cómo está hecho el código, en [MANTENER.md](MANTENER.md).

@@ -19,11 +19,12 @@ class Tareas:
     def leyendo(self):
         return bool(self.actual and self.actual["estado"] == "leyendo")
 
-    def exigir_libre(self):
-        """Falla si ya hay una tarea o si no está la IA local."""
+    def exigir_libre(self, con_ia=True):
+        """Falla si ya hay una tarea o, con `con_ia`, si no está la IA local."""
         if self.leyendo:
             raise ErrorGhost("ya hay una lectura en marcha")
-        ollama.comprobar_ia(MODELO)
+        if con_ia:
+            ollama.comprobar_ia(MODELO)
 
     def empezar(self, trabajo, total=0, **datos):
         """Hace `trabajo(avance)` por su cuenta y apunta en la tarea lo que devuelva. `avance(i, total)`: va por la

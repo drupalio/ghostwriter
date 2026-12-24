@@ -24,21 +24,34 @@ def nacimientos(nucleo):
             )
 
 
-def parentescos(nucleo):
-    """Entre padres e hijos hay al menos diez años."""
+def padres_e_hijos(nucleo):
+    """(el mayor, el menor, cómo está escrito, hecho)"""
     for a, tipo, b, hecho in nucleo.historia.relaciones:
+        if a not in nucleo.nace or b not in nucleo.nace:  # una institución
+            continue
         relacion = " ".join(tipo.lower().split())
         if relacion not in ("madre de", "padre de", "hijo de", "hija de"):
             continue
-        mayor, menor = (a, b) if relacion in ("madre de", "padre de") else (b, a)
+        yield (*((a, b) if relacion in ("madre de", "padre de") else (b, a)), f"{a} no puede ser {relacion} {b}", hecho)
+
+
+def parentescos(nucleo):
+    """Entre padres e hijos hay al menos diez años."""
+    for mayor, menor, no_puede, hecho in padres_e_hijos(nucleo):
         yield Regla(
             "edad",
             nucleo.nace[menor] - nucleo.nace[mayor] >= 10 * 365,
             [hecho],
-            f"Por sus edades, {a} no puede ser {relacion} {b}",
+            f"Por sus edades, {no_puede}",
             (hecho.escena,) if hecho.escena else (),
             "corrige las edades o la relación",
         )
+
+
+def nacio_entre(escena, anios):
+    """(después de qué día, hasta qué día) nació quien tiene esos años en una escena con fecha."""
+    primero, ultimo = (date.fromordinal(minuto // DIA) for minuto in escena.cuando[:2])
+    return fechas.hace_anios(primero, anios + 1).toordinal(), fechas.hace_anios(ultimo, anios).toordinal()
 
 
 def reglas(nucleo, escena):
@@ -51,16 +64,9 @@ def reglas(nucleo, escena):
             t < (b + 365 * (anios + 1) + (anios + 1) // 4 + 2) * DIA,
         ]
         if escena.cuando:
-            d1 = date.fromordinal(escena.cuando[0] // DIA)
-            d2 = date.fromordinal(escena.cuando[1] // DIA)
-            partes.append(
-                z3.Implies(
-                    z3.And(t >= escena.cuando[0], t <= escena.cuando[1]),
-                    z3.And(
-                        b <= fechas.hace_anios(d2, anios).toordinal(), b > fechas.hace_anios(d1, anios + 1).toordinal()
-                    ),
-                )
-            )
+            despues_de, hasta = nacio_entre(escena, anios)
+            en_fecha = z3.And(t >= escena.cuando[0], t <= escena.cuando[1])
+            partes.append(z3.Implies(en_fecha, z3.And(b <= hasta, b > despues_de)))
         yield Regla(
             "edad",
             z3.And(partes),

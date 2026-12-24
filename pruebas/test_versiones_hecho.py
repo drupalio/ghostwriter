@@ -284,8 +284,9 @@ def test_las_leyes_ven_una_sola_persona():
         + "objeto filtro\nley una : ∀ p, coge p filtro → ¬ usa p filtro\nley solo : ∀ p, usa p filtro → ¬ presente p\n"
     )
     dos = 'escena 1 "a"\ncuando 2008\ncoge Andrés filtro\nescena 2 "b"\ncuando 2009\nusa Viajero filtro porque "x"\n'
-    assert not nucleo(dos, base).sin_explicar
-    leyes = [t for t in textos(nucleo(dos + REVELA, base)) if "ley" in t]
+    solo = nucleo(dos, base)
+    assert not solo.sin_explicar and not solo.conflictos
+    leyes = [c.regla.motivo for c in nucleo(dos + REVELA, base).conflictos if c.regla.tipo == "ley"]
     assert len(leyes) == 1 and "«una»" in leyes[0] and "Andrés" in leyes[0]  # una vez, no una por nombre
 
 

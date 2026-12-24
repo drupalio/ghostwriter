@@ -1,0 +1,419 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ghostwriter/evaluacion.v1",
+  "title": "El informe del evaluador",
+  "type": "object",
+  "required": [
+    "contract",
+    "version",
+    "engine",
+    "session",
+    "story",
+    "proposal",
+    "status",
+    "reasons",
+    "findings",
+    "alternatives",
+    "disagreements",
+    "stages"
+  ],
+  "properties": {
+    "contract": {
+      "const": "evaluacion"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^1\\.\\d+$"
+    },
+    "engine": {
+      "const": "evaluator"
+    },
+    "session": {
+      "type": "string"
+    },
+    "story": {
+      "type": "string"
+    },
+    "proposal": {
+      "type": "object",
+      "required": [
+        "text",
+        "scene",
+        "kind"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "scene": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "type": "string"
+        },
+        "certainty": {
+          "type": "string",
+          "enum": [
+            "CONFIRMED",
+            "INFERRED",
+            "UNCERTAIN",
+            "UNRESOLVED"
+          ]
+        },
+        "facts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "mentions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "purpose": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "understood": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "earlier": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/reference"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ACCEPTED",
+        "ACCEPTED_WITH_WARNINGS",
+        "REQUIRES_REVISION",
+        "REJECTED",
+        "INSUFFICIENT_DATA"
+      ]
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "ALIVE",
+        "DEAD",
+        "INSUFFICIENT_DATA"
+      ]
+    },
+    "reasons": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "alternatives": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "text",
+          "origin"
+        ],
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "nucleus",
+              "markov",
+              "analyst"
+            ]
+          },
+          "notation": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "probability": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "disagreements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "between",
+          "description",
+          "resolution"
+        ],
+        "properties": {
+          "between": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "description": {
+            "type": "string"
+          },
+          "resolution": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "stages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "status"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "done",
+              "skipped",
+              "failed"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "decision": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "evidence": {
+      "type": "object",
+      "required": [
+        "kind",
+        "text"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "quote",
+            "fact",
+            "proof",
+            "statistic"
+          ]
+        },
+        "text": {
+          "type": "string"
+        },
+        "scene": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "line": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "finding": {
+      "type": "object",
+      "required": [
+        "id",
+        "category",
+        "severity",
+        "source",
+        "certainty",
+        "description",
+        "evidence",
+        "verified"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "contradiction",
+            "continuity",
+            "gap",
+            "purpose",
+            "redundancy",
+            "underdeveloped",
+            "knowledge",
+            "chronology",
+            "style",
+            "pattern",
+            "risk",
+            "information"
+          ]
+        },
+        "nature": {
+          "type": "string",
+          "enum": [
+            "demonstrable",
+            "editorial",
+            "creative_risk"
+          ]
+        },
+        "severity": {
+          "type": "string",
+          "enum": [
+            "blocking",
+            "major",
+            "minor",
+            "note"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "nucleus",
+            "lean",
+            "markov",
+            "analyst",
+            "auditor",
+            "critic"
+          ]
+        },
+        "certainty": {
+          "type": "string",
+          "enum": [
+            "CONFIRMED",
+            "INFERRED",
+            "UNCERTAIN",
+            "UNRESOLVED"
+          ]
+        },
+        "description": {
+          "type": "string"
+        },
+        "recommendation": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence"
+          }
+        },
+        "verified": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "scenes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "reference": {
+      "type": "object",
+      "required": [
+        "about",
+        "certainty",
+        "kind",
+        "text"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "quote",
+            "fact",
+            "proof",
+            "statistic"
+          ]
+        },
+        "text": {
+          "type": "string"
+        },
+        "scene": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "line": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "about": {
+          "type": "string"
+        },
+        "certainty": {
+          "type": "string",
+          "enum": [
+            "CONFIRMED",
+            "INFERRED",
+            "UNCERTAIN",
+            "UNRESOLVED"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

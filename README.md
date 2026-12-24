@@ -40,7 +40,8 @@ Tiene tres fallos puestos a propósito, comentados en el texto, para que veas lo
 
 ## Cómo se usa
 
-Arriba tienes ocho pestañas: **Escribir · Escenas · Personajes · Línea de tiempo · Flujo · Trama · Reglas · Grafo**.
+Arriba tienes nueve pestañas: **Escribir · Escenas · Personajes · Línea de tiempo · Flujo · Trama · Reglas · Evaluar ·
+Grafo**.
 Puedes trabajar escribiendo, con clics, o mezclando las dos cosas: todo acaba en los mismos archivos y el núcleo lo
 comprueba igual.
 
@@ -112,6 +113,8 @@ copia fuera del equipo, mira [Versiones y copias](#versiones-y-copias).
 - **Reglas** («¿Cómo funciona tu mundo?»): arriba, lo que ocurre sin causa o choca con una regla. Eliges un momento del
   libro y ves el grafo (qué provoca qué, qué ha pasado y qué debería pasar), tus reglas escritas en frases y, a la
   derecha, qué viene ahora. Pulsa una caja para ver qué pasaría si ocurriera en ese momento.
+- **Evaluar** («¿Y si…?»): cuentas una idea y te dice si cabe en tu novela, qué choca y qué otros caminos hay, sin cambiar
+  nada. Mira [Evaluar una idea](#evaluar-una-idea).
 - **Grafo** (la historia entera, para recorrerla): cada escena, personaje, lugar, objeto, secreto o hilo es un punto, y
   al pulsarlo ves su ficha y con qué se une. Mira [El grafo](#el-grafo).
 
@@ -142,6 +145,23 @@ tendrías que cambiar y por qué. Con cada camino puedes:
 **Pedir ideas a la IA** añade los caminos que se le ocurren al modelo de tu equipo desde esa escena, también en punteado.
 Un camino solo mira este libro: si es de una saga y lo pruebas, a los libros que dependan de ese cambio les llega el aviso
 mientras estés en el borrador.
+
+### Evaluar una idea
+
+Escribe en **Evaluar** algo que se te haya ocurrido («Vidal devuelve la maquinaria»), di detrás de qué escena iría y pulsa
+**Evaluar la idea**. También vale un trozo ya escrito, una escena o la obra entera. El resultado va por partes:
+
+- **Lo que he entendido**, en casillas. Si algo no es así, quítalo y pulsa «Es así: evalúala con esto».
+- **Lo que se puede comprobar:** contradicciones y huecos, con enlaces a las escenas que lo prueban.
+- **Criterio de editor:** opiniones y preguntas. Puedes no estar de acuerdo.
+- **Riesgos y costumbres:** en qué se aparta de lo habitual, o si es lo que cualquiera esperaría. No es un error.
+- **Otras posibilidades**, ya probadas: ninguna contradice lo escrito.
+
+Si te gusta, **Llevarla a una escena…** la añade con sus hechos (y se puede deshacer). Con «Cambiar la idea» pruebas otra versión y
+ves qué se ha resuelto. Todo queda en «Lo que ya has evaluado».
+
+**¿Qué podría venir?**, o **¿Y ahora?** en la cinta, propone pasos para seguir desde una escena. Lo que hay debajo está en
+[MOTORES.md](MOTORES.md).
 
 ### La cinta de opciones
 
@@ -405,6 +425,9 @@ El grafo, las sagas y las preguntas también tienen su orden:
 .venv/bin/python -m ghostwriter preguntar cronicas.saga "¿Qué no encaja entre los libros?" --consultas
 ```
 
+`evaluar`, `validar`, `predecir`, `estilo`, `continuar`, `variar`, `comparar` y `aprender` son de los tres motores: están en
+[MOTORES.md](MOTORES.md#en-la-terminal).
+
 Funciona con Python 3.9 o más nuevo. Para cambiar el código, empieza por [MANTENER.md](MANTENER.md).
 
 ## El arnés: escribir con un modelo
@@ -540,6 +563,9 @@ Antes de las escenas:
 | `sabe Luis hermanos [desde 2010-06]` | Lo sabe desde el principio, o desde esa fecha |
 | `dato Marta "color de los ojos" "negros"` | Algo que no cambia solo, de un personaje, lugar u objeto |
 | `relacion Marta "hermana de" Luis` | Relación; dentro de una escena, vale desde ella |
+| `institucion Banco "el banco del pueblo"` | Una empresa, un ejército, una familia. Puede tener relaciones: `relacion Luis "trabaja en" Banco` |
+| `tema culpa "lo que se hereda sin haberlo hecho"` | De qué trata el libro; las escenas lo tocan con `trata` |
+| `narra Marta` | Quién cuenta el libro, si no es alguien de fuera |
 
 Entre escenas, `capitulo "título"` empieza un capítulo: las escenas que lo siguen son suyas hasta el siguiente.
 Solo agrupa; las escenas anteriores al primero no tienen capítulo.
@@ -577,13 +603,16 @@ Dentro de `escena ID "título"`:
 | `soliloquio Marta [hermanos]` | Habla para sí; lo que revela lo sabe el lector, nadie más |
 | `aparte Marta [hermanos]` | Lo dice delante de otros sin que lo oigan; lo sabe el lector, nadie más |
 | `version Luis soborno "el dinero era de una herencia" a Marta` | Le cuenta algo que no es la verdad del secreto. Sin `a`, se lo cuenta solo al lector |
+| `narra Marta` | Se cuenta por los ojos de Marta. Antes de las escenas vale para todo el libro. Avisa si no está en la escena o si se oye lo que piensa otro |
+| `trata culpa` | La escena toca un tema de los tuyos |
 | `mismo Luis Desconocido` | Aquí se descubre que dos nombres son la misma persona |
-| `intencional lugar "es un sueño"` | Acepta un choque (`tiempo`, `edad`, `lugar`, `conocimiento`, `vida`, `dato`, `identidad`) |
+| `intencional lugar "es un sueño"` | Acepta un choque (`tiempo`, `edad`, `lugar`, `conocimiento`, `vida`, `dato`, `identidad`, `narrador`) |
 | `pendiente "texto"` | Hueco de trama por resolver |
 | `debe muere Luis` | El plan: lo que la escena tiene que contar. No es cierto hasta que el texto lo anote; mientras, queda pendiente |
 
 Cualquier hecho admite una cita al final: `edad Marta 34 | "Sopló treinta y cuatro velas"`.
-`#` inicia un comentario.
+`#` inicia un comentario. Dos son especiales: `#?` al final de un hecho dice que se deduce y nadie lo ha aprobado; `#??`, que no
+es seguro.
 
 Lo que pasa por dentro. `psique` y `vinculo` valen desde el principio si van en las fichas, o desde una escena si van en ella:
 
@@ -651,9 +680,19 @@ escena, en el orden de la cronología:
 Lo que se puede preguntar: tus sucesos (`olvida p`), `muere`, `coge`, `usa`, `da`, `deja`, `destruye`, `muestra`,
 `descubre`, `revela`, `sufre`, `sana`, `presenta` (pasan en la escena) y `presente`, `en p Lugar`, `tiene`, `sabe`,
 `vivo`, `muerto`, `edad` y tus propiedades (valen en la escena). Se escribe igual con palabras: `para todo p,`, `y`,
-`no`, `entonces`, `->`. Una ley que no se cumple avisa como «sin explicar», con la escena; lo que debe pasar y aún no
-ha pasado queda pendiente. Como en el resto del núcleo, quien no consta que se enterara de un secreto no lo sabe.
-`intencional ley "motivo"` en la escena acepta el choque.
+`no`, `entonces`, `->`. `intencional ley "motivo"` en la escena acepta el choque.
+
+Tus leyes pasan por el mismo motor lógico que las reglas de fábrica, con tres resultados:
+
+- **Contradicción**: la ley choca con algo que has escrito y no hay ningún orden de las escenas que lo evite. Se citan
+  las líneas justas que chocan, y la ley es una de ellas.
+- **Sin explicar**: la ley pide algo que nadie ha contado (que sepa un secreto, que tenga un objeto), o solo falla si
+  las escenas van en el orden del libro. Como en el resto del núcleo, quien no consta que se enterara de un secreto no
+  lo sabe.
+- **Por demostrar**: lo que la ley dice que debe pasar y aún no ha pasado.
+
+Una ley que se cumple también sirve para deducir: con `ley torre : ∀ p, en p Torre → edad p = 20`, una escena sin fecha
+en la torre queda situada en el año en que esa persona los tiene.
 
 A un hilo o a un secreto se le puede añadir `abierto "sigue en el segundo libro"` para que no avise.
 A `coge`, `usa`, `da`, `deja`, `muestra`, `vinculo` y `contradice`, `porque "motivo"`.
@@ -683,7 +722,8 @@ A `coge`, `usa`, `da`, `deja`, `muestra`, `vinculo` y `contradice`, `porque "mot
 
 - Las reglas siguen la cronología. Si algo debía pasar y no pasa en todo el libro, queda como pendiente.
 - Avisa si pasa algo que una regla impide, o si no ha pasado nada de lo que lo provoca. Un `porque` lo explica.
-- Las predicciones salen solo de tus reglas: son consecuencias lógicas, no probabilidades.
+- Lo que Reglas dice que viene ahora sale solo de tus reglas: son consecuencias lógicas. Las probabilidades son cosa de
+  Evaluar, y ahí se dice que lo son.
 
 - Avisa si alguien actúa contra su psique sin `porque` y sin haberlo superado antes.
 - Avisa si un afecto o una confianza cambian 3 puntos o más de golpe sin `porque`.

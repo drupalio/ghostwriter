@@ -11,3 +11,5 @@ Ghostwriter.app/
 .~*
 ~$*
 .DS_Store
+.lean/
+lean/.lake/

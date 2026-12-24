@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ghostwriter/peticion-prediccion.v1",
+  "title": "Lo que se le pide al motor de Markov",
+  "type": "object",
+  "required": [
+    "contract",
+    "version",
+    "engine",
+    "operation"
+  ],
+  "properties": {
+    "contract": {
+      "const": "peticion-prediccion"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^1\\.\\d+$"
+    },
+    "engine": {
+      "const": "markov"
+    },
+    "operation": {
+      "type": "string",
+      "enum": [
+        "predict_continuation",
+        "predict_paragraph",
+        "predict_scene",
+        "frequent_sequences",
+        "compare_styles",
+        "style_deviation",
+        "reword",
+        "structure_probability",
+        "repetition",
+        "compare_corpus"
+      ]
+    },
+    "context_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "models": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "text": {
+      "type": "string"
+    },
+    "scene": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "against": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+    },
+    "seed": {
+      "type": "integer"
+    },
+    "context": {
+      "type": "object"
+    }
+  },
+  "additionalProperties": false
+}

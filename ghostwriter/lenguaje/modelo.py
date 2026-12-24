@@ -12,7 +12,16 @@ TABLAS = {
     "secreto": "secretos",
     "hilo": "hilos",
     "suceso": "posibles",
+    "institucion": "instituciones",
+    "tema": "temas",
 }
+
+
+# Cuánto se puede fiar uno de un hecho. Los nombres son los de los contratos entre motores.
+CONFIRMADO = "CONFIRMED"  # lo escribió o lo aprobó el escritor
+INFERIDO = "INFERRED"  # lo propone la IA y está por aprobar (#?)
+DUDOSO = "UNCERTAIN"  # el escritor no lo tiene decidido (#??)
+SIN_RESOLVER = "UNRESOLVED"  # un «pendiente»: falta el dato
 
 
 class ErrorGhost(Exception):
@@ -27,6 +36,7 @@ class Hecho:
     texto: str
     cita: str | None = None
     escena: str | None = None
+    certeza: str = CONFIRMADO
 
 
 @dataclass
@@ -51,6 +61,8 @@ class Escena:
     capitulo: str | None = None  # solo agrupa: las comprobaciones van por escena
     debe: list = field(default_factory=list)  # (piezas, hecho): lo que el plan pide que cuente la escena
     lineas: list = field(default_factory=list)  # (verbo, piezas, hecho): todo lo que se afirma en ella
+    narra: tuple | None = None  # (personaje, hecho): por los ojos de quién se cuenta
+    temas: list = field(default_factory=list)  # (tema, hecho)
     fuera: bool = False  # un trasfondo: pasó, pero no está en el libro
 
 
@@ -78,6 +90,9 @@ class Historia:
     abiertos: dict = field(default_factory=dict)  # (hilo|secreto, nombre) -> por qué no se resuelve
     sucesos: list = field(default_factory=list)  # (verbo, [argumentos], porque, hecho)
     posibles: dict = field(default_factory=dict)  # nombre de suceso -> descripción
+    instituciones: dict = field(default_factory=dict)  # nombre -> qué es
+    temas: dict = field(default_factory=dict)  # nombre -> de qué trata
+    narra: tuple | None = None  # (personaje, hecho): quién cuenta el libro, si no se dice otra cosa en la escena
     reglas: list = field(default_factory=list)  # ([causas], causa|puede|impide, efecto, explicación, hecho)
     capitulos: list = field(default_factory=list)  # (título, hecho), en el orden del libro
     trasfondos: dict = field(default_factory=dict)  # nombre -> Escena fuera de las páginas

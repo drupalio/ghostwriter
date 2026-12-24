@@ -17,11 +17,12 @@ const PARTES = {
   flujo: '#flujo',
   trama: '#trama',
   reglas: '#reglas',
+  evaluar: '#evaluar',
   navegar: '#navegar',
   saga: '#saga',
 };
 /** Las que una saga no tiene: solo hay «Libros» y el grafo. */
-const SOLO_DE_UN_LIBRO = ['editor', 'texto', 'gente', 'mapa', 'flujo', 'trama', 'reglas'];
+const SOLO_DE_UN_LIBRO = ['editor', 'texto', 'gente', 'mapa', 'flujo', 'trama', 'reglas', 'evaluar'];
 
 let piezas;
 
