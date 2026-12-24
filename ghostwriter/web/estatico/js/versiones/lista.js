@@ -82,7 +82,7 @@ function losBorradores() {
       { class: 'dato' },
       enBorrador
         ? 'Es un borrador aparte: lo que cambies aquí no toca la historia principal.'
-        : '¿Quieres probar otro final sin tocar la historia? Abre un borrador aparte.',
+        : '¿Quieres probar un cambio grande sin tocar tu texto? Abre un borrador aparte.',
     ),
   ];
 }
@@ -157,7 +157,7 @@ export async function guardarVersion() {
     guardar = await preguntar(
       'Guardar versión',
       'Guardar',
-      el('p', {}, 'Guarda cómo está ahora la historia, con un nombre, para volver a ello cuando quieras.'),
+      el('p', {}, 'Guarda cómo está ahora tu texto, con un nombre, para volver a ello cuando quieras.'),
       el('label', {}, 'Nombre', nombre),
     ),
     titulo = nombre.value.trim(),

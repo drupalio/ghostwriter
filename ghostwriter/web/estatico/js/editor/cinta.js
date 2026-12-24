@@ -33,6 +33,7 @@ const REPETIDOS = {
   reemplazar: () => abrirBuscar(true),
   guardar: () => guardarEditor(true),
   ficha: fichaNueva,
+  fuentes: () => $('vfuentes').click(),
 };
 
 export function preparar() {

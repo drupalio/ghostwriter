@@ -3,10 +3,11 @@
 import { preguntar } from '../base/dialogos.js';
 import { $, el } from '../base/dom.js';
 import { estado } from '../base/estado.js';
+import { argumenta, conSuNombre } from '../base/genero.js';
 import { comillas, entrecomillar, porque } from '../formularios/opciones.js';
 import { abrirSaga } from '../historia/abrir.js';
 import { actuar, cambiar } from '../historia/cambios.js';
-import { ir } from '../historia/ir.js';
+import { ir, irAlTexto } from '../historia/ir.js';
 import { irAlLibro } from '../saga/senales.js';
 
 const NOMBRES = {
@@ -17,6 +18,10 @@ const NOMBRES = {
   pendiente: 'Pendiente',
   intencional: 'Intencional',
   saga: 'Entre libros',
+};
+const NADA_QUE_AVISAR = {
+  novela: 'Nada que avisar. La historia es coherente con los hechos anotados.',
+  ensayo: 'Nada que avisar. Cada cita está en su documento y cada dato lleva su fuente.',
 };
 /** Hechos que admiten un «porque». */
 const SE_EXPLICAN = ['vinculo', 'contradice', 'coge', 'usa', 'da', 'deja', 'muestra', 'ocurre'];
@@ -29,7 +34,7 @@ export function pintarAvisos() {
   $('avisos').replaceChildren(
     ...(avisos.length
       ? avisos.map(tarjeta)
-      : [el('p', { class: 'dato' }, 'Nada que avisar. La historia es coherente con los hechos anotados.')]),
+      : [el('p', { class: 'dato' }, argumenta() ? NADA_QUE_AVISAR.ensayo : NADA_QUE_AVISAR.novela)]),
   );
 }
 
@@ -37,7 +42,11 @@ const tarjeta = (aviso) =>
   el(
     'div',
     { class: 'aviso ' + aviso.clase },
-    el('div', { class: 'c' }, NOMBRES[aviso.clase] + detalle(aviso)),
+    el(
+      'div',
+      { class: 'c' },
+      aviso.nombre ?? (aviso.tipo === 'plan' ? 'Por escribir' : NOMBRES[aviso.clase] + detalle(aviso)),
+    ),
     el('p', {}, aviso.motivo),
     el('ul', {}, ...aviso.hechos.map((hecho) => el('li', {}, botonDeHecho(hecho)))),
     respuesta(aviso),
@@ -48,12 +57,17 @@ function detalle({ clase, tipo, saga_titulo: saga }) {
   return clase === 'saga' && saga ? ` · ${saga}` : '';
 }
 
-const botonDeHecho = ({ escena, linea, frase }) =>
-  el('button', { onclick: () => ir(escena, linea) }, (escena ? `Escena ${escena}: ` : 'Fichas: ') + frase);
+const botonDeHecho = ({ escena, linea, frase, sitio }) =>
+  el(
+    'button',
+    { onclick: () => (sitio ? irAlTexto(escena, sitio) : ir(escena, linea)) },
+    (escena ? conSuNombre(`Escena ${escena}: `) : argumenta() ? '' : 'Fichas: ') + frase,
+  );
 
 /** Lo que se puede hacer con el aviso, si se puede hacer algo. */
 function respuesta(aviso) {
   const boton = (texto, onclick, title) => el('button', { title, onclick }, texto);
+  if (argumenta()) return null; // se arregla en el texto o en «Fuentes»
   if (aviso.va)
     return boton(`Ver en el libro ${aviso.va.numero}`, () => irAlLibro(aviso.va), `Abre «${aviso.va.titulo}» ahí`);
   if (aviso.clase === 'saga' && aviso.saga) {

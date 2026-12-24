@@ -77,6 +77,15 @@ dialog textarea {
   font-size: 16px;
   margin-top: 4px;
 }
+dialog .casilla {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+dialog .casilla input {
+  width: auto;
+  margin: 0;
+}
 .pareja {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -101,4 +110,42 @@ dialog textarea {
   width: auto;
   flex: none;
   margin: 3px 0 0;
+}
+/* Qué se va a escribir */
+.generos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.generos legend {
+  margin-bottom: 4px;
+  padding: 0;
+}
+dialog .generos label {
+  display: block;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--raya);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.generos label:has(input:checked) {
+  border-color: var(--acento);
+  background: var(--verdef);
+}
+.generos label:has(input:focus-visible) {
+  outline: 2px solid var(--acento);
+  outline-offset: 1px;
+}
+dialog .generos input {
+  position: absolute;
+  width: 1px;
+  opacity: 0;
+}
+.generos small {
+  display: block;
+  color: var(--suave);
 }

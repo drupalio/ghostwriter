@@ -2,6 +2,7 @@
 
 import { $, el, plural } from '../base/dom.js';
 import { estado } from '../base/estado.js';
+import { argumenta, conSuNombre } from '../base/genero.js';
 import { anotarHecho, fichaNueva, quienEsta } from './anotar.js';
 import { area, finDeLinea, lineaDelCursor, posicionDeLinea, seleccionar, teclear } from './area.js';
 import { pintarEstadoDeEscena } from './escena.js';
@@ -16,8 +17,8 @@ export function pintarPanel() {
     linea = lineaDelCursor(),
     escena = escenaEn(cual, linea),
     deLaLinea = diagnosticos.filter((aviso) => aviso.fichero === cual && aviso.linea === linea);
-  $('ed-tit').textContent = escena ? `Aquí · escena ${escena}` : 'Aquí';
-  $('ed-botones').replaceChildren(...(escena ? botonesDeEscena() : []), botonDeFicha());
+  $('ed-tit').textContent = escena ? conSuNombre(`Aquí · escena ${escena}`) : 'Aquí';
+  $('ed-botones').replaceChildren(...(argumenta() ? [] : [...(escena ? botonesDeEscena() : []), botonDeFicha()]));
   $('ed-aqui').replaceChildren(...(deLaLinea.length || escena ? deLaLinea.map(tarjetaDeAviso) : [queHacerAqui(cual)]));
   $('ed-sugiere').replaceChildren(...sugerenciaDe(escena));
   pintarAvisosDeTodo();
@@ -37,12 +38,12 @@ const botonesDeEscena = () => [
 
 const botonDeFicha = () => boton('Nueva ficha…', fichaNueva, 'Personaje, lugar, secreto, viaje, psique, vínculo…');
 
-const queHacerAqui = (cual) =>
-  el(
-    'p',
-    { class: 'dato' },
-    cual === 'md' ? 'Pon el cursor en una escena.' : 'Aquí declaras personajes, lugares y reglas.',
-  );
+function queHacerAqui(cual) {
+  const enFichas = argumenta()
+    ? 'Aquí están la tesis, las fuentes, las notas y las ideas. En «Fuentes» se cambian sin escribir la sintaxis.'
+    : 'Aquí declaras personajes, lugares y reglas.';
+  return el('p', { class: 'dato' }, cual === 'md' ? conSuNombre('Pon el cursor en una escena.') : enFichas);
+}
 
 // Los avisos
 
@@ -50,11 +51,11 @@ const CLASES = { error: 'Error', choque: 'Contradicción', hueco: 'Sin explicar'
 
 const irA = (sitio, texto) => el('button', { class: 'ir', onclick: () => irAlSitio(sitio) }, texto);
 
-const tarjetaDeAviso = ({ clase, texto, con }) =>
+const tarjetaDeAviso = ({ clase, nombre, texto, con }) =>
   el(
     'div',
     { class: 'aviso ' + (clase === 'error' ? 'choque' : clase) },
-    el('div', { class: 'c' }, CLASES[clase]),
+    el('div', { class: 'c' }, nombre ?? CLASES[clase]),
     el('p', {}, texto),
     con?.length ? el('ul', {}, ...con.map((sitio) => el('li', {}, irA(sitio, 'Con ' + decirSitio(sitio))))) : null,
   );
@@ -89,7 +90,7 @@ function pintarAvisosDeTodo() {
     avisos = diagnosticos.filter((aviso) => aviso.principal !== false),
     lista = (filas, siNoHay) => (filas.length ? el('ul', {}, ...filas) : el('p', { class: 'dato' }, siNoHay));
   $('ed-tavisos').textContent =
-    `Toda la historia · ${plural(avisos.length, 'aviso', 'avisos')} · ${pendientes.length} por demostrar`;
+    `${argumenta() ? 'Todo el texto' : 'Toda la historia'} · ${plural(avisos.length, 'aviso', 'avisos')} · ${pendientes.length} por demostrar`;
   $('ed-lista').replaceChildren(
     lista(
       avisos.map((aviso) =>

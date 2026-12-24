@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import re
 
+from ghostwriter.fuentes import respaldo
 from ghostwriter.lenguaje import lectura, sintaxis
 from ghostwriter.lenguaje.modelo import ErrorGhost
 from ghostwriter.manuscrito import citas, partes
-from ghostwriter.nucleo import mentiras
-from ghostwriter.taller import ficha, sumar
+from ghostwriter.nucleo import cumplimiento, mentiras
+from ghostwriter.taller import ficha, lista_de_avisos, sumar
+
+PRINCIPIO = {"fichero": "ghost", "linea": 1, "desde": 0, "hasta": 0}
 
 
 class Editor:
@@ -49,10 +52,15 @@ class Editor:
         historia, resueltos = nucleo.historia, self.sagas.resueltos(pide["archivo"], texto, nucleo)
         perdidas = citas.citas_perdidas(historia, ruta.parent) if md and historia.manuscrito else []
         perdidas = [hecho for hecho in perdidas if hecho.linea not in origen]
+        decir = historia.genero.decir
+        diagnosticos = [
+            *_de_fuentes(sitios, historia, md, ruta.parent),
+            *_diagnosticos(sitios, nucleo, resueltos, perdidas),
+        ]
         return {
-            "diagnosticos": _diagnosticos(sitios, nucleo, resueltos, perdidas),
+            "diagnosticos": [{**uno, "texto": decir(uno["texto"])} for uno in diagnosticos],
             "escenas": escenas,
-            "pendiente": _pendiente(sitios, nucleo, resueltos),
+            "pendiente": [{**uno, "texto": decir(uno["texto"])} for uno in _pendiente(sitios, nucleo, resueltos)],
             "nombres": sorted(
                 {
                     *historia.personajes,
@@ -63,6 +71,8 @@ class Editor:
                     *historia.posibles,
                     *historia.instituciones,
                     *historia.temas,
+                    *historia.notas,
+                    *historia.ideas,
                 }
             ),
             "sugerencias": sumar.sugerir_presentes(historia, md, tramos),
@@ -89,6 +99,8 @@ class Editor:
         cosas = {de: suyos for de, suyos in rasgos.items() if de not in nucleo.historia.personajes}
         if cosas:
             estado["cosas"] = cosas
+        if nucleo.historia.genero.argumenta:
+            estado["ideas"] = _ideas(nucleo.historia, escena)
         if pide.get("md"):
             estado["revision"] = self.revisiones.pulir(pide, nucleo, ident)
         return estado
@@ -146,8 +158,7 @@ def _error(sitios, mensaje):
     """La historia no se puede leer: dónde y por qué."""
     m = re.match(r"línea (\d+): (.*)", mensaje, re.DOTALL)
     sitio = sitios.de(int(m[1])) if m else None
-    principio = {"fichero": "ghost", "linea": 1, "desde": 0, "hasta": 0}
-    return {**(sitio or principio), "clase": "error", "texto": m[2] if m else mensaje}
+    return {**(sitio or PRINCIPIO), "clase": "error", "texto": m[2] if m else mensaje}
 
 
 def _diagnosticos(sitios, nucleo, resueltos, perdidas):
@@ -168,17 +179,50 @@ def _diagnosticos(sitios, nucleo, resueltos, perdidas):
     return salida
 
 
+def _de_fuentes(sitios, historia, md, carpeta):
+    """Lo que un ensayo no tiene respaldado por sus documentos, en la línea que lo dice."""
+    salida = []
+    for aviso in respaldo.comprobar(historia, md, carpeta):
+        if aviso.sitio:
+            sitio = dict(zip(("fichero", "linea", "desde", "hasta"), ("md", *aviso.sitio)))
+        else:
+            sitio = (sitios.de(aviso.hechos[-1].linea) if aviso.hechos else None) or PRINCIPIO
+        clase, nombre = lista_de_avisos.DE_FUENTES[aviso.clase]
+        salida.append({**sitio, "clase": clase, "nombre": nombre, "texto": aviso.motivo, "con": [], "principal": True})
+    return salida
+
+
 def _pendiente(sitios, nucleo, resueltos):
     """Lo que la historia deja por contar."""
     pendiente = [
         *((texto, hecho) for texto, hecho in nucleo.abiertos if texto not in resueltos),
         *nucleo.historia.pendientes,
-        *((f"La escena {escena} tiene que contar: {t}", hecho) for escena, t, hecho in nucleo.por_escribir),
+        *((cumplimiento.decir(escena, t, nucleo.historia), hecho) for escena, t, hecho in nucleo.por_escribir),
     ]
     return [{"texto": texto, **(sitios.de(hecho.linea) or {})} for texto, hecho in pendiente]
 
 
 # El estado al empezar una escena
+
+
+def _ideas(historia, escena):
+    """Lo que sostiene una sección de un ensayo, y qué notas de cada idea cita ya."""
+    ordenes = [(piezas[0], piezas[1:]) for piezas, _ in escena.debe] + [(v, args) for v, args, _ in escena.lineas]
+    citadas = {nota for verbo, args, _ in escena.lineas if verbo == "cita" for nota in args}
+    ideas = dict.fromkeys(args[0] for verbo, args in ordenes if verbo == "sostiene")
+    return [
+        {
+            "nombre": idea,
+            "texto": historia.ideas[idea].texto,
+            "dicha": cumplimiento.cumplido(("sostiene", idea), escena.lineas, historia.ideas),
+            "propia": historia.ideas[idea].propia,
+            "notas": [
+                {"nombre": nota, "texto": historia.notas[nota].texto, "citada": nota in citadas}
+                for nota in historia.ideas[idea].notas
+            ],
+        }
+        for idea in ideas
+    ]
 
 
 def _gente(nucleo, escena, rasgos):

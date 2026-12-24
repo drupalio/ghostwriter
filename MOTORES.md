@@ -67,9 +67,18 @@ eso el informe puede decir «demostrado con Lean». Si se rinde antes de encontr
 Cada hecho lleva su certeza: `CONFIRMED` (lo escribiste o lo aprobaste), `INFERRED` (`#?`), `UNCERTAIN` (`#??`) o `UNRESOLVED`.
 Lo que solo se deduce nunca da una contradicción segura: da un aviso «si lo he entendido bien».
 
-**Instalarlo.** En un Mac con chip de Apple y macOS 15 o posterior no hay que hacer nada: viene compilado en `lean/bin` (3 MB). No
-lleva firma de Apple, así que si bajas Ghostwriter con el navegador, macOS lo retiene; el instalador te pregunta si lo permites. Si lo bajas
-con `git clone`, no lo retiene.
+**Instalarlo.** No hay que hacer nada: viene compilado en `lean/bin` (22 MB entre todos) y Ghostwriter usa el de tu equipo.
+
+| Equipo | Qué necesita |
+|---|---|
+| Mac, con chip de Apple o de Intel | macOS 15 o posterior |
+| Linux de 64 bits, x86 o ARM | glibc 2.17 o posterior, que es lo normal; en Alpine no va |
+| Windows de 64 bits | probado en Windows Server 2025 |
+
+Los compila y los prueba GitHub en una máquina de cada tipo, con [validador.yml](.github/workflows/validador.yml).
+
+En un Mac no lleva firma de Apple, así que si bajas Ghostwriter con el navegador, macOS lo retiene; el instalador te pregunta si
+lo permites. Si lo bajas con `git clone`, no lo retiene.
 
 En cualquier otro equipo se compila una vez con Lean 4.37.1 (unos 650 MB de descarga, de
 [leanprover/lean4](https://github.com/leanprover/lean4/releases)):

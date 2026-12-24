@@ -5,22 +5,29 @@ from __future__ import annotations
 import json
 
 from ghostwriter.escritor import retoques
-from ghostwriter.escritor.textos import FRASES, PLAN
 from ghostwriter.ia import ollama
+from ghostwriter.ia.esquemas import TXT, lista, obj
 from ghostwriter.ia.ollama import MODELO, Cortada
+from ghostwriter.revision import segunda_opinion
+
+FRASES = obj(frases=lista(obj(n={"type": "integer"}, nueva=TXT)))  # las que se reescriben, con su número
 
 
 class Modelo:
     """Cada método pide una cosa y devuelve lo que sirve de la respuesta."""
 
-    def __init__(self, nombre=MODELO):
-        self.nombre = nombre
+    def __init__(self, nombre=MODELO, antes=lambda: None):
+        """`antes`: se llama antes de cada petición. Para parar, que falle."""
+        self.nombre, self.antes = nombre, antes
+        self.temperatura = 0.8  # la de la prosa; la cambia cada oficio
 
-    def plan(self, mensajes, semilla=1):
+    def _charlar(self, mensajes, tope, **mas):
+        self.antes()
+        return ollama.charlar(mensajes, self.nombre, tope, **mas)
+
+    def plan(self, mensajes, esquema, semilla=1):
         for intento in range(2):
-            respuesta = ollama.charlar(
-                mensajes, self.nombre, 6000, temperatura=0.6, formato=PLAN, semilla=semilla + intento
-            )
+            respuesta = self._charlar(mensajes, 6000, temperatura=0.6, formato=esquema, semilla=semilla + intento)
             if respuesta.get("done_reason", "stop") == "stop":
                 try:
                     return json.loads(respuesta["message"]["content"])
@@ -28,14 +35,24 @@ class Modelo:
                     pass
         raise Cortada("el modelo no devolvió un plan completo")
 
-    def frases(self, mensajes, semilla=1):
-        respuesta = ollama.charlar(mensajes, self.nombre, 2500, temperatura=0.5, formato=FRASES, semilla=semilla)
+    def datos(self, mensajes, esquema, tope=600, temperatura=0.0, semilla=1):
+        """Un objeto con esa forma; vacío si el modelo no lo termina."""
+        respuesta = self._charlar(mensajes, tope, temperatura=temperatura, formato=esquema, semilla=semilla)
         try:
-            return json.loads(respuesta["message"]["content"]).get("frases") or []
-        except (ValueError, KeyError, TypeError, AttributeError):
-            return []
+            datos = json.loads(respuesta["message"]["content"])
+        except (ValueError, KeyError, TypeError):
+            return {}
+        return datos if isinstance(datos, dict) else {}
+
+    def lo_apoya(self, frase, pruebas):
+        """Probabilidad de que unas citas demuestren lo que se dice con ellas."""
+        self.antes()
+        return segunda_opinion.lo_apoya(frase, pruebas, self.nombre)
+
+    def frases(self, mensajes, semilla=1):
+        return self.datos(mensajes, FRASES, 2500, 0.5, semilla).get("frases") or []
 
     def prosa(self, mensajes, palabras, semilla=1):
         tope = max(1200, int(palabras * 3))
-        respuesta = ollama.charlar(mensajes, self.nombre, tope, temperatura=0.8, semilla=semilla)
-        return retoques.limpiar_prosa((respuesta.get("message") or {}).get("content") or "")
+        respuesta = self._charlar(mensajes, tope, temperatura=self.temperatura, semilla=semilla)
+        return retoques.sin_ecos(retoques.limpiar_prosa((respuesta.get("message") or {}).get("content") or ""))

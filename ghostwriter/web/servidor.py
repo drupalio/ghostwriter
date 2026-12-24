@@ -9,6 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
+from ghostwriter.escritor.por_pasos import PorPasos
 from ghostwriter.grafo.elementos import ErrorGrafo
 from ghostwriter.lenguaje.modelo import ErrorGhost
 from ghostwriter.taller.taller import Taller
@@ -37,8 +38,9 @@ class Servidor(ThreadingHTTPServer):
         self.taller = Taller(carpeta)
         self.visto = time.monotonic()  # última vez que la página dio señales
         self.estaticos = archivos_estaticos()
-        self.consultas = rutas.consultas(self.taller)
-        self.acciones = rutas.acciones(self.taller)
+        por_pasos = PorPasos(self.taller)
+        self.consultas = rutas.consultas(self.taller, por_pasos)
+        self.acciones = rutas.acciones(self.taller, por_pasos)
         super().__init__(("127.0.0.1", puerto), Peticion)
 
 
@@ -50,7 +52,7 @@ class Peticion(BaseHTTPRequestHandler):
         direccion = urlparse(self.path)
         parametros = {k: v[0] for k, v in parse_qs(direccion.query).items()}
         if direccion.path in self.server.consultas:
-            return self.atender(lambda: self.server.consultas[direccion.path](parametros))
+            return self.atender(self.server.consultas[direccion.path], parametros)
         if self.es_propia() and direccion.path in self.server.estaticos:
             archivo = self.server.estaticos[direccion.path]
             return self.responder(200, archivo.read_bytes(), TIPOS[archivo.suffix])
@@ -64,7 +66,11 @@ class Peticion(BaseHTTPRequestHandler):
         if self.path not in self.server.acciones or self.headers.get("Content-Type") != "application/json":
             return self.no_existe()
         cuerpo = self.rfile.read(int(self.headers.get("Content-Length", 0)))
-        return self.atender(lambda: self.server.acciones[self.path](json.loads(cuerpo)))
+        try:
+            pide = json.loads(cuerpo)
+        except ValueError as e:
+            return self.responder(400, {"error": str(e)})
+        return self.atender(self.server.acciones[self.path], pide)
 
     def es_propia(self):
         """Si la petición viene de esta app. Rechaza las que otra página web intente colar."""
@@ -73,18 +79,23 @@ class Peticion(BaseHTTPRequestHandler):
         origen = self.headers.get("Origin")
         return self.headers.get("Host") in sitios and (origen is None or origen.removeprefix("http://") in sitios)
 
-    def atender(self, hacer):
+    def atender(self, hacer, pide):
         """Hace algo en el taller, de uno en uno, y contesta con lo que devuelva o con el error."""
         if not self.es_propia():
             return self.responder(403, {"error": "petición no permitida"})
         try:
             with self.server.taller.turno:
-                resultado = hacer()
+                resultado = hacer(pide)
         except ERRORES as e:
-            return self.responder(400, {"error": str(e)})
+            return self.responder(400, {"error": self.con_sus_palabras(str(e), pide)})
         if isinstance(resultado, Descarga):
             return self.descargar(resultado)
         return self.responder(200, resultado)
+
+    def con_sus_palabras(self, error, pide):
+        """En un ensayo, las partes son secciones y no escenas."""
+        archivo = pide.get("archivo") if isinstance(pide, dict) else None
+        return self.server.taller.historias.genero(archivo).decir(error)
 
     def no_existe(self):
         return self.responder(404, {"error": "no existe"})

@@ -12,8 +12,17 @@ ESTRUCTURA = re.compile(r"(?m)^(?:#|\*\*\d+\.\*\*|[ \t]*(?:\*[ \t]*){3,}$|[ \t]*
 
 
 def partir(md):
-    """{escena: prosa con anotaciones}, tal como está en el texto."""
-    return {i: md[a:b] for i, a, b in partes.tramos(md) if i} if partes.numerado(md) else {}
+    """{escena: prosa con anotaciones}, tal como está en el texto. Si no va numerado, por orden."""
+    return dict(partes.partir(md))
+
+
+def exigir_en_el_plan(prosas, historia):
+    """Al montar el texto se perdería lo que no fuera de ninguna escena."""
+    sueltas = [escena for escena in prosas if escena not in historia.escenas]
+    if sueltas:
+        raise ErrorGhost(
+            f"el texto tiene escenas que el plan no declara ({', '.join(sueltas)}): iguálalos antes de escribir"
+        )
 
 
 def exigir_sin_estructura(prosa):
@@ -43,6 +52,35 @@ def montar(historia, prosas):
             previo = escena.capitulo
         trozos.append(f"**{escena.id}.** {ordenar(prosas[escena.id])}")
     return "\n\n".join(trozos) + "\n"
+
+
+def insertar(md, historia, escena, prosa):
+    """El texto con una escena más, en su sitio según el plan. Todo lo demás se queda como estaba."""
+    exigir_sin_estructura(prosa)
+    escritas = partir(md)
+    exigir_en_el_plan(escritas, historia)
+    if escena in escritas:
+        raise ErrorGhost(f"la escena {escena} ya tiene texto")
+    if escritas and not partes.numerado(md):  # sin números no se sabría cuál falta
+        md = montar(historia, escritas)
+    orden, puesta = list(historia.escenas), f"**{escena}.** {ordenar(prosa)}"
+    aqui = orden.index(escena)
+    antes = next((ident for ident in reversed(orden[:aqui]) if ident in escritas), None)
+    despues = next((ident for ident in orden[aqui + 1 :] if ident in escritas), None)
+    capitulo_de = lambda ident: historia.escenas[ident].capitulo if ident else None
+    abre = capitulo_de(escena) and capitulo_de(escena) != capitulo_de(antes)
+    if abre and capitulo_de(escena) == capitulo_de(despues):  # el título del capítulo ya está puesto
+        corte = re.search(rf"(?m)^\*\*{re.escape(despues)}\.\*\*", md).start()
+        nuevo = f"{md[:corte]}{puesta}\n\n{md[corte:]}"
+    else:
+        titulo = partes.TITULO_DEL_LIBRO.match(md)
+        fin = {ident: b for ident, _, b in partes.tramos(md)}.get(antes, titulo.end() if titulo else 0)
+        cabeza = md[:fin].rstrip() or f"# {historia.titulo}"
+        trozos = [cabeza, *([f"## {capitulo_de(escena)}"] if abre else []), puesta, md[fin:].strip()]
+        nuevo = "\n\n".join(trozo for trozo in trozos if trozo).rstrip() + "\n"
+    if partir(nuevo) != {**escritas, escena: ordenar(prosa).strip()}:
+        raise ErrorGhost(f"no he sabido poner la escena {escena} en su sitio del texto")
+    return nuevo
 
 
 def ordenar(prosa):

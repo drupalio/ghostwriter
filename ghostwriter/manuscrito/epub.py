@@ -2,18 +2,19 @@
 
 Un EPUB 3 es un zip: «mimetype» sin comprimir y primero, el índice del paquete (content.opf), la tabla de contenidos
 (nav.xhtml, y toc.ncx para los lectores antiguos) y un XHTML por capítulo. Lo que se lee es lo mismo que en Word: el texto
-sin anotaciones ni notas."""
+sin anotaciones ni notas; un ensayo lleva las suyas al final de cada capítulo."""
 
 from __future__ import annotations
 
 import io
+import re
 import uuid
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import NamedTuple
 
-from ghostwriter.manuscrito import anotaciones, paginas, xhtml
+from ghostwriter.manuscrito import anotaciones, notas_al_pie, paginas, xhtml
 from ghostwriter.manuscrito.xhtml import SEPARADOR, Imagenes, escapar
 
 EPUB = "application/epub+zip"
@@ -33,6 +34,9 @@ blockquote{margin:1em 1.5em;font-style:italic}
 figure{margin:1em 0;text-align:center}
 img{max-width:100%}
 pre{white-space:pre-wrap;font-size:.9em}
+.llamada{vertical-align:super;font-size:.7em;text-decoration:none}
+.nota{font-size:.85em;margin-top:.6em}
+.nota p{text-indent:0;text-align:left}
 .portada{text-align:center;margin-top:30%}
 .portada h1{font-size:2em;margin:0 0 1em}
 .portada .autor{text-align:center;text-indent:0;font-size:1.2em}"""
@@ -53,12 +57,26 @@ class Pagina(NamedTuple):
 
 
 def a_epub(texto, titulo, autor="", leer_imagen=lambda direccion: None, idioma="es", ahora=None, ident=None):
-    """El manuscrito como libro electrónico. Devuelve (bytes del .epub, imágenes que no se pudieron meter)."""
+    """Una novela como libro electrónico. Devuelve (bytes del .epub, imágenes que no se pudieron meter)."""
+    libro = _libro(titulo, autor, idioma, ahora, ident)
+    return _montar(libro, lambda imagenes: _capitulos(libro, anotaciones.limpiar(texto), imagenes), leer_imagen)
+
+
+def ensayo_a_epub(texto, titulo, autor="", leer_imagen=lambda direccion: None, idioma="es", ahora=None, ident=None):
+    """Un texto ya listo para publicar (fuentes/publicar.py): cada título ## es un capítulo y las notas, enlaces."""
+    libro = _libro(titulo, autor, idioma, ahora, ident)
+    return _montar(libro, lambda imagenes: _secciones(libro, texto, imagenes), leer_imagen)
+
+
+def _libro(titulo, autor, idioma, ahora, ident):
     titulo, autor = " ".join(titulo.split()) or "Sin título", " ".join((autor or "").split())
     ident = ident or f"urn:uuid:{uuid.uuid5(uuid.NAMESPACE_URL, 'ghostwriter:' + titulo + '|' + autor)}"
-    libro = Libro(titulo, autor, idioma, ident, ahora or datetime.now(timezone.utc))
+    return Libro(titulo, autor, idioma, ident, ahora or datetime.now(timezone.utc))
+
+
+def _montar(libro, hacer_capitulos, leer_imagen):
     imagenes = Imagenes(leer_imagen)
-    capitulos = _capitulos(libro, anotaciones.limpiar(texto), imagenes)
+    capitulos = hacer_capitulos(imagenes)
     paginas_del_libro, fotos = [_portada(libro), *capitulos], sorted(imagenes.dentro.values())
     archivos = {
         "META-INF/container.xml": CONTENEDOR,
@@ -109,6 +127,35 @@ def _capitulos(libro, texto, imagenes):
         html = _pagina(libro, titulo, "\n".join(cuerpo), "chapter")
         salida.append(Pagina(f"capitulo-{n:03}.xhtml", titulo, html))
     return salida
+
+
+def _secciones(libro, texto, imagenes):
+    """Cada título ## empieza una página, con sus notas al final de ella."""
+    texto, notas = notas_al_pie.separar(texto)
+    trozos = re.split(r"(?m)^(?=## )", re.sub(r"\A\s*# .*", "", texto))
+    salida = []
+    for trozo in filter(str.strip, trozos):
+        m = re.match(r"## (.*)", trozo)
+        titulo, prosa = (m[1].strip(), trozo[m.end() :]) if m else (libro.titulo, trozo)
+        cabeza = f"<h1>{xhtml.en_linea(titulo, imagenes)}</h1>\n" if m else ""
+        suyas = [_nota(n, notas[n], imagenes) for n in notas_al_pie.LLAMADA.findall(prosa) if n in notas]
+        cuerpo = notas_al_pie.LLAMADA.sub(_llamada, xhtml.bloques(prosa, imagenes))
+        html = _pagina(libro, titulo, cabeza + "\n".join([cuerpo, *suyas]), "chapter")
+        salida.append(Pagina(f"capitulo-{len(salida) + 1:03}.xhtml", titulo, html))
+    if not salida:
+        raise ValueError("el manuscrito no tiene texto")
+    return salida
+
+
+def _llamada(m):
+    return f'<a class="llamada" epub:type="noteref" href="#nota-{m[1]}" id="llamada-{m[1]}">{m[1]}</a>'
+
+
+def _nota(numero, dice, imagenes):
+    return (
+        f'<aside class="nota" epub:type="footnote" id="nota-{numero}"><p><a href="#llamada-{numero}">{numero}</a>. '
+        f"{xhtml.en_linea(dice, imagenes)}</p></aside>"
+    )
 
 
 def _pagina(libro, titulo, cuerpo, tipo=None):

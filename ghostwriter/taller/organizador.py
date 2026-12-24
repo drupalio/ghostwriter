@@ -16,7 +16,7 @@ SIN_TITULO = "Escena nueva"
 class Escena:
     id: str | None  # su número en el archivo, o None si es nueva
     lineas: list  # sus líneas del .ghost: la cabecera y lo que pasa en ella
-    texto: str | None  # su parte del manuscrito, si lo hay
+    texto: str | None  # su parte del manuscrito, si lo hay y ya está escrita
     capitulo: str | None
 
     @property
@@ -123,8 +123,6 @@ def titulos(md):
 
 def organizar(lineas, prosa, pide):
     """Hace una de las ACCIONES (`d["accion"]`) y renumera ambos archivos a la vez. Devuelve (líneas, texto)."""
-    if pide["accion"] == "escena" and prosa is not None and not pide["texto"].strip():
-        raise ErrorGhost("escribe al menos una frase para la escena")
     fichas, escenas = _leer(lineas, prosa)
     antes = [escena.id for escena in escenas]
     ACCIONES[pide["accion"]](escenas, pide)
@@ -134,9 +132,10 @@ def organizar(lineas, prosa, pide):
     salida = _montar(fichas, escenas, base, nuevos)
     if prosa is None:
         return salida, None
-    montado = [(e.capitulo or "", numeracion.renumerar_texto(e.texto, nuevos)) for e in escenas]
-    nueva = partes.recomponer(prosa, montado)
-    if partes.partir(nueva) != [(str(numero), texto) for numero, (_, texto) in enumerate(montado, base)]:
+    montado = [(e.capitulo or "", e.texto and numeracion.renumerar_texto(e.texto, nuevos)) for e in escenas]
+    nueva = partes.recomponer(prosa, montado, base)
+    escritas = [(str(numero), texto) for numero, (_, texto) in enumerate(montado, base) if texto is not None]
+    if partes.partir(nueva) != escritas:
         raise ErrorGhost("el texto no puede contener separadores de escena (***, ## o **1.**)")
     return salida, nueva
 
@@ -152,9 +151,12 @@ def _leer(lineas, prosa):
     idents = [_id(bloque) for bloque in bloques]
     textos = [None] * len(bloques)
     if prosa is not None:
-        if [ident for ident, _ in partes.partir(prosa)] != idents:
+        escritas = partes.partir(prosa)
+        # con números se sabe cuáles faltan por escribir; sin ellos, solo si faltan todas
+        esperadas = [i for i in idents if i in dict(escritas)] if partes.numerado(prosa) or not escritas else idents
+        if [ident for ident, _ in escritas] != esperadas:
             raise ErrorGhost("las escenas del manuscrito y las del .ghost no coinciden; iguálalas antes")
-        textos = [texto for _, texto in partes.partir(prosa)]
+        textos = [dict(escritas).get(ident) for ident in idents]
     return fichas, [
         Escena(ident, bloque, texto, capitulo_de.get(ident)) for ident, bloque, texto in zip(idents, bloques, textos)
     ]
@@ -206,7 +208,7 @@ def _renombrar_capitulo(escenas, pide):
 
 
 def _nueva_escena(escenas, pide):
-    texto = pide["texto"].replace("\r\n", "\n").strip()
+    texto = pide["texto"].replace("\r\n", "\n").strip() or None  # vacía: está en el plan y falta escribirla
     puesto = _puesto_nuevo(escenas, pide)
     if "capitulo" in pide:
         capitulo = sintaxis.limpio(pide["capitulo"]) or None

@@ -62,19 +62,22 @@ def capitulos_de(texto):
     ]
 
 
-def recomponer(texto, escenas):
+def recomponer(texto, escenas, primera=1):
     """Vuelve a montar el manuscrito con estas escenas [(capítulo, prosa)], en este orden y en su estilo:
-    un título ## al empezar cada capítulo y, entre escenas del mismo, el separador de siempre."""
+    un título ## al empezar cada capítulo y, entre escenas del mismo, el separador de siempre. Una prosa None es una
+    escena del plan que aún no está escrita: no sale, y las demás van numeradas para que se sepa cuál falta."""
     titulo = TITULO_DEL_LIBRO.match(texto)
-    primera = next((escena for escena, _, _ in tramos(texto)), "1")
     raya = "---" if re.search(r"(?m)^-{3,}$", texto) else "***"
-    return _montar(titulo[0].strip() if titulo else "", escenas, int(primera) if numerado(texto) else None, raya)
+    con_numeros = numerado(texto) or any(prosa is None for _, prosa in escenas)
+    return _montar(titulo[0].strip() if titulo else "", escenas, primera if con_numeros else None, raya)
 
 
 def _montar(cabeza, escenas, numero=None, raya="***"):
     """`numero`: el de la primera escena, si van numeradas."""
     partes, previo, tras_titulo = [cabeza] if cabeza else [], None, True
     for n, (capitulo, prosa) in enumerate(escenas):
+        if prosa is None:
+            continue
         if capitulo and capitulo != previo:
             partes.append(f"## {capitulo}")
             tras_titulo = True

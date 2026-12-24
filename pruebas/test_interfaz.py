@@ -633,3 +633,49 @@ def test_rutas_de_versiones(taller):
     st, d = pedir_("POST", "/api/borrador", {"archivo": "h.ghost", "accion": "crear", "titulo": "a/b"})
     assert st == 400 and "solo puede llevar" in d["error"]
     s.shutdown()
+
+
+# Escenas del plan que aún no están escritas
+
+
+@pytest.fixture
+def a_medias(con_texto):
+    """La 1 escrita, y la 2 y la 3 por escribir."""
+    ruta = con_texto.carpeta.raiz / "mi-novela-uno.ghost"
+    ruta.write_text(
+        ruta.read_text(encoding="utf-8")
+        + 'personaje Ana\n\ncapitulo "A"\nescena 1 "a"\nescena 2 "b"\n  debe presentes Ana\n\ncapitulo "B"\nescena 3 "c"\n',
+        encoding="utf-8",
+    )
+    (ruta.parent / "mi-novela-uno.md").write_text("# Mi Novela: uno\n\n## A\n\n**1.** Uno.\n", encoding="utf-8")
+    return con_texto
+
+
+def _como_queda(t):
+    leer = lambda ext: (t.carpeta.raiz / f"mi-novela-uno.{ext}").read_text(encoding="utf-8")
+    historia = lectura.leer(leer("ghost"))
+    return {ident: escena.titulo for ident, escena in historia.escenas.items()}, leer("md")
+
+
+def test_el_plan_se_reordena_aunque_falte_texto(a_medias):
+    hacer(a_medias, "organizar", escena="2", despues_de=None, titulo="b")
+    escenas, md = _como_queda(a_medias)
+    assert escenas == {"1": "b", "2": "a", "3": "c"} and md == "# Mi Novela: uno\n\n## A\n\n**2.** Uno.\n"
+    hacer(a_medias, "borrar_escena", escena="1")
+    escenas, md = _como_queda(a_medias)
+    assert escenas == {"1": "a", "2": "c"} and md == "# Mi Novela: uno\n\n## A\n\n**1.** Uno.\n"
+
+
+def test_una_escena_nueva_puede_ir_vacia(a_medias):
+    hacer(a_medias, "escena", titulo="d", texto=" ", despues_de="1")
+    escenas, md = _como_queda(a_medias)
+    assert escenas == {"1": "a", "2": "d", "3": "b", "4": "c"} and "**1.** Uno.\n" in md
+    hacer(a_medias, "escena", titulo="e", texto="Dos.", despues_de="4")
+    assert _como_queda(a_medias)[1].endswith("**1.** Uno.\n\n## B\n\n**5.** Dos.\n")
+
+
+def test_en_un_texto_sin_numeros_no_se_adivina_cual_falta(a_medias):
+    ruta = a_medias.carpeta.raiz / "mi-novela-uno.md"
+    ruta.write_text("# T\n\nUno.\n\n***\n\nOtro.\n", encoding="utf-8")
+    with pytest.raises(ErrorGhost, match="no coinciden"):
+        hacer(a_medias, "organizar", escena="2", despues_de=None, titulo="b")

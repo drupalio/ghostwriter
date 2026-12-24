@@ -2,15 +2,26 @@
 
 from __future__ import annotations
 
+from ghostwriter.fuentes import respaldo
+from ghostwriter.nucleo import cumplimiento
 from ghostwriter.saga import referencias
 
+# Lo que dice la comprobación de las fuentes: cómo se pinta y cómo se llama en la pantalla
+DE_FUENTES = {
+    respaldo.FALSO: ("choque", "No está en la fuente"),
+    respaldo.SIN_FUENTE: ("hueco", "Sin fuente"),
+    respaldo.SUELTO: ("abierto", "Suelto"),
+}
 
-def avisos(nucleo, frases_de, resueltos, citas_perdidas):
+
+def avisos(nucleo, frases_de, resueltos, citas_perdidas, de_fuentes=()):
     """`frases_de`: {línea: su hecho, en español}. `resueltos`: lo que explican otros libros de la saga, que no se
-    avisa. `citas_perdidas`: los hechos cuya cita ya no está en el texto."""
+    avisa. `citas_perdidas`: los hechos cuya cita ya no está en el texto. `de_fuentes`: lo que un ensayo no tiene
+    respaldado."""
     redaccion = _Redaccion(nucleo, frases_de)
     pendientes = nucleo.libro.pendientes
     return [
+        *(redaccion.de_fuente(aviso) for aviso in de_fuentes),
         *(
             redaccion.aviso(
                 "choque", choque.regla.tipo, choque.regla.motivo, choque.hechos, choque.regla.pista, _primera(choque)
@@ -34,7 +45,9 @@ def avisos(nucleo, frases_de, resueltos, citas_perdidas):
         ),
         *(redaccion.aviso("pendiente", "pendiente", texto, [hecho]) for texto, hecho in pendientes),
         *(
-            redaccion.aviso("abierto", "plan", f"La escena {escena} tiene que contar: {texto}", [hecho], escena=escena)
+            redaccion.aviso(
+                "abierto", "plan", cumplimiento.decir(escena, texto, nucleo.historia), [hecho], escena=escena
+            )
             for escena, texto, hecho in nucleo.por_escribir
         ),
         *(
@@ -76,3 +89,12 @@ class _Redaccion:
             "pista": pista,
             "escena": escena or next((hecho.escena for hecho in reversed(hechos) if hecho.escena), None),
         }
+
+    def de_fuente(self, aviso):
+        clase, nombre = DE_FUENTES[aviso.clase]
+        dicho = self.aviso(clase, "fuente", aviso.motivo, aviso.hechos, escena=aviso.parte)
+        if aviso.frase:  # lo que no está anotado no tiene hecho: se enseña la frase, y dónde está
+            dicho["hechos"] = [
+                {"linea": None, "escena": aviso.parte, "cita": None, "frase": f"«{aviso.frase}»", "sitio": aviso.sitio}
+            ]
+        return {**dicho, "nombre": nombre}

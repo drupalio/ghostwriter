@@ -2,8 +2,10 @@
 
 import { $, decir, el } from '../base/dom.js';
 import { edicion, estado, libre, sucio } from '../base/estado.js';
+import { argumenta, conSuNombre } from '../base/genero.js';
 import { pintar } from '../base/pantalla.js';
 import { organizar } from './organizar.js';
+import { loQueSostiene, sinSecciones } from './sostiene.js';
 import { cuandoOcurre } from './tiempo.js';
 import { hechoNuevo } from '../formularios/formulario.js';
 import { ESCENA, FICHA } from '../formularios/tablas.js';
@@ -16,6 +18,7 @@ import { tareaIA } from '../historia/tareas.js';
 export function pintarCentro() {
   const escena = escenaDe(estado.escena),
     hechos = deEscena(estado.escena);
+  if (argumenta()) return pintarSeccion(escena);
   $('centro').replaceChildren(
     el('h1', {}, escena ? escena.titulo : 'Fichas'),
     el('p', { class: 'dato' }, escena ? datosDe(escena) : 'Lo que vale para toda la historia'),
@@ -31,6 +34,16 @@ export function pintarCentro() {
     ayudaDeTeclas(),
   );
   if (estado.editando) $('centro').querySelector('.hecho input')?.focus();
+}
+
+/** Una sección de un ensayo: su texto y las ideas que sostiene. */
+function pintarSeccion(seccion) {
+  if (!seccion) return $('centro').replaceChildren(...sinSecciones());
+  $('centro').replaceChildren(
+    el('h1', {}, seccion.titulo),
+    ...(estado.borrador ? editorDeTexto() : textoDe(seccion, [])),
+    ...loQueSostiene(seccion),
+  );
 }
 
 const datosDe = (escena) =>
@@ -74,20 +87,28 @@ function textoDe(escena, hechos) {
   const { origen } = estado.historia,
     { prosa } = escena;
   return [
-    prosa ? prosaMarcada(prosa, hechos) : el('p', { class: 'dato' }, 'Esta escena no está en el manuscrito.'),
+    prosa
+      ? prosaMarcada(prosa, hechos)
+      : el(
+          'p',
+          { class: 'dato' },
+          conSuNombre('Esta escena aún no está escrita. En «Escribir con IA» la puede escribir la IA.'),
+        ),
     el(
       'div',
       { class: 'acciones' },
       prosa && !origen ? el('button', { onclick: () => editarTexto(escena) }, 'Editar texto') : null,
-      el('button', { onclick: cuandoOcurre }, 'Cuándo ocurre…'),
-      prosa
-        ? el('button', { onclick: () => tareaIA('releer', { escena: estado.escena }) }, 'Buscar hechos con IA')
-        : null,
-      prosa ? el('button', { onclick: verQuePodriaPasar }, '¿Qué podría pasar?') : null,
+      ...(argumenta() ? [] : losDeUnaEscena(prosa)),
       origen ? null : el('button', { onclick: organizar }, 'Organizar…'),
     ),
   ];
 }
+
+const losDeUnaEscena = (prosa) => [
+  el('button', { onclick: cuandoOcurre }, 'Cuándo ocurre…'),
+  prosa ? el('button', { onclick: () => tareaIA('releer', { escena: estado.escena }) }, 'Buscar hechos con IA') : null,
+  prosa ? el('button', { onclick: verQuePodriaPasar }, '¿Qué podría pasar?') : null,
+];
 
 /** El texto con la cita de cada hecho subrayada. Si dos se pisan, manda la que empieza antes. */
 function prosaMarcada(texto, hechos) {
@@ -171,7 +192,7 @@ function verEnElEditor(hecho) {
 }
 
 function editorDeTexto() {
-  const area = el('textarea', { 'aria-label': 'Texto de la escena' });
+  const area = el('textarea', { 'aria-label': conSuNombre('Texto de la escena') });
   area.value = estado.borrador.texto;
   area.oninput = () => (estado.borrador.texto = area.value);
   area.onkeydown = (evento) => {

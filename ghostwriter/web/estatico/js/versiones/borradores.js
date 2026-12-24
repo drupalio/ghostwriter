@@ -32,7 +32,7 @@ export async function nuevoBorrador() {
       el(
         'p',
         {},
-        'Un borrador es una copia aparte de tu historia: cambia lo que quieras (otro final, otro capítulo) sin tocar la principal. Cuando decidas, te quedas con el que te guste.',
+        'Un borrador es una copia aparte de tu texto: cambia lo que quieras sin tocar el principal. Cuando decidas, te quedas con el que te guste.',
       ),
       el('label', {}, 'Nombre', nombre),
     );

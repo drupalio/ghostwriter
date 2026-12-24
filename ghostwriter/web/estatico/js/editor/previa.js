@@ -2,6 +2,7 @@
 
 import { $ } from '../base/dom.js';
 import { estado } from '../base/estado.js';
+import { argumenta } from '../base/genero.js';
 import { area } from './area.js';
 import { aHtml } from './markdown.js';
 import { preferencias } from './preferencias.js';
@@ -14,8 +15,15 @@ export function mostrarPrevia() {
 
 export function pintarPrevia() {
   if ($('ed-previa').hidden) return;
-  $('ed-previa').innerHTML = aHtml(estado.editor.md.texto);
+  const { texto } = estado.editor.md;
+  $('ed-previa').innerHTML = aHtml(argumenta() ? conLlamadas(texto) : texto);
   llevarPrevia();
+}
+
+/** En un ensayo, cada cita se ve como la llamada de la nota que tendrá al pie. */
+function conLlamadas(texto) {
+  let van = 0;
+  return texto.replace(/\[\[\s*cita\b[^\]]*\]\]/g, () => `[^${++van}]`);
 }
 
 let moviendo = false; // para que mover una no mueva la otra, y esa otra vez la primera

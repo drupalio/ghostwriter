@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from ghostwriter.lenguaje.generos import GENEROS
 from ghostwriter.nucleo.motor import TURNO
 from ghostwriter.saga.formato import EXTENSION
 from ghostwriter.taller.biblioteca import Biblioteca
@@ -12,6 +13,7 @@ from ghostwriter.taller.carpeta import Carpeta
 from ghostwriter.taller.editor import Editor
 from ghostwriter.taller.evaluaciones import Evaluaciones
 from ghostwriter.taller.flujos import Flujos
+from ghostwriter.taller.fuentes import CARPETA, Fuentes
 from ghostwriter.taller.grafos import Grafos
 from ghostwriter.taller.historial import Historial
 from ghostwriter.taller.historias import Historias
@@ -60,6 +62,7 @@ class Taller:
         self.revisiones = Revisiones(self.carpeta, self.biblioteca)
         self.editor = Editor(self.carpeta, self.historial, self.biblioteca, self.sagas, self.revisiones, self.turno)
         self.cambios = Cambios(self.carpeta, self.historial, self.biblioteca, self.historias)
+        self.fuentes = Fuentes(self.carpeta, self.historial, self.historias)
         self.flujos = Flujos(
             self.carpeta,
             self.historial,
@@ -83,12 +86,18 @@ class Taller:
         return self.tareas.leyendo or self.preguntas.pensando
 
     def archivos(self):
-        textos = [m for m in self.carpeta.listar(".md") if Path(m).name.lower() != "readme.md"]
-        words = [w for w in self.carpeta.listar(".docx") if not Path(w).name.startswith("~$")]  # ~$: el bloqueo de Word
+        propios = lambda final: [
+            f for f in self.carpeta.listar(final) if CARPETA not in Path(f).parts
+        ]  # sin las fuentes
+        textos = [m for m in propios(".md") if Path(m).name.lower() != "readme.md"]
+        words = [w for w in propios(".docx") if not Path(w).name.startswith("~$")]  # ~$: el bloqueo de Word
         return {
             "historias": self.carpeta.listar(".ghost"),
             "sagas": self.carpeta.listar(EXTENSION),
             "manuscritos": textos,
             "words": words,
+            "generos": [
+                {"clave": genero.clave, "nombre": genero.nombre, "para": genero.para} for genero in GENEROS.values()
+            ],
             "tarea": self.tareas.actual,
         }

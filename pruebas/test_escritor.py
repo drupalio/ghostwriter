@@ -10,12 +10,14 @@ import json
 import pytest
 
 from ghostwriter.arnes.arnes import Arnes
-from ghostwriter.escritor import encargo, nombres, retoques
+from ghostwriter.escritor import encargo, retoques
 from ghostwriter.escritor.corrector import Problema
 from ghostwriter.escritor.escritor import Borrador, Escritor
-from ghostwriter.escritor.modelo import Modelo
-from ghostwriter.escritor.textos import EJEMPLO, ESCRIBE, FRASES, PLAN
-from ghostwriter.escritor.traduccion import Traduccion
+from ghostwriter.escritor.modelo import FRASES, Modelo
+from ghostwriter.escritor.novela import nombres
+from ghostwriter.escritor.novela.textos import EJEMPLO, ESCRIBE, PLAN
+from ghostwriter.escritor.novela.traduccion import Traduccion
+from ghostwriter.escritor.planificador import Idea
 from ghostwriter.ia import ollama
 from ghostwriter.lenguaje import lectura
 from ghostwriter.terminal import principal
@@ -35,7 +37,7 @@ class Falso:
         if formato is not None:
             return {"message": {"content": json.dumps(self.planes.pop(0), ensure_ascii=False)}, "done_reason": "stop"}
         if self.prosas is not None:
-            return {"message": {"content": self.prosas.pop(0)}, "done_reason": "stop"}
+            return {"message": {"content": self.prosas.pop(0) if self.prosas else ""}, "done_reason": "stop"}
         pedido = mensajes[1]["content"]
         if "Marcos" in pedido.split("En la escena están:")[1].split("\n")[0]:
             t = (
@@ -182,7 +184,7 @@ def test_lo_que_falla_vuelve_al_modelo_hasta_que_cuadra(tmp_path, falso):
     )
     f = falso([malo, plan()])
     e = escritor(tmp_path)
-    assert e.planificador.planear("Una carta sin firma", escenas=2)
+    assert not e.planificador.planear(Idea("Una carta sin firma", 2)).problemas
     assert len(f.recibidos) == 2 and f.recibidos[0]["formato"] == PLAN
     correccion = f.recibidos[1]["mensajes"]
     assert correccion[2]["role"] == "assistant" and json.loads(correccion[2]["content"]) == malo
@@ -195,14 +197,14 @@ def test_se_rinde_si_el_plan_no_cuadra(tmp_path, falso):
     malo = plan(lambda p: p["capitulos"][0]["escenas"][1].update(responde=[]))
     falso([malo] * 3)
     e = escritor(tmp_path)
-    assert not e.planificador.planear("x", escenas=2, intentos=3)
+    assert e.planificador.planear(Idea("x", 2), intentos=3).problemas
     assert not (tmp_path / "carta.ghost").exists()  # nada a medias
 
 
 def test_escribe_cada_escena_con_las_anotaciones_del_plan(tmp_path, falso):
     f = falso([plan()])
     e = escritor(tmp_path)
-    assert e.planificador.planear("Una carta sin firma", escenas=2)
+    assert not e.planificador.planear(Idea("Una carta sin firma", 2)).problemas
     e.escribir_todo()
     c = e.arnes.comprobar("carta")
     assert c["compila"] and c["completa"] and c["escritas"] == 2
@@ -237,7 +239,7 @@ def test_localiza_las_frases_de_cada_cita_y_las_sustituye():
     assert retoques.localizar(prosa, "…ina entró. El sonido era suave, casi inaudible. Se q…", "«sonido»…") == [1]
     assert retoques.localizar(prosa, "algo que no está") == []
     nueva = retoques.sustituir(prosa, {1: "El sonido apenas se oía.", 4: ""})
-    assert nueva == "Lina entró. El sonido apenas se oía. Se quedó en silencio.\n\n—¿Quién es? —dijo, lentamente. "
+    assert nueva == "Lina entró. El sonido apenas se oía. Se quedó en silencio.\n\n—¿Quién es? —dijo, lentamente."
 
 
 def test_arregla_frase_a_frase_lo_que_tiene_cita(tmp_path, falso):
@@ -259,7 +261,7 @@ def test_arregla_frase_a_frase_lo_que_tiene_cita(tmp_path, falso):
         frases=[[{"n": 1, "nueva": "El andén estaba vacío y olía a hierro."}, {"n": 0, "nueva": "Esto no se pidió."}]],
     )
     e = escritor(tmp_path)
-    assert e.planificador.planear("x", escenas=1)
+    assert not e.planificador.planear(Idea("x", 1)).problemas
     borrador = Borrador("1", [], texto, encargo.anotar(lectura.leer(e.ghost()), e.ghost(), "1"))
     _, problemas = e.poner(borrador, texto)
     assert any("andén" in p.motivo for p in problemas) and all(p.cita for p in problemas)
@@ -326,7 +328,7 @@ def test_la_reescritura_solo_se_queda_si_mejora(tmp_path, falso, monkeypatch):
         prosas=[peor, buena],
     )
     e = escritor(tmp_path)
-    assert e.planificador.planear("x", escenas=1)
+    assert not e.planificador.planear(Idea("x", 1)).problemas
     e.escribir_todo()
     assert "Llevaba en el bolso" in (tmp_path / "carta.md").read_text(encoding="utf-8")
     f.prosas = [peor]  # una reescritura peor no sustituye a la buena
@@ -348,7 +350,7 @@ def test_la_reescritura_solo_se_queda_si_mejora(tmp_path, falso, monkeypatch):
 def test_la_revision_vuelve_al_modelo_y_se_deshace_si_empeora(tmp_path, falso, monkeypatch):
     falso([plan()])
     e = escritor(tmp_path, revisar=True, rondas=1)
-    assert e.planificador.planear("x", escenas=2)
+    assert not e.planificador.planear(Idea("x", 2)).problemas
     llamadas = []
 
     def revisar(proyecto, escena, ia=True):
@@ -376,7 +378,7 @@ def test_la_revision_vuelve_al_modelo_y_se_deshace_si_empeora(tmp_path, falso, m
 def test_sigue_donde_lo_dejo(tmp_path, falso):
     f = falso([plan()])
     e = escritor(tmp_path)
-    assert e.planificador.planear("x", escenas=2)
+    assert not e.planificador.planear(Idea("x", 2)).problemas
     e.escribir_escena("1")
     n = len(f.recibidos)
     e2 = escritor(tmp_path)
@@ -399,3 +401,35 @@ def test_la_orden_pide_idea_y_no_sale_del_equipo(tmp_path, falso, monkeypatch, c
     salida = capsys.readouterr().out
     assert "Plan aceptado" in salida and "Compila: sí · completa: sí" in salida
     assert principal.main(["escribir", str(tmp_path / "no-existe"), "carta"]) == 2
+
+
+def test_el_modelo_en_bucle_no_llena_la_escena():
+    bucle = "No era suficiente. " + "La riada la destruyó. Solo quedaba el recuerdo. " * 4 + "Clara salió."
+    assert retoques.sin_ecos(bucle) == "No era suficiente. La riada la destruyó. Solo quedaba el recuerdo. Clara salió."
+    larga = "Clara cerró el libro y lo sostuvo contra su pecho."
+    lejos = f"{larga} Uno llegó. Dos se fueron. Tres miraron. Cuatro callaron. Cinco rieron.\n\n{larga}\n\nFin."
+    assert retoques.sin_ecos(lejos).count(larga) == 1 and "\n\n\n" not in retoques.sin_ecos(lejos)
+
+
+def test_repetirse_hablando_o_de_lejos_no_es_un_eco():
+    for prosa in (
+        "—No lo sé.\n\n—No lo sé.",
+        "Nadie dijo nada. Uno llegó. Dos se fueron. Tres miraron. Cuatro callaron. Cinco rieron. Nadie dijo nada.",
+        "No. No. No.",
+    ):
+        assert retoques.sin_ecos(prosa) == prosa
+
+
+def test_quitar_una_frase_no_deja_huecos():
+    assert retoques.sustituir("Uno. Dos. Tres.\n\nCuatro.\n\nCinco.", {1: "", 3: ""}) == "Uno. Tres.\n\nCinco."
+    assert retoques.limpiar_prosa("La casa no resistió. Luis*.\n\nDijo *nunca*.") == (
+        "La casa no resistió. Luis.\n\nDijo *nunca*."
+    )
+
+
+def test_una_copia_repartida_en_frases_cortas_tambien_se_ve():
+    copia = retoques.copiadas(
+        "María calló. No pasó lo que creíamos. La casa no resistió.",
+        {"2": "Decía: No pasó lo que creíamos. La casa no resistió. Luis."},
+    )
+    assert copia == [("No pasó lo que creíamos.", "2"), ("La casa no resistió.", "2")]

@@ -4,6 +4,7 @@ import { api } from '../base/api.js';
 import { preguntar } from '../base/dialogos.js';
 import { el, plural } from '../base/dom.js';
 import { estado } from '../base/estado.js';
+import { conSuNombre } from '../base/genero.js';
 import { recargarHistoria } from '../historia/abrir.js';
 import { decirEnVentana, haceCuanto, irAPagina, ponerEnVentana, ventana } from './ventana.js';
 
@@ -25,7 +26,7 @@ export async function compararVersion(version) {
     el(
       'p',
       { class: 'dato' },
-      `${haceCuanto(version.cuando)} → ahora. ${resumen}${sinCambios}. `,
+      `${haceCuanto(version.cuando)} → ahora. ${conSuNombre(resumen + sinCambios)}. `,
       cambiadas.length ? 'En rojo, lo que tenía esa versión y ya no está; en verde, lo nuevo.' : '',
     ),
     ...cambiadas.map(escenaCambiada),
@@ -49,7 +50,7 @@ function escenaCambiada({ id, titulo, antes, estado: comoEsta, frases, anotacion
     el(
       'h3',
       {},
-      `Escena ${id} · ${titulo} `,
+      `${conSuNombre('Escena')} ${id} · ${titulo} `,
       el('span', { class: 'est ' + comoEsta }, comoEsta),
       antes ? el('small', {}, ` antes «${antes}»`) : null,
     ),

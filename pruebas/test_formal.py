@@ -343,9 +343,8 @@ def test_el_validador_que_viene_compilado_sale_de_este_codigo():
     codigo = b"".join(archivo.read_bytes() for archivo in [*sorted(carpeta.glob("Ghostwriter/*.lean")), *sueltos])
     firmas = list(carpeta.glob("bin/*/fuentes.sha256"))
     assert firmas
-    for firma in firmas:
-        al_dia = firma.read_text().strip() == hashlib.sha256(codigo).hexdigest()
-        assert al_dia, "ha cambiado el código de Lean: ejecuta lean/empaquetar.sh"
+    atrasados = [f.parent.name for f in firmas if f.read_text().strip() != hashlib.sha256(codigo).hexdigest()]
+    assert not atrasados, "ha cambiado el código de Lean: mira «Tocar el validador de Lean» en MANTENER.md"
 
 
 def test_en_lean_no_hay_nada_dado_por_bueno():

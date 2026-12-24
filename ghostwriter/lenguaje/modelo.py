@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import PurePath
+from typing import NamedTuple
+
+from ghostwriter.lenguaje.generos import NOVELA, Genero
 
 # Dónde guarda la Historia lo declarado de cada clase
 TABLAS = {
@@ -14,6 +18,8 @@ TABLAS = {
     "suceso": "posibles",
     "institucion": "instituciones",
     "tema": "temas",
+    "nota": "notas",
+    "idea": "ideas",
 }
 
 
@@ -37,6 +43,33 @@ class Hecho:
     cita: str | None = None
     escena: str | None = None
     certeza: str = CONFIRMADO
+
+
+class Fuente(NamedTuple):
+    archivo: str  # el documento, junto a la historia
+    referencia: str  # cómo se cita; vacía, por el nombre del archivo
+    hecho: Hecho
+
+    @property
+    def como_se_cita(self):
+        return self.referencia or PurePath(self.archivo).stem
+
+
+class Nota(NamedTuple):
+    """Una frase copiada de una fuente."""
+
+    fuente: str
+    texto: str
+    hecho: Hecho
+
+
+class Idea(NamedTuple):
+    """Algo que el texto afirma."""
+
+    texto: str
+    notas: list  # las que la apoyan
+    propia: bool  # opinión del autor: no necesita fuente
+    hecho: Hecho
 
 
 @dataclass
@@ -68,6 +101,7 @@ class Escena:
 
 @dataclass
 class Historia:
+    genero: Genero = NOVELA
     titulo: str = "Sin título"
     manuscrito: tuple | None = None
     origen: str | None = None  # el Word del que sale el manuscrito: allí se escribe, aquí se sigue
@@ -101,6 +135,10 @@ class Historia:
     valores: list = field(default_factory=list)  # (propiedad, de quién, valor, porque, es un cambio, hecho)
     leyes: list = field(default_factory=list)  # Ley
     identidades: list = field(default_factory=list)  # (a, b, hecho): eran la misma persona, y se descubre ahí
+    tesis: str | None = None  # lo que defiende un ensayo
+    fuentes: dict = field(default_factory=dict)  # nombre -> Fuente
+    notas: dict = field(default_factory=dict)  # nombre -> Nota
+    ideas: dict = field(default_factory=dict)  # nombre -> Idea
 
     def nombres_de(self, clase):
         """La tabla de lo declarado de una clase: «personaje», «lugar», «objeto», «secreto», «hilo» o «suceso»."""

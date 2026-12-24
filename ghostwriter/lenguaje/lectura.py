@@ -6,12 +6,22 @@ capitulo, sigue…) se leen aquí; las demás, en `declaraciones`, `escena`, `su
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
-from ghostwriter.lenguaje import datos, declaraciones, escena, interior, leyes, sintaxis, sucesos
+from ghostwriter.lenguaje import argumentos, datos, declaraciones, escena, generos, interior, leyes, sintaxis, sucesos
 from ghostwriter.lenguaje.modelo import SIN_RESOLVER, ErrorGhost, Escena, Hecho, Historia
-from ghostwriter.lenguaje.vocabulario import EN_ESCENA, FUERA_NO, NOMBRES_DEBE, SUCESOS
+from ghostwriter.lenguaje.vocabulario import (
+    ARGUMENTOS,
+    ARGUMENTOS_EN_PARTE,
+    EN_ESCENA,
+    FUERA_NO,
+    NOMBRES_DEBE,
+    RESERVADAS,
+    SUCESOS,
+)
 
+PRIMERA = re.compile(r"(?:\s*#.*\n|\s*\n)*[ \t]*genero[ \t]+(\S+)")  # la primera línea, sin contar los comentarios
 SOLO_EN_ESCENA = {
     "version": "«version» va dentro de la escena en la que se cuenta",
     "mismo": "«mismo» va dentro de la escena en la que se descubre",
@@ -29,11 +39,18 @@ def leer(texto):
     return lector.historia
 
 
+def genero_de(texto):
+    """El género de una historia, aunque el resto no se pueda leer."""
+    m = PRIMERA.match(texto)
+    return generos.GENEROS.get(m[1] if m else None, generos.NOVELA)
+
+
 class _Lector:
     """Lo que hay que recordar de una línea a la siguiente: en qué escena estamos y si acaba de empezar un capítulo."""
 
     def __init__(self):
         self.historia = Historia()
+        self.empezada = False
         self.escena = None
         self.capitulo_sin_escenas = None
         self.estructura = {
@@ -49,6 +66,10 @@ class _Lector:
             return
         piezas, cita = _separar_cita(piezas)
         verbo, args = piezas[0][0], [texto for texto, _ in piezas[1:]]
+        if verbo == "genero" and not self.empezada:
+            return self._genero(args)
+        self.empezada = True
+        self._exigir_del_genero(verbo, args)
         visible = " ".join(f'"{texto}"' if entre_comillas else texto for texto, entre_comillas in piezas)
         hecho = Hecho(numero, visible, cita, self.escena.id if self.escena else None)
         hecho.certeza = SIN_RESOLVER if verbo == "pendiente" else sintaxis.certeza(linea)
@@ -76,7 +97,9 @@ class _Lector:
     def _afirmacion(self, verbo, args, hecho):
         """Todo lo que no ordena el libro: elige quién sabe leerlo."""
         historia, actual = self.historia, self.escena
-        if verbo in declaraciones.EN_CUALQUIER_SITIO:
+        if verbo in ARGUMENTOS and historia.genero.admite(verbo):
+            argumentos.leer(historia, actual, verbo, args, hecho)
+        elif verbo in declaraciones.EN_CUALQUIER_SITIO:
             declaraciones.EN_CUALQUIER_SITIO[verbo](historia, args, hecho)
         elif verbo in interior.VERBOS:
             interior.leer(historia, actual, verbo, args, hecho)
@@ -94,6 +117,22 @@ class _Lector:
             raise ErrorGhost(SOLO_EN_ESCENA[verbo])
         else:
             declaraciones.leer(historia, verbo, args, hecho)
+
+    # De qué clase es el texto
+
+    def _genero(self, args):
+        """La primera línea, si la hay. No es una palabra reservada: una novela puede tener una propiedad «genero»."""
+        sintaxis.exigir(len(args) == 1, "genero NOMBRE")
+        sintaxis.conocido(args[0], generos.GENEROS, "género")
+        self.historia.genero, self.empezada = generos.GENEROS[args[0]], True
+
+    def _exigir_del_genero(self, verbo, args):
+        genero = self.historia.genero
+        pedido = args[0] if verbo == "debe" and args else verbo
+        if verbo == "genero" and verbo not in self.historia.propiedades:
+            raise ErrorGhost("«genero» va una vez y en la primera línea")
+        if not genero.admite(pedido) and pedido in RESERVADAS:
+            raise ErrorGhost(f"«{pedido}» no se usa en este género ({genero.nombre.lower()})")
 
     # Lo que ordena el libro
 
@@ -137,7 +176,7 @@ class _Lector:
         historia = self.historia
         sintaxis.exigir(self.escena is not None, "«debe» va dentro de una escena")
         sintaxis.exigir(
-            args and (args[0] in EN_ESCENA or args[0] in historia.propiedades) and args[0] != "debe",
+            args and (args[0] in EN_ESCENA or args[0] in historia.propiedades or self._es_argumento(args[0])),
             "debe HECHO, con un hecho de escena: debe muere Andrés",
         )
         verbo, nombres = args[0], args[1:]
@@ -145,6 +184,9 @@ class _Lector:
         for nombre, clase in zip(nombres, clases):
             sintaxis.conocido(nombre, historia.nombres_de(clase), clase)
         self.escena.debe.append((tuple(args), hecho))
+
+    def _es_argumento(self, verbo):
+        return verbo in ARGUMENTOS_EN_PARTE and self.historia.genero.admite(verbo)
 
     # Lo que solo se puede comprobar con todo leído
 
@@ -155,6 +197,7 @@ class _Lector:
             raise ErrorGhost(f"línea {linea}: el capítulo «{self.capitulo_sin_escenas}» no tiene escenas")
         _comprobar_giros(historia)
         _comprobar_referencias(historia)
+        argumentos.comprobar_notas(historia)
         for trasfondo in historia.trasfondos.values():
             if not (trasfondo.cuando or trasfondo.sin_anio or trasfondo.tras or trasfondo.durante):
                 raise ErrorGhost(

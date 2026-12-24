@@ -32,7 +32,6 @@ PLAN = obj(
     objetos=lista(obj(clave=TXT, que_es=TXT, lo_tiene=TXT, esta_en=TXT)),
     capitulos=lista(obj(titulo=TXT, escenas=lista(ESCENA))),
 )
-FRASES = obj(frases=lista(obj(n={"type": "integer"}, nueva=TXT)))  # las que se reescriben, con su número
 EJEMPLO = {
     "titulo": "La última carta",
     "personajes": [
@@ -136,3 +135,36 @@ sin título, sin número de escena, sin notas, sin comentarios, sin separadores 
   -mente seguidos, explicar lo que ya se ve y acabar con una moraleja o un resumen.
 - «Como si» y «se quedó» como mucho una vez por escena: di lo que pasa, no a qué se parece.
 - Cada personaje habla de sí mismo en primera persona y llama a los demás por su nombre; nadie dice lo que no sabe."""
+CAMBIA = """El autor ha leído la escena y pide esto: {peticion}
+
+Reescribe la escena entera con ese cambio. Lo demás, como estaba: lo que pasa, quién está y lo que tiene que quedar
+contado. Devuelve solo la prosa."""
+PULE = """La escena tal como está:
+
+{prosa}
+
+Estas frases tienen problemas:
+
+{frases}
+
+Reescribe cada una (con su número) para corregir su problema, sin cambiar lo que pasa, quién habla ni el tono, y sin
+repetir palabras de las frases vecinas. Si una frase sobra, devuélvela vacía. Devuelve JSON:
+{{"frases": [{{"n": número, "nueva": frase}}]}}."""
+REESCRIBE = """Reescribe la escena entera corrigiendo esto, sin cambiar lo que pasa ni quién está:
+{problemas}
+Si el texto cuenta algo que la escena no pide (un secreto, una muerte, un objeto que cambia de manos), quítalo. Devuelve
+solo la prosa."""
+ESCENAS_POR_CAPITULO = 3
+
+
+def encargar(idea):
+    """La idea del autor, contada al que planea."""
+    capitulos = max(1, round(idea.escenas / ESCENAS_POR_CAPITULO))
+    titulo = f"El título del libro: «{idea.titulo}».\n" if idea.titulo else ""
+    pide = "".join(f"\n- {peticion}" for peticion in idea.peticiones)
+    return (
+        f"{titulo}La idea del libro: {idea.texto}\n\nEl libro tendrá {idea.escenas} escenas en {capitulos} "
+        f"capítulo{'s' if capitulos > 1 else ''}."
+        + (f"\n\nEl autor pide, además:{pide}\n\n" if pide else " ")
+        + "Escribe el plan."
+    )

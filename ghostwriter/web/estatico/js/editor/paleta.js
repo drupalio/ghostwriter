@@ -1,8 +1,13 @@
-/** La paleta: un personaje, lugar u objeto se arrastra a una frase del texto y queda anotado ahí. */
+/**
+ * La paleta: un personaje, lugar u objeto se arrastra a una frase del texto y queda anotado ahí. En un ensayo, lo que se
+ * arrastra son las notas copiadas de los documentos, y la frase queda citándolas.
+ */
 
 import { $, el, icono } from '../base/dom.js';
 import { estado } from '../base/estado.js';
+import { argumenta } from '../base/genero.js';
 import { pintar, soltar } from '../base/pantalla.js';
+import { citar } from './citar.js';
 import { enManuscrito } from './textos.js';
 import { entrecomillar } from '../formularios/opciones.js';
 
@@ -16,6 +21,7 @@ let pintada = null; // con qué datos, para no rehacerla con cada tecla
 
 export function pintarPaleta() {
   if (!estado.editor || !estado.historia) return;
+  if (argumenta()) return pintarNotas();
   const { personajes, lugares, objetos } = estado.historia,
     { cual, deWord } = estado.editor,
     esta = [cual, deWord, personajes, lugares, objetos].join('|');
@@ -68,6 +74,44 @@ function ficha(tipo, nombre) {
     nombre,
   );
 }
+
+// Las notas de un ensayo
+
+function pintarNotas() {
+  const { notas, fuentes } = estado.historia,
+    estas = JSON.stringify([estado.editor.cual, notas, fuentes]);
+  if (estas === pintada) return;
+  pintada = estas;
+  $('ed-paleta').replaceChildren(
+    el('h2', {}, 'Tus notas'),
+    el('p', { class: 'dato', style: 'margin:0 0 4px' }, notas.length ? COMO_SE_CITA : SIN_NOTAS),
+    ...fuentes.flatMap(({ nombre, referencia }) => {
+      const suyas = notas.filter(({ fuente }) => fuente === nombre);
+      return suyas.length ? [el('h3', {}, referencia), ...suyas.map(unaNota)] : [];
+    }),
+  );
+}
+
+const COMO_SE_CITA = 'Pon el cursor en una frase y pulsa la nota que la respalda, o arrástrala hasta ella.';
+const SIN_NOTAS = 'Todavía no hay ninguna: abre un documento en «Fuentes» y selecciona una frase.';
+
+const unaNota = ({ nombre, texto, citada }) =>
+  el(
+    'button',
+    {
+      class: 'nota-de-fuente' + (citada ? ' citada' : ''),
+      draggable: 'true',
+      title: texto + (citada ? '\n(ya la citas)' : ''),
+      onclick: () => citar(nombre),
+      ondragstart: ({ dataTransfer }) => {
+        dataTransfer.setData('text/plain', `[[cita ${nombre}]]`);
+        dataTransfer.effectAllowed = 'copy';
+        document.body.classList.add('arrastrando');
+      },
+      ondragend: () => document.body.classList.remove('arrastrando'),
+    },
+    texto,
+  );
 
 const conIntro =
   (hacer) =>

@@ -16,19 +16,28 @@ que alguien ha marcado como problema. Dices si de verdad es un problema que pedi
 funciona bien así. Responde solo con la letra."""
 
 
+JUZGA_UN_ENSAYO = """Eres editor de ensayos e informes, con criterio y respeto por el estilo del autor. Te dan una sección
+y un fragmento que alguien ha marcado como problema. Dices si de verdad es un problema que pedirías corregir, o si el
+fragmento funciona bien así. Responde solo con la letra."""
+CONTRASTA = """Compruebas citas en una editorial. Te dan lo que dice una fuente y una frase que se apoya en ella. Dices si la
+fuente respalda la frase. La frase puede decirlo con otras palabras o decir menos que la fuente; no puede decir más, ni
+otra cosa, ni lo contrario. Responde solo con la letra."""
+DISTINGUE = "Lees una frase suelta de un ensayo y la clasificas. Responde solo con la letra."
+
+
 def lo_cuenta(texto, afirmacion, modelo):
     """Probabilidad, según el modelo, de que la escena cuente la afirmación."""
     pregunta = f"¿La escena cuenta o deja claro esto?: {afirmacion}"
     return _probabilidad(pregunta, texto, "sí, lo cuenta o lo deja claro", "no, la escena no lo cuenta", modelo, LEE)
 
 
-def es_un_problema(texto, cita, problema, modelo):
+def es_un_problema(texto, cita, problema, modelo, juzga=JUZGA):
     """Probabilidad de que lo que ha marcado el crítico sea un problema de verdad."""
     pregunta = (
         f"Fragmento marcado: «{cita}»\nProblema señalado: {problema}\n¿Es un problema real que pedirías corregir?"
     )
     return _probabilidad(
-        pregunta, texto, "sí, es un problema real", "no, el fragmento funciona bien así", modelo, JUZGA
+        pregunta, texto, "sí, es un problema real", "no, el fragmento funciona bien así", modelo, juzga
     )
 
 
@@ -53,6 +62,23 @@ def muere_en_la_escena(idea, quien, modelo):
 
 def _probabilidad_en_la_idea(pregunta, idea, si, no, modelo):
     return ollama.pesar(ollama.sondear(pregunta, f"IDEA:\n{idea}", [si, no], modelo, ENTIENDE), 1)[0]
+
+
+def lo_apoya(frase, pruebas, modelo):
+    """Probabilidad de que lo que dice una fuente respalde una frase del texto."""
+    dice = "\n".join(f"«{prueba}»" for prueba in pruebas)
+    si, no = "sí, la fuente dice eso o algo de lo que se sigue", "no, la frase dice más que la fuente, o dice otra cosa"
+    vueltas = ollama.sondear(
+        "¿La fuente respalda la frase?", f"FUENTE:\n{dice}\n\nFRASE:\n{frase}", [si, no], modelo, CONTRASTA
+    )
+    return ollama.pesar(vueltas, 1)[0]
+
+
+def da_un_hecho(frase, modelo):
+    """Probabilidad de que una frase dé algo por cierto, y no lo opine, lo aconseje o lo pregunte. Va sin la sección: con
+    ella delante, el modelo contesta siempre que es una opinión."""
+    si, no = "informa de cómo es algo o de qué ha pasado", "opina, aconseja, pregunta o supone"
+    return ollama.pesar(ollama.sondear("¿Qué hace la frase?", f"FRASE:\n{frase}", [si, no], modelo, DISTINGUE), 1)[0]
 
 
 def tiene_sentido(frase, modelo):

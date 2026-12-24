@@ -2,6 +2,9 @@
 
 Tú escribes la historia. El fantasma vigila que no se contradiga.
 
+También sirve para un [ensayo o un informe](#ensayos-e-informes): le das tus documentos y vigila que cada cita y cada dato
+salgan de ellos.
+
 ## Instalar en un Mac
 
 1. Copia esta carpeta donde quieras guardarla (no hace falta en Aplicaciones).
@@ -40,7 +43,7 @@ Tiene tres fallos puestos a propósito, comentados en el texto, para que veas lo
 
 ## Cómo se usa
 
-Arriba tienes nueve pestañas: **Escribir · Escenas · Personajes · Línea de tiempo · Flujo · Trama · Reglas · Evaluar ·
+Arriba tienes diez pestañas: **Escribir · Escribir con IA · Escenas · Personajes · Línea de tiempo · Flujo · Trama · Reglas · Evaluar ·
 Grafo**.
 Puedes trabajar escribiendo, con clics, o mezclando las dos cosas: todo acaba en los mismos archivos y el núcleo lo
 comprueba igual.
@@ -95,6 +98,57 @@ vuelve a salir. Si reescribes la escena, la revisión con IA hay que repetirla.
 «Guardado ✓» cuando no queda nada por guardar. Deshacer recuerda los cambios aunque cierres el programa. Si el archivo
 cambió por otro lado mientras escribías, no lo pisa. Para volver a cómo estaba la historia días atrás, o para tener una
 copia fuera del equipo, mira [Versiones y copias](#versiones-y-copias).
+
+### Escribir con IA
+
+Tú cuentas la idea, la IA de tu equipo escribe y tú decides en cada paso. Empieza con **Nueva…** y la casilla «Escribirla con
+la IA», o en la pestaña **Escribir con IA**. Hace falta [Ollama](#extraer-hechos-con-ia-en-local), y nada sale de tu equipo.
+
+1. **La idea.** Dos o tres frases, cuántas escenas y de qué largo.
+2. **El plan.** Quién sale, qué se oculta y qué pasa en cada escena, ya comprobado por el núcleo. Corrígelo ahí mismo, pide un
+   cambio con tus palabras («que no muera nadie») o pide otro. Al aprobarlo, sus fichas y escenas pasan a tu historia.
+3. **Cada escena.** La lees y la corriges ahí mismo, pides un cambio («más corta», «con más diálogo») u otra versión, y la
+   apruebas. **La de antes** recupera la versión anterior. Debajo del texto ves si choca con algo, si sale alguien que no estaba
+   en el plan y qué conviene mirar.
+
+En **Se para** eliges cuánto la vigilas: en cada escena, al acabar cada capítulo, o solo si tiene dudas (algo se contradice, el
+texto no cuenta lo que pide el plan, sale alguien de más, copia otra escena o queda mucho por pulir). Con esta última, lo demás entra solo, y algo
+se le escapará: el modelo no ve todos sus errores. Para un texto que te importe, mejor escena a escena.
+
+Nada entra en tu texto hasta que lo apruebas, y se quita con **Deshacer**. Mientras escribe puedes seguir con otra cosa, o
+cerrar la app y continuar otro día. Lo que cambies en la historia cuenta para las escenas que faltan.
+
+También escribe solo lo que falta en una historia tuya: crea la escena con el texto vacío, con lo que tiene que contar en sus
+hechos, y pulsa «Seguir escribiendo». Lo que no hace es planear sobre una historia que ya tiene fichas o texto, ni escribir
+en una que sigue un Word.
+
+En un Mac con chip de Apple, un plan tarda alrededor de un minuto y una escena de 400 palabras, entre tres y cinco. Con un
+modelo de este tamaño, lo que sale es un primer borrador: coherente, pero de prosa plana. Cuenta con reescribirlo.
+
+### Ensayos e informes
+
+En **Nueva…**, elige «Ensayo o informe» y añade tus documentos: Word, PDF o texto. Se copian en la carpeta `fuentes`, junto a
+tu ensayo, y no salen de tu equipo. Quedan cuatro pestañas: **Escribir · Escribir con IA · Secciones · Fuentes**.
+
+1. **Fuentes.** Escribe qué quieres demostrar. Selecciona una frase de un documento y pulsa «Copiar como nota»: esa frase es lo
+   que podrás citar. Con las notas apoyas las ideas que sostienen el ensayo.
+2. **Escribir.** Pon el cursor en una frase y pulsa, a la derecha, la nota que la respalda. Si es cosa tuya, «Lo digo yo».
+3. **Escribir con IA.** Igual que con una novela: cuentas la idea, apruebas el plan y apruebas cada sección. La IA subraya tus
+   documentos y solo puede citar lo que hay en ellos. En el plan ves, debajo de cada idea, las frases que la respaldan; debajo
+   de cada sección, las pruebas y cuáles no ha citado. Cada sección es tan larga como dan de sí sus pruebas: para que se
+   extienda más, dale más notas.
+4. **Exportar.** Word, EPUB, PDF, HTML y Markdown salen con notas al pie y bibliografía. Pon en «Cómo se cita» la referencia
+   como tiene que salir: Ghostwriter no la adivina.
+
+Lo que comprueba sin IA, y es seguro: que cada nota esté tal cual en su documento, que lo que va entre comillas sea literal y
+que cada cifra lleve una cita, o tu «lo digo yo», y salga en ella. Lo que solo opina la IA, con «Revisar con IA», y es un
+aviso: si la fuente apoya de verdad lo que dices, y si das algo por cierto sin citarlo.
+
+Lo que no hace: no ve las cifras escritas con letras («un tercio»), no lee un PDF escaneado, porque no tiene texto, y no sabe
+si tus documentos dicen la verdad. Para leer un PDF fuera de un Mac hace falta `pdftotext`.
+
+En un Mac con chip de Apple, el plan de un ensayo con tres documentos cortos tarda entre uno y cinco minutos: los lee, y si
+algo no cuadra lo vuelve a pensar. Con documentos largos tarda más.
 
 ### Las vistas gráficas
 
@@ -469,8 +523,8 @@ funcionan. Por eso se puede descartar.
 
 ### El escritor local
 
-El escritor es un modelo de tu equipo (`qwen3:8b`, con Ollama) que escribe un libro a través del arnés,
-de principio a fin:
+El escritor es un modelo de tu equipo (`qwen3:8b`, con Ollama) que escribe a través del arnés. En la app va por pasos, con tu
+aprobación ([Escribir con IA](#escribir-con-ia)). Desde la terminal escribe el libro de principio a fin, sin parar:
 
 ```
 .venv/bin/python -m ghostwriter escribir ~/Documents/Ghostwriter piano --idea "Una afinadora de pianos llega en invierno a un balneario cerrado…" --escenas 6
@@ -555,6 +609,7 @@ Antes de las escenas:
 
 | Línea | Significado |
 |---|---|
+| `genero novela` | Qué clase de texto es. Va en la primera línea; sin ella, es una novela. Las órdenes de un ensayo están en [GENEROS.md](GENEROS.md#el-lenguaje-de-un-ensayo) |
 | `historia "título"` · `manuscrito "valdemora.md"` | Título y texto donde se buscan las citas |
 | `personaje Marta [nace 1992-05-02]` | La fecha puede ser año, mes o día, o aproximada: `nace hacia 1992` |
 | `lugar Café [en Madrid]` | Un lugar puede estar dentro de otro |

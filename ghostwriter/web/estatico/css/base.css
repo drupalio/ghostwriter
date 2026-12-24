@@ -90,3 +90,8 @@ header .hueco {
 [hidden] {
   display: none !important;
 }
+/* Lo que solo tiene sentido en un género (js/base/genero.js) */
+.argumenta .de-novela,
+body:not(.argumenta) .de-ensayo {
+  display: none !important;
+}

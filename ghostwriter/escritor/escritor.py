@@ -1,19 +1,19 @@
-"""Escribe una novela entera con el modelo local, a través del arnés."""
+"""Escribe un libro entero con el modelo local, a través del arnés."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
 from ghostwriter.arnes import texto
-from ghostwriter.escritor import encargo, retoques
+from ghostwriter.escritor import encargo, oficios, retoques
 from ghostwriter.escritor.corrector import Corrector, Problema
-from ghostwriter.escritor.pedido import pedido
 from ghostwriter.escritor.planificador import Planificador
-from ghostwriter.escritor.textos import ESCRIBE
-from ghostwriter.lenguaje import lectura
+from ghostwriter.fuentes import respaldo
+from ghostwriter.lenguaje import generos, lectura
 from ghostwriter.lenguaje.modelo import ErrorGhost
 from ghostwriter.manuscrito import anotaciones
 
+DE_FUENTES = (respaldo.FALSO, respaldo.SIN_FUENTE)  # avisos que dicen en qué frase está el problema
 MUY_CORTA = 40  # palabras: el modelo se ha quedado a medias
 
 
@@ -25,25 +25,34 @@ class Borrador:
     mensajes: list
     prosa: str
     anotaciones: list
+    anotado: str = ""  # el texto de partida, si ya lo había: sus citas conservan su número
+
+
+def _igual(una, otra):
+    return una.split() == otra.split()
 
 
 class Escritor:
-    def __init__(self, arnes, proyecto, modelo, palabras=500, rondas=2, revisar=True, decir=print):
-        self.arnes, self.proyecto, self.modelo, self.decir = arnes, proyecto, modelo, decir
+    def __init__(
+        self, arnes, proyecto, modelo, palabras=500, rondas=2, revisar=True, decir=print, genero=generos.NOVELA
+    ):
+        self.arnes, self.proyecto, self.modelo, self.genero = arnes, proyecto, modelo, genero
+        self.decir = lambda dicho: decir(genero.decir(dicho))
         self.palabras, self.rondas, self.con_revision = palabras, rondas, revisar
-        self.planificador = Planificador(arnes, proyecto, modelo, decir)
-        self.corrector = Corrector(modelo, palabras)
+        self.oficio = oficios.de(genero)
+        modelo.temperatura = self.oficio.temperatura
+        self.planificador = Planificador(arnes, proyecto, modelo, self.decir, self.oficio)
+        self.corrector = Corrector(modelo, palabras, self.oficio)
         self.problemas = []  # lo que se queda sin arreglar, para el resumen
 
     def ghost(self):
-        return self._leer("ghost")
+        return self.arnes.abrir(self.proyecto).ghost
+
+    def _historia(self):
+        return lectura.leer(self.ghost())
 
     def prosas(self):
-        return texto.partir(self._leer("md"))
-
-    def _leer(self, extension):
-        ruta = self.arnes.carpeta / f"{self.proyecto}.{extension}"
-        return ruta.read_text(encoding="utf-8") if ruta.is_file() else ""
+        return texto.partir(self.arnes.abrir(self.proyecto).md)
 
     def tiene_plan(self):
         try:
@@ -63,30 +72,32 @@ class Escritor:
                     self.revisar(borrador)
             elif self.con_revision and self.arnes.libro(self.proyecto).hallazgos(escena)[1]:
                 self.decir(f"{cual}, ya escrita; la reviso.")
-                self.revisar(self._borrador(escena, anotaciones.limpiar(self.prosas()[escena]).strip()))
+                self.revisar(self._borrador(escena, self.prosas()[escena]))
 
     # Escribir
 
-    def _borrador(self, escena, prosa=""):
+    def _borrador(self, escena, anotado=""):
         ghost = self.ghost()
         historia, estado = lectura.leer(ghost), self.arnes.estado(self.proyecto, escena)
         mensajes = [
-            {"role": "system", "content": ESCRIBE},
-            {"role": "user", "content": pedido(historia, ghost, escena, estado, self.palabras)},
+            {"role": "system", "content": self.oficio.escribe},
+            {"role": "user", "content": self.oficio.pedido(historia, ghost, escena, estado, self.palabras)},
         ]
-        return Borrador(escena, mensajes, prosa, encargo.anotar(historia, ghost, escena))
+        prosa = self.oficio.mostrar(historia, escena, anotado)
+        return Borrador(escena, mensajes, prosa, encargo.anotar(historia, ghost, escena), anotado)
 
-    def escribir_escena(self, escena):
+    def escribir_escena(self, escena, semilla=0):
+        """Con otra `semilla`, sale otra versión."""
         borrador = self._borrador(escena)
-        prosa = self.modelo.prosa(borrador.mensajes, self.palabras)
+        prosa = self._prosa(borrador.mensajes, semilla + 1)
         if len(prosa.split()) < MUY_CORTA:
-            prosa = self.modelo.prosa(borrador.mensajes, self.palabras, semilla=2)
+            prosa = self._prosa(borrador.mensajes, semilla + 2)
         if not prosa.strip():
             raise ErrorGhost(f"el modelo no escribió nada para la escena {escena}")
         borrador.prosa = prosa
         respuesta, problemas = self.poner(borrador, prosa)
         self.decir(
-            f"  Escrita: {respuesta['palabras']} palabras, {'compila' if respuesta['compila'] else 'NO compila'}, "
+            f"  Escrita: {respuesta['palabras']} palabras, {self._como_queda(respuesta)}, "
             f"{len(problemas)} cosa{'s' if len(problemas) != 1 else ''} por pulir."
         )
         respuesta = self._corregir(borrador, respuesta, problemas)
@@ -94,6 +105,34 @@ class Escritor:
             motivos = "; ".join(aviso["motivo"] for aviso in respuesta.get("en_esta_escena", []))
             self.problemas.append(f"La escena {escena} no compila: {motivos}")
         return borrador
+
+    @staticmethod
+    def _como_queda(respuesta):
+        avisos = respuesta.get("en_esta_escena", [])
+        if not avisos:
+            return "cuadra con el resto"
+        return "con algo sin respaldar" if avisos[0]["clase"] in DE_FUENTES else "choca con el resto"
+
+    def cambiar(self, escena, anotado, peticion, semilla=0):
+        """La escena, reescrita como pide el autor. No se le corrige nada más: se perdería lo que ha pedido."""
+        borrador = self._borrador(escena, anotado)
+        mensajes = [
+            *borrador.mensajes,
+            {"role": "assistant", "content": borrador.prosa},
+            {"role": "user", "content": self.oficio.cambia.format(peticion=peticion)},
+        ]
+        nueva = self._prosa(mensajes, semilla + 1)
+        if _igual(nueva, borrador.prosa):  # un modelo pequeño a veces devuelve el texto tal cual
+            insiste = f"Has devuelto el mismo texto. Esta vez tiene que notarse el cambio: {peticion}"
+            nueva = self._prosa([*mensajes, {"role": "user", "content": insiste}], semilla + 101)
+        if not nueva.strip() or _igual(nueva, borrador.prosa):
+            raise ErrorGhost("la IA no ha cambiado nada: prueba a pedirlo de otra manera, más concreta")
+        borrador.prosa = nueva
+        self.poner(borrador, nueva)
+        return borrador
+
+    def _prosa(self, mensajes, semilla):
+        return self.modelo.prosa(mensajes, self.palabras, semilla)
 
     def _corregir(self, borrador, respuesta, problemas):
         """Unas rondas de arreglos: cada uno se queda solo si mejora. Devuelve la respuesta del arnés a lo que queda."""
@@ -114,12 +153,13 @@ class Escritor:
 
     def poner(self, borrador, prosa):
         """Escribe la escena con sus anotaciones y devuelve (respuesta del arnés, problemas que puede arreglar)."""
-        escena = borrador.escena
-        respuesta = self.arnes.escribir(self.proyecto, escena, prosa + "\n\n" + "\n".join(borrador.anotaciones))
+        escena, historia = borrador.escena, self._historia()
+        anotada = self.oficio.anotar(historia, escena, prosa, borrador.anotado)
+        respuesta = self.arnes.escribir(self.proyecto, escena, anotada + "\n\n" + "\n".join(borrador.anotaciones))
         if not respuesta.get("guardado"):
             raise ErrorGhost(f"la escena {escena} no se pudo guardar: {respuesta.get('error')}")
         problemas = [
-            Problema(f"Choca con el resto del libro: {aviso['motivo']}")
+            self._de_aviso(aviso, self.oficio.avisar(historia, escena, aviso["motivo"], borrador.anotado))
             for aviso in respuesta.get("en_esta_escena", [])
         ]
         problemas += [
@@ -135,7 +175,13 @@ class Escritor:
             )
             for frase, donde in retoques.copiadas(prosa, otras)
         ]
-        return respuesta, problemas
+        return respuesta, [Problema(self.genero.decir(motivo), cita) for motivo, cita in problemas]
+
+    @staticmethod
+    def _de_aviso(aviso, motivo):
+        if aviso["clase"] not in DE_FUENTES:
+            return Problema(f"Choca con el resto del libro: {motivo}")
+        return Problema(motivo, next((hecho["cita"] for hecho in aviso["hechos"] if hecho.get("cita")), None))
 
     # Revisar: el auditor, el crítico y el estilo
 
@@ -151,7 +197,7 @@ class Escritor:
         for ronda in range(self.rondas):
             if not abiertos:
                 break
-            historia = lectura.leer(self.ghost())
+            historia = self._historia()
             problemas = [Problema(**retoques.para_el_modelo(hallazgo, historia)) for hallazgo in abiertos]
             nueva, como = self.corrector.arreglar(borrador.mensajes, borrador.prosa, problemas, semilla=7 + ronda)
             if not nueva.strip():

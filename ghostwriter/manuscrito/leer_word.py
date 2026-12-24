@@ -27,7 +27,7 @@ def leer(ruta):
             cuerpo = ElementTree.fromstring(z.read("word/document.xml")).find(W + "body")
             titulo = _titulo_guardado(z)
     except (zipfile.BadZipFile, KeyError, ElementTree.ParseError, OSError):
-        raise ValueError(f"no puedo leer {Path(ruta).name}: ¿es un Word (.docx) y está cerrado?") from None
+        raise _no_se_lee(ruta) from None
     parrafos = [_parrafo(elemento, niveles) for elemento in cuerpo.iter(W + "p")]
     parrafos = [parrafo for parrafo in parrafos if parrafo.texto]
     if not any(parrafo.nivel for parrafo in parrafos):
@@ -41,6 +41,23 @@ def leer(ruta):
     if any(map(SEPARADOR.fullmatch, textos)):  # sin capítulos, solo escenas separadas por * * *
         return titulo, [("", ["***" if SEPARADOR.fullmatch(texto) else texto for texto in textos])], True
     return titulo, [("", textos)], False
+
+
+def en_parrafos(ruta):
+    """Todo el texto, sin marcas ni capítulos: los párrafos, las tablas y, al final, las notas al pie."""
+    textos = []
+    try:
+        with zipfile.ZipFile(ruta) as z:
+            for parte in ("word/document.xml", "word/footnotes.xml", "word/endnotes.xml"):
+                if parte == "word/document.xml" or parte in z.namelist():
+                    textos += [_parrafo(p, {}).texto for p in ElementTree.fromstring(z.read(parte)).iter(W + "p")]
+    except (zipfile.BadZipFile, KeyError, ElementTree.ParseError, OSError):
+        raise _no_se_lee(ruta) from None
+    return [_sin_marcas(texto) for texto in textos if texto]
+
+
+def _no_se_lee(ruta):
+    return ValueError(f"no puedo leer {Path(ruta).name}: ¿es un Word (.docx) y está cerrado?")
 
 
 def _titulo_guardado(z):

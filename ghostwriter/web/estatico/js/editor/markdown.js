@@ -22,8 +22,28 @@ const NO_ES_PARRAFO = /^(#{1,6}\s|```|\s*>|\s*([-*+]|\d+[.)])\s+)/;
 
 const BLOQUES = [codigo, titulo, separador, cita, lista, tabla, parrafo];
 
+/** «[^3]: lo que dice»: una nota al pie. */
+const NOTA_AL_PIE = /^\[\^(\d+)\]:[ \t]+(.*)$/gm;
+const LLAMADA = /<sup class="llamada">(\d+)<\/sup>/g;
+
 export function aHtml(markdown) {
-  const lineas = sinAnotaciones(markdown).split('\n'),
+  const notas = [],
+    texto = markdown.replace(NOTA_AL_PIE, (_, numero, dice) => {
+      notas.push({ numero, dice });
+      return '';
+    }),
+    html = enBloques(sinAnotaciones(texto));
+  if (!notas.length) return html;
+  const conEnlaces = html.replace(LLAMADA, '<sup class="llamada" id="llamada-$1"><a href="#nota-$1">$1</a></sup>'),
+    alPie = notas.map(
+      ({ numero, dice }) =>
+        `<li id="nota-${numero}" value="${numero}">${enLinea(dice)} <a href="#llamada-${numero}">↩</a></li>`,
+    );
+  return `${conEnlaces}\n<section class="notas"><h2>Notas</h2><ol>${alPie.join('')}</ol></section>`;
+}
+
+function enBloques(texto) {
+  const lineas = texto.split('\n'),
     html = [];
   let i = 0;
   while (i < lineas.length) {
@@ -70,7 +90,7 @@ function cita(lineas, i) {
   const fin = mientras(lineas, i, (linea) => /^\s*>/.test(linea));
   if (fin === i) return null;
   const dentro = lineas.slice(i, fin).map((linea) => linea.replace(/^\s*>\s?/, ''));
-  return [`<blockquote>${aHtml(dentro.join('\n'))}</blockquote>`, fin];
+  return [`<blockquote>${enBloques(dentro.join('\n'))}</blockquote>`, fin];
 }
 
 function parrafo(lineas, i) {
@@ -175,5 +195,6 @@ function enLinea(texto) {
     .replace(/(^|[^\w*])\*(?!\s)(.+?)\*(?!\w)/g, '$1<em>$2</em>')
     .replace(/(^|[^\w])_(?!\s)(.+?)_(?!\w)/g, '$1<em>$2</em>')
     .replace(/~~(.+?)~~/g, '<del>$1</del>')
+    .replace(/\[\^(\d+)\]/g, '<sup class="llamada">$1</sup>')
     .replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codigos[i]}</code>`);
 }

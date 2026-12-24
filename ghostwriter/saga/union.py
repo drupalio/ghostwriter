@@ -109,7 +109,7 @@ class _Union:
             verbo, args = piezas[0], piezas[1:]
             if verbo == "historia" and args:
                 self.titulos[numero] = args[0]
-            if verbo in ("historia", "manuscrito"):
+            if verbo in ("historia", "manuscrito") or verbo == "genero" and len(args) == 1:
                 continue
             if verbo in ("personaje", "lugar", "objeto") and args:
                 self._apuntar_nombre(args[0], numero)

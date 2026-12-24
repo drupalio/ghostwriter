@@ -9,7 +9,7 @@ export const estado = {
   historia: null,
   /** El editor: los textos del .ghost y del manuscrito, el original y lo escrito. */
   editor: null,
-  /** Qué vista se ve: editor, texto, mapa, gente, flujo, trama, reglas, navegar o saga. */
+  /** Qué vista se ve: editor, texto, fuentes, mapa… Las de cada cosa están en pantalla.js. */
   vista: 'editor',
   /** Identificador de la escena elegida. */
   escena: null,

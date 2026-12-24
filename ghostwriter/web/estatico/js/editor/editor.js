@@ -8,6 +8,7 @@
 import { api } from '../base/api.js';
 import { $, decir } from '../base/dom.js';
 import { edicion, estado } from '../base/estado.js';
+import { conSuNombre } from '../base/genero.js';
 import { escuchar } from '../base/sucesos.js';
 import { area, centrarCursor, seleccionar } from './area.js';
 import { pintarBotones } from './botones.js';
@@ -55,7 +56,7 @@ function pintarPestanas() {
   const { cual, md, ghost } = estado.editor;
   $('ed-md').hidden = !md;
   if (md) $('ed-md').textContent = 'Texto';
-  $('ed-ghost').textContent = 'Fichas y reglas';
+  $('ed-ghost').textContent = conSuNombre('Fichas y reglas');
   $('ed-md').title = md?.nombre || '';
   $('ed-ghost').title = ghost.nombre;
   for (const texto of ['md', 'ghost'])

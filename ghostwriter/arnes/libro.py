@@ -7,12 +7,14 @@ from collections import Counter
 from functools import cached_property
 
 from ghostwriter.arnes import respuestas, texto
+from ghostwriter.fuentes import respaldo
 from ghostwriter.lenguaje.modelo import ErrorGhost
 from ghostwriter.manuscrito import anotaciones
 from ghostwriter.nucleo import cumplimiento
 from ghostwriter.revision.cuaderno import Cuaderno
 
-BLOQUEAN = ("contradiccion", "sin_explicar", "sin_resolver", "cita")  # los avisos con los que el libro no compila
+# los avisos con los que el libro no compila
+BLOQUEAN = ("contradiccion", "sin_explicar", "sin_resolver", "cita", respaldo.FALSO, respaldo.SIN_FUENTE)
 
 
 class NoSeLee(ErrorGhost):
@@ -40,13 +42,28 @@ class Libro:
         """Si el libro es de una saga, lo que a solas no se explica y los demás libros sí."""
         return self.taller.sagas.resueltos(self.proyecto.archivo, self.junto, self.nucleo)
 
+    @property
+    def carpeta(self):
+        """La de la historia, también si esto es su borrador: ahí están sus documentos."""
+        return (self.taller.carpeta.raiz / self.proyecto.archivo).parent
+
+    @cached_property
+    def de_fuentes(self):
+        """Si es un ensayo, lo que no tiene respaldado por sus documentos."""
+        return respaldo.comprobar(self.historia, self.proyecto.md, self.carpeta)
+
     @cached_property
     def avisos(self):
-        return respuestas.avisos(self.taller.carpeta.raiz, self.nucleo, self.origen, self.resueltos)
+        return respuestas.avisos(
+            self.proyecto.ruta_ghost.parent, self.nucleo, self.origen, self.resueltos, self.de_fuentes
+        )
+
+    def avisos_de(self, escena):
+        return [aviso for aviso in self.avisos if any(hecho["escena"] == escena for hecho in aviso["hechos"])]
 
     @cached_property
     def pendiente(self):
-        return respuestas.pendiente(self.nucleo, self.resueltos)
+        return respuestas.pendiente(self.nucleo, self.resueltos, self.de_fuentes)
 
     @property
     def compila(self):
@@ -54,7 +71,7 @@ class Libro:
 
     @property
     def cuaderno(self):
-        return Cuaderno(self.taller.carpeta.raiz, self.proyecto.nombre, self.historia, self.prosas)
+        return Cuaderno(self.proyecto.ruta_ghost.parent, self.proyecto.nombre, self.historia, self.prosas)
 
     def hallazgos(self, escena=None):
         """(lo que queda por pulir, las escenas sin revisar con IA)."""
@@ -64,7 +81,7 @@ class Libro:
         """Lo que la escena tiene que contar, y si ya lo cuenta."""
         datos = self.historia.escenas[escena]
         return [
-            {"hecho": " ".join(piezas), "cumplido": cumplimiento.cumplido(piezas, datos.lineas)}
+            {"hecho": " ".join(piezas), "cumplido": cumplimiento.cumplido(piezas, datos.lineas, self.historia.ideas)}
             for piezas, _ in datos.debe
         ]
 
@@ -76,7 +93,7 @@ class Libro:
 
     def tras_escribir(self, escena, prosa):
         """Lo que se le contesta a quien acaba de escribir una escena."""
-        aqui = [aviso for aviso in self.avisos if any(hecho["escena"] == escena for hecho in aviso["hechos"])]
+        aqui = self.avisos_de(escena)
         return {
             "escena": escena,
             "palabras": len(anotaciones.limpiar(prosa).split()),

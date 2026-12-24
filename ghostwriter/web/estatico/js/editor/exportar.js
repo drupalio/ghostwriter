@@ -1,7 +1,12 @@
-/** «Exportar como»: el manuscrito en otros formatos, sin anotaciones ni notas (data-como en index.html). */
+/**
+ * «Exportar como»: el manuscrito en otros formatos, sin anotaciones ni notas para ti (data-como en index.html). Un
+ * ensayo sale con sus notas al pie y su bibliografía, que las pone el programa.
+ */
 
+import { api } from '../base/api.js';
 import { comoDireccion, decir, el } from '../base/dom.js';
 import { estado } from '../base/estado.js';
+import { argumenta } from '../base/genero.js';
 import { aHtml, escaparHtml, sinAnotaciones } from './markdown.js';
 import { descargar, exportarEpub, exportarWord } from '../historia/exportar.js';
 
@@ -9,10 +14,16 @@ const FORMATOS = {
   pdf: imprimir,
   word: exportarWord,
   epub: exportarEpub,
-  md: () => descargar(nombre() + '.md', 'text/markdown', sinAnotaciones(estado.editor.md.texto)),
+  md: async () => descargar(nombre() + '.md', 'text/markdown', sinAnotaciones(await loQueSePublica())),
   html: async () => descargar(nombre() + '.html', 'text/html', await pagina('')),
   estilo: async () => descargar(nombre() + '.html', 'text/html', await pagina(ESTILO)),
 };
+
+/** El texto como está ahora en el editor, guardado o no. */
+async function loQueSePublica() {
+  const { texto: md } = estado.editor.md;
+  return argumenta() ? (await api('publicable', { archivo: estado.historia.archivo, md })).texto : md;
+}
 
 const nombre = () => (estado.editor.md.nombre || estado.historia.archivo).replace(/\.[^.]+$/, '');
 
@@ -29,12 +40,14 @@ table { border-collapse: collapse }
 td, th { border: 1px solid #d3dcdc; padding: 4px 8px }
 hr { border: 0; text-align: center; margin: 2em 0 }
 hr::after { content: '* * *'; color: #566668 }
+.notas { margin-top: 3em; border-top: 1px solid #d3dcdc; font-size: 15px }
+.llamada a, .notas a { color: inherit; text-decoration: none }
 @media print { body { margin: 0 auto } }
 </style>`;
 
 async function pagina(estilo) {
   const titulo = escaparHtml(estado.historia.titulo || nombre()),
-    cuerpo = await conImagenesDentro(aHtml(estado.editor.md.texto));
+    cuerpo = await conImagenesDentro(aHtml(await loQueSePublica()));
   return `<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${titulo}</title>${estilo}</head><body>
 ${cuerpo}
@@ -73,8 +86,12 @@ async function imprimir() {
 
 export function preparar() {
   for (const boton of document.querySelectorAll('#ed-formato [data-como]'))
-    boton.onclick = () => {
-      if (!estado.editor?.md) return decir('Esta historia no tiene texto que exportar.');
-      FORMATOS[boton.dataset.como]();
+    boton.onclick = async () => {
+      if (!estado.editor?.md) return decir('No hay texto que exportar.');
+      try {
+        await FORMATOS[boton.dataset.como]();
+      } catch (error) {
+        decir(error.message);
+      }
     };
 }

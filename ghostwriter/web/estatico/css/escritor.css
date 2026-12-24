@@ -1,0 +1,248 @@
+/* La vista «Escribir con IA»: lo que se pide a la izquierda y lo que hay que aprobar a la derecha. */
+
+#escritor {
+  grid-column: 1/-1;
+  min-height: 0;
+  background: var(--hoja);
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+}
+#es-mando {
+  border-right: 1px solid var(--raya);
+  padding: 20px 24px;
+  background: var(--fondo);
+  overflow: auto;
+}
+#es-hoja {
+  padding: 24px 32px 0;
+  overflow: auto;
+  min-width: 0;
+}
+#es-hoja > * {
+  max-width: 760px;
+}
+#escritor h1 {
+  margin: 0 0 8px;
+  font-size: 22px;
+}
+#escritor h2 {
+  margin: 26px 0 8px;
+}
+#es-mando > h2:first-child {
+  margin-top: 0;
+}
+#es-mando label {
+  display: block;
+  margin: 12px 0;
+}
+#es-mando textarea,
+#es-mando select,
+#es-mando input {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+}
+#es-mando textarea {
+  min-height: 150px;
+  font: inherit;
+}
+#es-mando input[type='number'] {
+  width: 110px;
+}
+#escritor small,
+.es-nota,
+.es-idea {
+  color: var(--suave);
+}
+.es-aviso {
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--ambarf);
+}
+.es-aviso.mal {
+  background: var(--rojof);
+}
+p.es-aviso {
+  margin-top: 0;
+}
+.es-aviso p {
+  margin: 0;
+}
+#escritor h2.mal {
+  color: var(--rojo);
+}
+.es-enlace {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--acento);
+  text-align: left;
+}
+.es-enlace:hover {
+  text-decoration: underline;
+}
+.es-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Por dónde va */
+.es-indice {
+  position: relative;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+}
+.es-indice li {
+  display: flex;
+  gap: 8px;
+  padding: 3px 0;
+}
+.es-indice .es-capitulo {
+  margin-top: 8px;
+  color: var(--suave);
+}
+.es-indice .falta {
+  color: var(--suave);
+}
+.es-indice .ahora,
+.es-indice .por-aprobar {
+  font-weight: 600;
+}
+.es-marca {
+  flex: none;
+  width: 14px;
+  color: var(--acento);
+  text-align: center;
+}
+.por-aprobar .es-marca {
+  color: var(--ambar);
+}
+.es-diario,
+.es-pasos {
+  padding-left: 20px;
+}
+.es-diario li {
+  padding: 2px 0;
+  color: var(--suave);
+}
+.es-diario li:last-child {
+  color: var(--tinta);
+}
+.es-pasos li {
+  margin: 10px 0;
+}
+
+/* El plan */
+#es-hoja textarea {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  resize: none;
+  overflow: hidden;
+}
+.es-fichas {
+  padding: 0;
+  list-style: none;
+}
+.es-fichas li {
+  padding: 6px 0;
+}
+.es-fichas textarea,
+.es-escena textarea {
+  font: inherit;
+  margin: 4px 0;
+  padding: 4px 8px;
+}
+#escritor h3 {
+  margin: 22px 0 6px;
+  font-size: 15px;
+}
+.es-escena {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--raya);
+  border-radius: 8px;
+}
+.es-titulo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.es-escena .es-titulo textarea {
+  font-weight: 600;
+}
+.es-hechos,
+.es-mirar {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+/* Las escenas */
+#es-hoja .es-prosa {
+  margin: 14px 0 6px;
+  padding: 18px 22px;
+}
+.es-mirar li {
+  padding: 2px 0;
+}
+
+/* Decidir */
+.es-pie {
+  position: sticky;
+  bottom: 0;
+  margin-top: 28px;
+  padding: 12px 0 16px;
+  border-top: 1px solid var(--raya);
+  background: var(--hoja);
+}
+.es-pedir {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+#es-hoja > .es-pedir {
+  margin: 16px 0 44px;
+}
+.es-pedir input {
+  flex: 1 1 260px;
+}
+.es-pie .acciones {
+  align-items: center;
+  margin: 0;
+}
+@media (max-width: 900px) {
+  #escritor {
+    display: block;
+    overflow: auto;
+  }
+  #es-mando {
+    border-right: 0;
+    border-bottom: 1px solid var(--raya);
+  }
+  #es-hoja {
+    padding: 20px 16px 0;
+  }
+}
+/* El plan y las pruebas de un ensayo */
+.es-idea-del-plan {
+  margin-top: 10px;
+  padding-left: 12px;
+  border-left: 3px solid var(--acento);
+}
+.es-idea-del-plan blockquote {
+  margin: 4px 0;
+  color: var(--suave);
+  font-size: 13px;
+}
+.es-pruebas {
+  padding-left: 24px;
+}
+.es-pruebas .sin-citar {
+  color: var(--suave);
+}

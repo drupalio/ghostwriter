@@ -248,3 +248,23 @@ body.zen #editor {
     border: 0;
   }
 }
+/* Las notas de un ensayo, en la paleta */
+.nota-de-fuente {
+  display: -webkit-box;
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 6px 10px;
+  overflow: hidden;
+  background: var(--hoja);
+  text-align: left;
+  font-size: 13px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.nota-de-fuente.citada {
+  color: var(--suave);
+}
+.nota-de-fuente.citada::before {
+  content: '✓ ';
+  color: var(--acento);
+}

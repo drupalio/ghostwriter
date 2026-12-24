@@ -1,0 +1,77 @@
+# Ghostwriter para cualquier texto
+
+Ghostwriter nació para novelas. La idea es que sirva para cualquier texto (un ensayo, un informe, un contrato, un manual,
+un guion), escrito con la IA de tu equipo y con una persona que decide en cada paso. Se añade un género cada vez, dentro
+del mismo programa: no hay una app por tipo de texto, ni un editor libre sin comprobaciones.
+
+## El mismo camino para todos
+
+**Encargo → plan → parte por parte → revisión → exportar.**
+
+La IA propone un plan y no escribe nada hasta que lo apruebas. Después escribe parte por parte y se para donde tú digas:
+en cada una, al acabar cada grupo, o solo si tiene dudas. Lo que propone vive en un borrador; en tu texto entra lo que
+apruebas, y se puede deshacer.
+
+## Lo que cambia de un género a otro
+
+| Género | Sus partes | Sus fichas | Lo que se comprueba | Estado |
+|---|---|---|---|---|
+| Novela | escenas | personajes, lugares, secretos | que no se contradiga | hecho |
+| Ensayo o informe | secciones | fuentes, notas, ideas | que cada cita y cada dato tengan su fuente | hecho |
+| Contrato | cláusulas | partes, plazos, importes | que todo esté definido y cuadre | el siguiente |
+| Manual | pasos | piezas, requisitos | que nada se use antes de tenerlo | después |
+
+En el ensayo, la IA solo puede citar documentos que le das tú: un modelo local se inventa las fuentes si le dejas. Por eso no
+copia las frases, las elige por su número, y el programa pone el texto del documento.
+
+## El lenguaje de un ensayo
+
+```
+genero ensayo
+historia "El agua que ya tenemos"
+manuscrito "agua.md"
+fuente informe "fuentes/Informe red 2023.docx" "Informe anual de la red, 2023"
+nota informe-1 de informe "El 31 % del agua suministrada se perdió por fugas."
+tesis "La ciudad debe reparar su red antes de pagar un trasvase"
+idea fugas "La red pierde casi un tercio del agua" con informe-1
+idea prudencia "Conviene empezar por lo barato" propia
+
+escena 1 "Cuánta agua se pierde"
+  debe sostiene fugas
+```
+
+| Línea | Significado |
+|---|---|
+| `fuente NOMBRE "documento" ["cómo se cita"]` | Un documento tuyo, junto al ensayo |
+| `nota NOMBRE de FUENTE "frase"` | Una frase copiada de él. Tiene que estar tal cual |
+| `tesis "…"` | Lo que el ensayo defiende |
+| `idea NOMBRE "…" con NOTA, NOTA` | Una idea y las notas en que se apoya. Con `propia`, la dices tú |
+
+En el texto, `[[cita informe-1]]` detrás de lo que esa nota respalda, y `[[propio]]` detrás de lo que dices tú. Al citar una
+nota de una idea, la sección ya la sostiene; si es una idea propia, dilo con `:: sostiene prudencia`.
+
+## Cómo está hecho
+
+- **[generos.py](ghostwriter/lenguaje/generos.py)**: cómo se llaman las partes de cada género y qué órdenes del lenguaje
+  admite. Una historia dice el suyo en su primera línea, `genero novela`; sin ella, es una novela.
+- **[oficios.py](ghostwriter/escritor/oficios.py)**: cómo planea y redacta la IA cada género. El de la novela está en
+  [escritor/novela](ghostwriter/escritor/novela/__init__.py).
+- **[oficio.py](ghostwriter/escritor/oficio.py)**: lo que tiene que saber hacer un oficio. El del ensayo está en
+  [escritor/ensayo](ghostwriter/escritor/ensayo/__init__.py).
+- **[fuentes](ghostwriter/fuentes/__init__.py)**: leer los documentos, comprobar las citas y los datos, y poner las notas al pie.
+- **[genero.js](ghostwriter/web/estatico/js/base/genero.js)**: los nombres en la pantalla. Lo que es solo de una novela lleva en
+  la página la clase `de-novela`, y lo de un ensayo, `de-ensayo`. Qué pestañas enseña cada uno está en
+  [pantalla.js](ghostwriter/web/estatico/js/base/pantalla.js).
+- **[por_pasos.py](ghostwriter/escritor/por_pasos.py)**: las paradas y las aprobaciones, iguales para todos.
+- El núcleo no sabe de géneros. Comprueba lo que se le dice: donde no hay personajes, no hay edades que revisar.
+
+Por dentro, una parte se llama siempre «escena» y un grupo de partes, «capítulo», sean lo que sean para quien escribe.
+
+[test_generos.py](pruebas/test_generos.py) recorre el camino entero con un género de mentira, una receta sin personajes
+ni lugares. Si algo de lo común vuelve a dar por hecho que el texto es una novela, esa prueba falla.
+
+## Lo que falta para el siguiente
+
+- Un contrato no argumenta ni cuenta una historia: necesita sus fichas (partes, plazos, importes) y su comprobación.
+- La pantalla distingue hoy entre novela y ensayo. Con un tercero, los nombres de las partes y las pestañas tendrán que venir
+  de su `Genero`, y no de una pregunta de sí o no.

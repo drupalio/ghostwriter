@@ -3,20 +3,24 @@
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 from ghostwriter.lenguaje import lectura
 from ghostwriter.lenguaje.modelo import ErrorGhost
 from ghostwriter.manuscrito import numeracion
 
+GENERO = re.compile(r"(?:\s*#.*\n|\s*\n)*[ \t]*(genero[ \t]+\S+)")  # la primera línea, sin contar los comentarios
 TITULO = re.compile(r"(?m)^\s*historia\s.*$")
 
 
 def con_cabecera(teoria, actual, manuscrito):
-    """La teoría con su título (el que ya tenía, si no lo trae) y su manuscrito."""
-    teoria = str(teoria).rstrip() + "\n"
+    """La teoría con su género y su título (los que ya tenía, si no los trae) y su manuscrito."""
+    teoria, genero = str(teoria).rstrip() + "\n", GENERO.match(actual)
+    if genero and not GENERO.match(teoria):
+        teoria = genero[1] + "\n" + teoria
     if not TITULO.search(teoria):
         titulo = TITULO.search(actual)
-        teoria = (titulo[0].strip() + "\n" if titulo else "") + teoria
+        teoria = (titulo[0].strip() if titulo else f'historia "{Path(manuscrito).stem}"') + "\n" + teoria
     if not re.search(rf'(?m)^\s*manuscrito\s+"{re.escape(manuscrito)}"', teoria):
         teoria = re.sub(r"(?m)^\s*manuscrito\s.*\n?", "", teoria)
         teoria = re.sub(r"(?m)^(\s*historia\s.*)$", rf'\1\nmanuscrito "{manuscrito}"', teoria, count=1)

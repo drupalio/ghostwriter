@@ -1,4 +1,4 @@
-"""escribir: el modelo local planea y escribe una novela a través del arnés."""
+"""escribir: el modelo local planea y escribe un libro (o un ensayo, si ya tiene sus fuentes) a través del arnés."""
 
 from __future__ import annotations
 
@@ -8,8 +8,10 @@ from pathlib import Path
 from ghostwriter.arnes.arnes import Arnes
 from ghostwriter.escritor.escritor import Escritor
 from ghostwriter.escritor.modelo import Modelo
+from ghostwriter.escritor.planificador import Idea
 from ghostwriter.ia import ollama
 from ghostwriter.ia.ollama import MODELO
+from ghostwriter.lenguaje import lectura
 from ghostwriter.revision.cuaderno import REVISOR
 
 
@@ -35,15 +37,20 @@ def escribir(a):
     ollama.comprobar_ia(a.modelo)
     if not a.sin_revision:
         ollama.comprobar_ia(REVISOR)
+    arnes = Arnes(carpeta)
+    ghost = arnes.abrir(a.proyecto).ghost if arnes.existe(a.proyecto) else ""
     escritor = Escritor(
-        Arnes(carpeta), a.proyecto, Modelo(a.modelo), a.palabras, max(0, a.rondas), not a.sin_revision, decir
-    )
+        arnes, a.proyecto, Modelo(a.modelo), a.palabras, max(0, a.rondas), not a.sin_revision, decir,
+        lectura.genero_de(ghost),
+    )  # fmt: skip
     try:
         if not escritor.tiene_plan():
             if not a.idea:
                 print("Este proyecto aún no tiene plan: dime de qué va con --idea.", file=sys.stderr)
                 return 2
-            if not escritor.planificador.planear(a.idea, max(1, a.escenas), max(1, a.intentos)):
+            titulo = lectura.leer(ghost).titulo if ghost else None
+            idea = escritor.planificador.reunir(Idea(a.idea, max(1, a.escenas), titulo, (), ghost, carpeta))
+            if escritor.planificador.planear(idea, max(1, a.intentos)).problemas:
                 return 1
         elif a.idea:
             decir("El proyecto ya tiene plan: sigo con él (la idea nueva no se usa; cambia el plan en la app).")

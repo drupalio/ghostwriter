@@ -26,14 +26,14 @@ class Descarga:
     cabeceras: dict = field(default_factory=dict)
 
 
-def consultas(taller):
+def consultas(taller, por_pasos):
     """{dirección: función que recibe los parámetros de la dirección}."""
 
     def word(pide):
-        return Descarga(taller.historias.a_word(pide["archivo"]), WORD, Path(pide["archivo"]).stem + ".docx")
+        return Descarga(taller.historias.a_word(pide), WORD, Path(pide["archivo"]).stem + ".docx")
 
     def epub(pide):
-        datos, faltan = taller.historias.a_epub(pide["archivo"], pide.get("autor", ""))
+        datos, faltan = taller.historias.a_epub(pide)
         return Descarga(datos, EPUB, Path(pide["archivo"]).stem + ".epub", {"X-Imagenes-Fuera": str(faltan)})
 
     def grafo_exportar(pide):
@@ -52,8 +52,10 @@ def consultas(taller):
         "/api/respuesta": lambda pide: taller.preguntas.actual or {},
         "/api/versiones": lambda pide: taller.versionado.lista(pide["archivo"]),
         "/api/comparar": lambda pide: taller.versionado.comparar(pide["archivo"], pide["viejo"], pide.get("nuevo")),
+        "/api/fuente": taller.fuentes.leer,
         "/api/flujo": lambda pide: taller.flujos.ver(pide["archivo"]),
         "/api/caminos": lambda pide: taller.flujos.caminos(pide["archivo"], pide["escena"]),
+        "/api/escritura": lambda pide: por_pasos.ver(pide["archivo"]),
         "/api/evaluaciones": lambda pide: taller.evaluaciones.lista(pide["archivo"]),
         "/api/evaluacion": lambda pide: taller.evaluaciones.ver(pide["archivo"], pide["sesion"]),
         "/api/posibles": lambda pide: taller.evaluaciones.que_podria_venir(pide["archivo"], pide["escena"]),
@@ -66,7 +68,7 @@ def consultas(taller):
     }
 
 
-def acciones(taller):
+def acciones(taller, por_pasos):
     """{dirección: función que recibe el JSON de la petición}."""
 
     def descartar_idea(pide):
@@ -85,6 +87,13 @@ def acciones(taller):
         "/api/estado_en": taller.editor.estado_en,
         "/api/guardar": taller.editor.guardar,
         "/api/imagen": taller.carpeta.guardar_imagen,
+        "/api/fuente_nueva": taller.fuentes.anadir,
+        "/api/nota_nueva": taller.fuentes.copiar,
+        "/api/idea": taller.fuentes.apuntar_idea,
+        "/api/tesis": taller.fuentes.cambiar_tesis,
+        "/api/fuente_como": taller.fuentes.citar_como,
+        "/api/fuente_quitar": taller.fuentes.quitar,
+        "/api/publicable": lambda pide: {"texto": taller.historias.publicable(pide)[1]},
         "/api/abrir_word": taller.word.abrir,
         "/api/camino": taller.flujos.seguir,
         # sagas
@@ -103,6 +112,8 @@ def acciones(taller):
         "/api/descartar_nota": taller.revisiones.descartar,
         "/api/preguntar": taller.preguntas.preguntar,
         "/api/parar_pregunta": taller.preguntas.parar,
+        # la IA escribe y el autor aprueba
+        "/api/escribir": por_pasos.hacer,
         # el evaluador
         "/api/evaluar": taller.evaluaciones.evaluar,
         "/api/decidir": taller.evaluaciones.decidir,

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import datetime
 
-from ghostwriter.escritor.nombres import Nombres
+from ghostwriter.escritor.novela.nombres import Nombres
 from ghostwriter.lenguaje.vocabulario import DE_OBJETO
 
 

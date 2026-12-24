@@ -1,8 +1,12 @@
-/** Lo que es cierto en la escena del cursor: quién está, qué sabe, lleva y sufre cada uno, y qué espera el lector. */
+/**
+ * Lo que es cierto en la escena del cursor: quién está, qué sabe, lleva y sufre cada uno, y qué espera el lector. En un
+ * ensayo, las ideas que tiene que sostener y qué notas cita ya.
+ */
 
 import { api } from '../base/api.js';
 import { $, el } from '../base/dom.js';
 import { edicion, estado } from '../base/estado.js';
+import { anotar } from './anotar.js';
 import { comprobaciones } from './comprobar.js';
 import { pulir } from './pulir.js';
 import { textosDeAhora } from './textos.js';
@@ -40,20 +44,42 @@ export async function pintarEstadoDeEscena(id) {
 
 const dato = (texto) => el('p', { class: 'dato' }, texto);
 
-function partes(id, { cuando, lugar, presentes, gente, lector, reglas, revision }) {
-  const estan = gente.filter(({ personaje }) => presentes.includes(personaje)),
-    faltan = gente.filter(({ personaje }) => !presentes.includes(personaje)),
+function partes(id, situacion) {
+  const { revision, ideas } = situacion,
     repintar = () => {
       olvidarEscena();
       pintarEstadoDeEscena(id);
     };
+  return [
+    ...(ideas ? ideas.map(unaIdea) : genteYLugar(situacion)),
+    ...(revision?.escrita ? [pulir(id, revision, repintar)] : []),
+  ];
+}
+
+const unaIdea = ({ nombre, texto, propia, dicha, notas }) =>
+  el(
+    'div',
+    { class: 'quien' },
+    el('b', {}, 'Sostiene: '),
+    texto,
+    propia ? el('div', {}, 'La dices tú: no pide fuente.') : null,
+    propia && !dicha
+      ? el('button', { class: 'mas', onclick: () => anotar(`sostiene ${nombre}`) }, 'Ya está dicha')
+      : null,
+    ...notas.map((nota) => el('div', { title: nota.citada ? 'Ya la citas' : 'Aún no la citas' }, dice(nota))),
+  );
+
+const dice = ({ texto, citada }) => `${citada ? '✓' : '○'} «${texto}»`;
+
+function genteYLugar({ cuando, lugar, presentes, gente, lector, reglas }) {
+  const estan = gente.filter(({ personaje }) => presentes.includes(personaje)),
+    faltan = gente.filter(({ personaje }) => !presentes.includes(personaje));
   return [
     dato([cuando, lugar].filter(Boolean).join(' · ')),
     ...(estan.length ? estan.map(personaje) : [dato('Nadie presente anotado.')]),
     ...(faltan.length || lector.sabe.length || lector.hilos.length || reglas.length
       ? [losDemas(faltan, lector, reglas)]
       : []),
-    ...(revision?.escrita ? [pulir(id, revision, repintar)] : []),
   ];
 }
 

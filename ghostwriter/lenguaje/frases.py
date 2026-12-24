@@ -29,10 +29,19 @@ def de_linea(linea, historia=None):
     dicho = frase(piezas)
     if historia is None:
         return dicho
+    if piezas[0] in ("cita", "sostiene") and historia.genero.argumenta:
+        return _argumento(piezas, historia)
     for nombre, que in _lo_que_nombra(piezas[0], historia).items():
         dicho = dicho.replace(f"«{nombre}»", f"«{nombre}» ({que})")
     donde = historia.lugares.get(piezas[1]) if piezas[0] == "en" and len(piezas) > 1 else None
     return f"{dicho} (que está en {donde})" if donde else dicho
+
+
+def _argumento(piezas, historia):
+    verbo, *nombres = piezas
+    if verbo == "sostiene":
+        return f"Sostiene que «{historia.ideas[nombres[0]].texto}»"
+    return "Cita " + "; ".join(f"[{nota}]: «{historia.notas[nota].texto}»" for nota in nombres)
 
 
 def _lo_que_nombra(verbo, historia):
@@ -199,6 +208,14 @@ FRASES = {
     "muere": lambda a: f"{a[0]} muere",
     "sufre": lambda a: f"{a[0]} sufre: {a[1]}",
     "sana": lambda a: f"{a[0]} se recupera de: {a[1]}",
+    # un texto que argumenta
+    "fuente": lambda a: f"Fuente «{a[0]}»: {a[2] if len(a) > 2 else a[1]}",
+    "nota": lambda a: f"Nota [{a[0]}], de «{a[2]}»: «{a[3]}»",
+    "idea": lambda a: f"Idea: {a[1]}" + (f" ({_lista(f'[{nota}]' for nota in a[3:])})" if len(a) > 3 else ""),
+    "tesis": lambda a: f"Tesis: {a[0]}",
+    "cita": lambda a: f"Cita {_lista(f'[{nota}]' for nota in a)}",
+    "sostiene": lambda a: f"Sostiene la idea «{a[0]}»",
+    "propio": lambda a: "Lo dice quien escribe" + (f": {a[0]}" if a else ""),
     # notas del escritor
     "intencional": lambda a: f"Choque de {a[0]} intencional: {a[1]}",
     "pendiente": lambda a: f"Pendiente: {a[0]}",

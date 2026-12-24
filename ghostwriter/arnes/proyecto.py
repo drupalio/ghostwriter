@@ -17,10 +17,7 @@ class Proyecto(NamedTuple):
     ruta_md: Path
     ghost: str
     md: str
-
-    @property
-    def archivo(self):
-        return self.ruta_ghost.name
+    archivo: str  # el .ghost, tal como lo nombra la app
 
 
 def rutas(carpeta, nombre):
@@ -29,9 +26,15 @@ def rutas(carpeta, nombre):
     return carpeta / f"{nombre}.ghost", carpeta / f"{nombre}.md"
 
 
-def abrir(carpeta, nombre):
+def sitio(carpeta, nombre):
+    """Un proyecto en blanco: dónde irían sus archivos."""
     ruta_ghost, ruta_md = rutas(carpeta, nombre)
-    if not ruta_ghost.is_file():
+    return Proyecto(nombre, ruta_ghost, ruta_md, "", "", ruta_ghost.name)
+
+
+def abrir(carpeta, nombre):
+    proyecto = sitio(carpeta, nombre)
+    if not proyecto.ruta_ghost.is_file():
         raise ErrorGhost(f"no existe el proyecto {nombre}: créalo con «nuevo»")
-    md = ruta_md.read_text(encoding="utf-8") if ruta_md.is_file() else ""
-    return Proyecto(nombre, ruta_ghost, ruta_md, ruta_ghost.read_text(encoding="utf-8"), md)
+    md = proyecto.ruta_md.read_text(encoding="utf-8") if proyecto.ruta_md.is_file() else ""
+    return proyecto._replace(ghost=proyecto.ruta_ghost.read_text(encoding="utf-8"), md=md)

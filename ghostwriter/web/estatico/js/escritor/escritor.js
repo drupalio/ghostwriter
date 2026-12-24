@@ -1,0 +1,429 @@
+/**
+ * La vista «Escribir con IA»: cuentas la idea, la IA de este equipo escribe y tú apruebas el plan y cada escena.
+ *
+ * Aquí, lo que se pide y por dónde va. El plan se pinta en plan.js y las escenas por aprobar, en escenas.js. Cómo
+ * trabaja está en ghostwriter/escritor/por_pasos.py: nada entra en la historia hasta que se aprueba.
+ */
+
+import { api } from '../base/api.js';
+import { $, decir, el, plural } from '../base/dom.js';
+import { editorSucio, estado } from '../base/estado.js';
+import { argumenta, conSuNombre } from '../base/genero.js';
+import { pintar } from '../base/pantalla.js';
+import { anunciar, escuchar } from '../base/sucesos.js';
+import { guardarEditor } from '../editor/guardar.js';
+import { pintarPorAprobar } from './escenas.js';
+import { pintarPlan } from './plan.js';
+import { pintarPlanDeEnsayo } from './plan_de_ensayo.js';
+import { releerSiEs } from '../historia/abrir.js';
+import { irEditor } from '../historia/ir.js';
+import { seguir } from '../historia/tareas.js';
+
+const NUEVO = { texto: '', escenas: 6 };
+
+/** Lo que se está mirando. Se empieza de cero al abrir otra historia. */
+let mesa = {};
+
+const alEmpezar = (archivo) => ({
+  archivo,
+  va: null, // lo que contesta /api/escritura
+  idea: { ...NUEVO },
+  cambios: {}, // lo que el autor ha tocado y aún no se ha guardado: { plan, textos: { escena: texto } }
+});
+
+export function pintarEscritor() {
+  if (mesa.archivo !== estado.historia.archivo) mesa = alEmpezar(estado.historia.archivo);
+  pintarLaMesa();
+  cargar(); // la historia ha podido cambiar en otra vista, o al deshacer
+}
+
+function pintarLaMesa() {
+  $('es-mando').replaceChildren(...(mesa.va ? elMando() : []));
+  $('es-hoja').replaceChildren(...(mesa.va ? laHoja() : []));
+}
+
+// A la izquierda: lo que se pide y por dónde va
+
+function elMando() {
+  const { va } = mesa;
+  if (va.no_puede) return leFalta(va.no_puede);
+  if (va.partes.length) return [...porDondeVa(), ...losAjustes(), ...losBotones()];
+  if (va.plan || pensando())
+    return [el('h2', {}, 'La idea'), el('p', { class: 'es-idea' }, va.idea.texto), ...losAjustes(), ...losBotones()];
+  return laIdea();
+}
+
+/** Por qué la IA no puede escribir y, si es que un ensayo no tiene documentos, adónde ir a ponerlos. */
+function leFalta(motivo) {
+  const sinDocumentos = argumenta() && !estado.historia.fuentes.length;
+  return [
+    el('h2', {}, sinDocumentos ? 'Antes, tus documentos' : 'La IA no puede escribir aquí'),
+    el('p', {}, motivo),
+    ...(sinDocumentos ? [el('button', { class: 'fuerte', onclick: irAFuentes }, 'Ir a Fuentes')] : []),
+  ];
+}
+
+function irAFuentes() {
+  estado.vista = 'fuentes';
+  pintar();
+}
+
+/** Lo que se pregunta para empezar, en cada género. */
+const EMPEZAR = {
+  novela: {
+    pregunta: 'Cuenta la idea: quién, dónde y qué pasa',
+    ejemplo:
+      'Por ejemplo: Una cartógrafa vuelve al pueblo donde nació para vender la casa de sus padres y descubre que su ' +
+      'hermano mintió sobre la noche de la riada.',
+    cuantas: 'Cuántas escenas',
+    porParte: 'Palabras por escena, más o menos',
+  },
+  ensayo: {
+    pregunta: 'De qué va, qué quieres defender y quién lo va a leer',
+    ejemplo:
+      'Por ejemplo: La ciudad debería arreglar las fugas de su red antes de pagar un trasvase. Es para concejales que ' +
+      'no son técnicos.',
+    cuantas: 'Cuántas secciones',
+    porParte: 'Palabras por sección, como mucho',
+  },
+};
+const preguntas = () => (argumenta() ? EMPEZAR.ensayo : EMPEZAR.novela);
+
+function laIdea() {
+  const { idea, va } = mesa;
+  if (!idea.texto && va.idea) Object.assign(idea, { texto: va.idea.texto, escenas: va.idea.escenas });
+  const texto = el('textarea', {
+      id: 'es-texto',
+      rows: 7,
+      placeholder: preguntas().ejemplo,
+      oninput: (evento) => (idea.texto = evento.target.value),
+    }),
+    escenas = el('input', {
+      type: 'number',
+      min: 1,
+      max: 40,
+      value: idea.escenas,
+      onchange: (evento) => (idea.escenas = +evento.target.value),
+    });
+  texto.value = idea.texto;
+  return [
+    el('h2', {}, '¿Qué quieres escribir?'),
+    el('label', {}, preguntas().pregunta, texto),
+    el('label', {}, preguntas().cuantas, escenas),
+    ...losAjustes(),
+    el('div', { class: 'acciones' }, el('button', { class: 'fuerte', onclick: empezar }, 'Proponer un plan')),
+    el('p', { class: 'es-nota' }, 'La IA trabaja en este equipo, con Ollama. Lo que escribas no sale de aquí.'),
+  ];
+}
+
+const PARADAS = {
+  parte: 'En cada escena, para que la lea',
+  capitulo: 'Al acabar cada capítulo',
+  duda: 'Solo si tiene dudas (algo se le escapará)',
+};
+
+function losAjustes() {
+  const { parar, palabras } = mesa.va.ajustes;
+  return [
+    el(
+      'label',
+      {},
+      preguntas().porParte,
+      el('input', {
+        type: 'number',
+        min: 150,
+        max: 1500,
+        step: 50,
+        value: palabras,
+        onchange: (evento) => ajustar({ palabras: +evento.target.value }),
+      }),
+    ),
+    el(
+      'label',
+      {},
+      'Se para',
+      el(
+        'select',
+        { onchange: (evento) => ajustar({ parar: evento.target.value }) },
+        ...Object.entries(PARADAS).map(([valor, dice]) =>
+          el('option', { value: valor, selected: valor === parar }, conSuNombre(dice)),
+        ),
+      ),
+    ),
+  ];
+}
+
+const MARCAS = { escrita: '✓', 'por aprobar': '●', falta: '○' };
+
+function porDondeVa() {
+  const { partes, ahora } = mesa.va,
+    escritas = partes.filter(({ como }) => como === 'escrita').length,
+    lista = [];
+  let capitulo = null;
+  for (const parte of partes) {
+    if (parte.capitulo && parte.capitulo !== capitulo) lista.push(el('li', { class: 'es-capitulo' }, parte.capitulo));
+    capitulo = parte.capitulo;
+    lista.push(unaDelIndice(parte, parte.escena === ahora));
+  }
+  return [
+    el('h2', {}, conSuNombre(`${escritas} de ${plural(partes.length, 'escena escrita', 'escenas escritas')}`)),
+    el('ol', { class: 'es-indice' }, ...lista),
+  ];
+}
+
+function unaDelIndice({ escena, titulo, como }, escribiendose) {
+  const marca = el('span', { class: 'es-marca', 'aria-hidden': 'true' }, escribiendose ? '…' : MARCAS[como]),
+    dice = escribiendose ? 'escribiéndose' : como,
+    nombre = `${escena}. ${titulo}`;
+  return el(
+    'li',
+    { class: escribiendose ? 'ahora' : como.replace(' ', '-') },
+    marca,
+    como === 'escrita'
+      ? el('button', { class: 'es-enlace', title: 'Verla en tu texto', onclick: () => irEditor(escena) }, nombre)
+      : el('span', { title: dice }, nombre),
+    el('span', { class: 'es-oculto' }, ` (${dice})`),
+  );
+}
+
+function losBotones() {
+  const { va } = mesa;
+  if (pensando())
+    return [
+      el(
+        'div',
+        { class: 'acciones' },
+        el(
+          'button',
+          { onclick: parar, disabled: mesa.parando },
+          mesa.parando ? 'Parando… (acaba la frase que está diciendo)' : 'Parar',
+        ),
+      ),
+    ];
+  const esperaAlAutor = va.plan || va.por_aprobar.length,
+    seguirSinAprobar = va.por_aprobar.length && va.como === 'parada';
+  if (!falta() || (esperaAlAutor && !seguirSinAprobar)) return [];
+  const empezada = va.partes.some(({ como }) => como !== 'falta');
+  return [
+    el(
+      'div',
+      { class: 'acciones' },
+      el(
+        'button',
+        { class: seguirSinAprobar ? '' : 'fuerte', onclick: () => hacer('seguir') },
+        empezada ? 'Seguir escribiendo' : 'Empezar a escribir',
+      ),
+    ),
+  ];
+}
+
+const pensando = () => mesa.va.como === 'pensando';
+const falta = () => mesa.va.partes.some(({ como }) => como === 'falta');
+
+// A la derecha: lo que hace la IA, o lo que espera tu aprobación
+
+function laHoja() {
+  const { va } = mesa;
+  if (va.no_puede) return [];
+  if (pensando()) return loQueHace();
+  const loQueToca = va.plan
+    ? elPlan()
+    : va.por_aprobar.length
+      ? pintarPorAprobar(va.por_aprobar, mesa.cambios, { ...acciones, falta: falta() })
+      : va.partes.length
+        ? enBlanco()
+        : comoFunciona();
+  return [...loQueFallo(), ...loQueToca];
+}
+
+const elPlan = () =>
+  argumenta()
+    ? pintarPlanDeEnsayo(mesa.va.plan, mesa.va.material.notas, mesa.cambios, acciones)
+    : pintarPlan(mesa.va.plan, mesa.cambios, acciones);
+
+/** Con algo por aprobar no hace falta «Volver a intentarlo»: al aprobarlo, sigue; y se puede pedir otra cosa. */
+function loQueFallo() {
+  if (mesa.va.como === 'parada')
+    return [el('p', { class: 'es-aviso' }, 'Está parada. Lo que has aprobado sigue en su sitio.')];
+  if (mesa.va.como !== 'error') return [];
+  return [
+    el(
+      'p',
+      { class: 'es-aviso mal' },
+      `La IA no ha podido seguir: ${mesa.va.error} `,
+      mesa.va.por_aprobar.length ? null : el('button', { onclick: () => hacer('seguir') }, 'Volver a intentarlo'),
+    ),
+  ];
+}
+
+function loQueHace() {
+  const { ahora, partes, diario } = mesa.va,
+    parte = partes.find(({ escena }) => escena === ahora);
+  return [
+    el('h1', {}, parte ? conSuNombre(`Escribiendo la escena ${ahora}, `) + `«${parte.titulo}»` : 'Pensando el plan'),
+    el('p', { class: 'es-nota' }, 'Tarda unos minutos. Puedes seguir con otra cosa: te avisa al acabar.'),
+    el('ol', { class: 'es-diario' }, ...diario.map((dicho) => el('li', {}, dicho))),
+  ];
+}
+
+const comoFunciona = () => [
+  el('h1', {}, 'La IA escribe, tú decides'),
+  el(
+    'ol',
+    { class: 'es-pasos' },
+    el('li', {}, el('b', {}, 'Cuentas la idea. '), 'Con dos o tres frases basta.'),
+    el(
+      'li',
+      {},
+      el('b', {}, 'Apruebas el plan. '),
+      argumenta()
+        ? 'Qué defiende, con qué ideas y qué frase de tus documentos respalda cada una. Lo cambias a tu gusto.'
+        : 'Quién sale, qué se oculta y qué pasa en cada escena. Lo cambias a tu gusto.',
+    ),
+    el(
+      'li',
+      {},
+      el('b', {}, conSuNombre('Apruebas cada escena. ')),
+      'La corriges tú, pides cambios con tus palabras o pides otra versión.',
+    ),
+  ),
+  el('p', {}, 'Nada entra en tu texto hasta que lo apruebas, y siempre lo puedes deshacer.'),
+];
+
+function enBlanco() {
+  if (falta()) {
+    const faltan = mesa.va.partes.filter(({ como }) => como === 'falta').length;
+    return [
+      el('h1', {}, conSuNombre(`${faltan === 1 ? 'Falta una escena' : `Faltan ${faltan} escenas`} por escribir`)),
+      el(
+        'p',
+        {},
+        'La IA las escribe siguiendo tu plan y lo que ya está escrito. Se para donde le digas a la izquierda.',
+      ),
+    ];
+  }
+  return [
+    el('h1', {}, conSuNombre('No falta ninguna escena')),
+    el('p', {}, 'Lo que escribe la IA es un primer borrador: ahora te toca hacerlo tuyo.'),
+    el(
+      'div',
+      { class: 'acciones' },
+      el('button', { class: 'fuerte', onclick: () => irEditor(mesa.va.partes[0].escena) }, 'Leerlo desde el principio'),
+    ),
+  ];
+}
+
+// Hacer
+
+/** Con cada cosa que se pide va lo que el autor haya corregido. */
+const pedir = (accion, datos, { archivo, cambios } = mesa) =>
+  api('escribir', { archivo, accion, ...cambios, ...datos });
+
+/** Pide algo y enseña cómo queda. Lo que se aprueba cambia la historia: se vuelve a leer. */
+async function hacer(accion, datos = {}) {
+  if (mesa.ocupado) return;
+  mesa.ocupado = true;
+  clearTimeout(mesa.guardar);
+  try {
+    if (editorSucio()) await guardarEditor(); // la IA sigue lo guardado: lo escrito cuenta
+    alDia(await pedir(accion, datos));
+    mesa.cambios = {};
+    if (accion === 'aprobar') {
+      anunciar('guardado');
+      await releerSiEs(mesa.archivo);
+    }
+    decir('');
+    if (pensando()) seguir();
+  } catch (error) {
+    decir(error.message);
+  } finally {
+    mesa.ocupado = false;
+  }
+  pintarSiSeVe();
+}
+
+const CADA_CUANTO = 900;
+
+/** Lo que se corrige se guarda solo, sin repintar: el autor está escribiendo ahí. */
+function corregir(cambio) {
+  mesa.cambios = { ...mesa.cambios, ...cambio, textos: { ...mesa.cambios.textos, ...cambio.textos } };
+  clearTimeout(mesa.guardar);
+  mesa.guardar = setTimeout(guardarLoCorregido, CADA_CUANTO, mesa);
+}
+
+async function guardarLoCorregido(suya) {
+  const { cambios, va } = suya,
+    haPasadoAlgo = () => mesa !== suya || suya.ocupado || suya.va !== va;
+  try {
+    const queda = await pedir('corregir', {}, suya);
+    if (haPasadoAlgo()) return;
+    suya.va = queda;
+    if (suya.cambios === cambios) suya.cambios = {}; // si no, ha seguido escribiendo
+    decir('');
+  } catch (error) {
+    if (!haPasadoAlgo()) decir(error.message);
+  }
+}
+
+const acciones = { hacer, corregir };
+
+function alDia(va) {
+  Object.assign(mesa, { va, parando: mesa.parando && va.como === 'pensando' });
+}
+
+function pintarSiSeVe() {
+  if (estado.vista !== 'escritor') return;
+  const antes = $('es-hoja').scrollTop;
+  pintarLaMesa();
+  $('es-hoja').scrollTop = pensando() ? antes : 0;
+}
+
+function empezar() {
+  const { texto, escenas } = mesa.idea;
+  if (!texto.trim()) return $('es-texto').focus();
+  hacer('empezar', { idea: texto, escenas });
+}
+
+async function parar() {
+  mesa.parando = true;
+  pintarSiSeVe();
+  try {
+    await pedir('parar');
+  } catch (error) {
+    decir(error.message);
+  }
+}
+
+async function ajustar(ajuste) {
+  try {
+    Object.assign(mesa.va.ajustes, (await pedir('ajustar', ajuste)).ajustes);
+  } catch (error) {
+    decir(error.message);
+  }
+}
+
+async function cargar() {
+  if (mesa.ocupado) return;
+  const { archivo } = mesa;
+  try {
+    const va = await api('escritura?' + new URLSearchParams({ archivo: mesa.archivo })),
+      igual = JSON.stringify(va) === JSON.stringify(mesa.va);
+    if (igual || mesa.archivo !== archivo) return;
+    alDia(va);
+    pintarSiSeVe();
+  } catch (error) {
+    decir(error.message);
+  }
+}
+
+/** La IA ha dado un paso, o ha acabado. */
+async function alEscribir() {
+  if (mesa.archivo !== estado.historia?.archivo) return;
+  const estaba = mesa.va && pensando();
+  await cargar();
+  if (estaba && !pensando()) await releerSiEs(mesa.archivo); // si le has dicho que siga sola, ha cambiado el texto
+}
+
+export function preparar() {
+  escuchar('escribiendo', alEscribir);
+}

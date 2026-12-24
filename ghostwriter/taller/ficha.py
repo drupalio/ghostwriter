@@ -11,7 +11,7 @@ from ghostwriter.lenguaje import frases, sintaxis
 from ghostwriter.lenguaje.fechas import DIA
 from ghostwriter.lenguaje.vocabulario import AFECTO, CONFIANZA, MARCA
 
-NO_SON_HECHOS = ("historia", "manuscrito", "capitulo")
+NO_SON_HECHOS = ("genero", "historia", "manuscrito", "capitulo")
 CON_SUCESOS = {"ocurre": 2, "evita": 2, "regla": None}  # orden -> hasta qué pieza puede nombrar un suceso
 ANIOS_QUE_SE_PRUEBAN = 200
 

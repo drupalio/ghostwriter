@@ -131,7 +131,7 @@ def test_guardar_y_deshacer(taller):
 
 
 def test_word_sin_anotaciones(taller):
-    datos = taller.historias.a_word("h.ghost")
+    datos = taller.historias.a_word({"archivo": "h.ghost"})
     xml = zipfile.ZipFile(io.BytesIO(datos)).read("word/document.xml").decode("utf-8")
     assert "Tenía treinta años" in xml and "[[" not in xml and "::" not in xml
 

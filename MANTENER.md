@@ -31,7 +31,7 @@ Las pruebas no necesitan Ollama ni conexión: la IA es de mentira. Las de Lean s
    novela sigue entera.
 2. **El núcleo decide, la IA solo propone.** Si algo es una contradicción lo dice Z3, no un modelo de lenguaje. Lo que
    lee la IA entra marcado con `#?` hasta que alguien lo aprueba.
-3. **La novela no sale del equipo.** Un solo módulo abre conexiones, [ollama.py](ghostwriter/ia/ollama.py), y solo con este
+3. **El texto y los documentos del autor no salen del equipo.** Un solo módulo abre conexiones, [ollama.py](ghostwriter/ia/ollama.py), y solo con este
    equipo. Hay pruebas que fallan si otro lo intenta.
 4. **Nada se guarda si deja la historia rota.** Se ensaya el cambio, se vuelve a leer todo y solo entonces se escribe.
 
@@ -44,7 +44,7 @@ El código está en `ghostwriter/`, en capas. Cada una usa solo las de más abaj
 |---|---|---|
 | `terminal` | Las órdenes de `python -m ghostwriter` | [principal.py](ghostwriter/terminal/principal.py) |
 | `web` | El servidor de la app, y la página en `web/estatico` | [rutas.py](ghostwriter/web/rutas.py) |
-| `escritor` | El modelo local que escribe un libro entero | [escritor.py](ghostwriter/escritor/escritor.py) |
+| `escritor` | El modelo local que escribe, por pasos o de un tirón | [por_pasos.py](ghostwriter/escritor/por_pasos.py) |
 | `arnes` | Las herramientas con las que escribe un modelo | [arnes.py](ghostwriter/arnes/arnes.py) |
 | `taller` | Todo lo que se puede hacer con una carpeta de historias | [taller.py](ghostwriter/taller/taller.py) |
 | `versiones` | Versiones, borradores y copias, con git por debajo | [versiones.py](ghostwriter/versiones/versiones.py) |
@@ -57,6 +57,7 @@ El código está en `ghostwriter/`, en capas. Cada una usa solo las de más abaj
 | `senales` | A qué libros de una saga avisar de un cambio | [senales.py](ghostwriter/senales/senales.py) |
 | `grafo` | La historia como grafo de grafos | [construccion.py](ghostwriter/grafo/construccion.py) |
 | `saga` | Varios libros como uno | [union.py](ghostwriter/saga/union.py) |
+| `fuentes` | Los documentos de un ensayo: leerlos, comprobar citas y datos, poner las notas al pie | [respaldo.py](ghostwriter/fuentes/respaldo.py) |
 | `nucleo` | Comprueba con Z3 que todo puede ser verdad a la vez | [nucleo.py](ghostwriter/nucleo/nucleo.py) |
 | `manuscrito` | Partir el texto en escenas; Word y EPUB | [partes.py](ghostwriter/manuscrito/partes.py) |
 | `lenguaje` | Leer el `.ghost` y decirlo en español | [lectura.py](ghostwriter/lenguaje/lectura.py) |
@@ -83,6 +84,7 @@ módulos, sin compilar ni instalar nada. Hay una carpeta por vista:
 |---|---|
 | `base` | Lo que usan todas: crear elementos (`el`), pedir al servidor (`api`), el estado, los diálogos |
 | `dibujo` | Texto y capas para los diagramas |
+| `fuentes` | «Fuentes»: los documentos de un ensayo, sus notas y sus ideas |
 | `historia` | Abrir, cambiar y buscar cosas en la historia abierta |
 | `formularios` | Los formularios de fichas y hechos |
 | `editor` | «Escribir»: el texto, la cinta, los atajos, Vim y Emacs |
@@ -128,6 +130,18 @@ explique, `nucleo.preguntar`. Si es algo que el libro debe, `nucleo.deber`.
 **Algo que la app pueda pedir**: el método en la clase de `taller` que toque, y su dirección en
 [rutas.py](ghostwriter/web/rutas.py).
 
+**Un género** (como un ensayo): su `Genero` en [generos.py](ghostwriter/lenguaje/generos.py), con las órdenes que admite; una
+carpeta en `escritor/` con su `Oficio` ([novela](ghostwriter/escritor/novela/__init__.py) es el modelo), y su línea en
+[oficios.py](ghostwriter/escritor/oficios.py). Sus nombres y pestañas en la página, en
+[genero.js](ghostwriter/web/estatico/js/base/genero.js) y [pantalla.js](ghostwriter/web/estatico/js/base/pantalla.js). Lo que falta
+para el siguiente está en [GENEROS.md](GENEROS.md).
+
+**Una comprobación de un ensayo**: en [respaldo.py](ghostwriter/fuentes/respaldo.py), si no necesita IA; si la necesita, solo puede ser un
+aviso, y va en [auditor_de_fuentes.py](ghostwriter/revision/auditor_de_fuentes.py).
+
+**Algo que el autor pueda pedirle al escritor**: un método y su línea en `ACCIONES` de
+[por_pasos.py](ghostwriter/escritor/por_pasos.py), y su botón en `js/escritor/`.
+
 **Una vista**: una carpeta en `js/` con su función `pintar…`, su línea en `VISTAS` de
 [principal.js](ghostwriter/web/estatico/js/principal.js), qué enseña en `PARTES` de
 [pantalla.js](ghostwriter/web/estatico/js/base/pantalla.js), y su botón y su hueco en
@@ -159,6 +173,9 @@ Si cambias la versión de Lean, cambia también las huellas de ese archivo por l
 **La lectura de ideas**: con Ollama abierto, `python pruebas/medir_ideas.py` dice cuántos hechos acierta, inventa y olvida. Mídela
 antes y después de tocar [descomponer.py](ghostwriter/evaluador/descomponer.py), [suposiciones.py](ghostwriter/evaluador/suposiciones.py)
 o las preguntas al modelo.
+
+**Las preguntas sobre las fuentes**: con Ollama abierto, `python pruebas/medir_fuentes.py` dice si el modelo distingue un hecho de una
+opinión, y lo que apoya una nota de lo que no.
 
 **Un campo en un contrato**: si es opcional, sube la segunda cifra de la versión; si rompe a quien lo lee, archivo nuevo (`v2`).
 

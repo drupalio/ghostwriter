@@ -3,6 +3,7 @@
 import { preguntar } from '../base/dialogos.js';
 import { $, el, plural } from '../base/dom.js';
 import { estado, libre } from '../base/estado.js';
+import { argumenta, conSuNombre } from '../base/genero.js';
 import { cambiar } from '../historia/cambios.js';
 import { capitulos, escenaDe } from '../historia/datos.js';
 import { ir } from '../historia/ir.js';
@@ -36,7 +37,7 @@ export async function escenaNueva() {
   if (!libre()) return;
   const { escenas, manuscrito } = estado.historia,
     titulo = el('input', { placeholder: 'La confesión', required: true }),
-    texto = el('textarea', { required: true }),
+    texto = el('textarea', { placeholder: 'Déjalo vacío si la vas a escribir después, o si la va a escribir la IA' }),
     sitio = elegirSitio(null, estado.escena ?? escenas.at(-1)?.id),
     capituloVecino = () => (escenaDe(sitio.value) ?? escenas[0])?.capitulo,
     capitulo = elegirCapitulo(capituloVecino());
@@ -44,7 +45,7 @@ export async function escenaNueva() {
     capitulo.campo.value = capituloVecino() || '';
   });
   const crear = await preguntar(
-    'Nueva escena',
+    conSuNombre('Nueva escena'),
     'Crear',
     el('label', {}, 'Título', titulo),
     ...(manuscrito ? [el('label', {}, 'Texto', texto)] : []),
@@ -76,16 +77,16 @@ export async function organizar() {
     capitulo = elegirCapitulo(escena.capitulo);
   titulo.value = escena.titulo;
   const guardar = await preguntar(
-    'Organizar escena',
+    conSuNombre('Organizar escena'),
     'Guardar',
     el('label', {}, 'Título', titulo),
     el('label', {}, 'Posición', sitio),
     capitulo.etiqueta,
-    nota('Al moverla, las escenas se renumeran y los hechos la siguen.'),
+    nota(conSuNombre('Al moverla, las escenas se renumeran y los hechos la siguen.')),
     el(
       'button',
       { type: 'button', style: 'margin-top:12px;color:var(--rojo)', onclick: () => $('dlg').close('borrar') },
-      'Borrar esta escena…',
+      conSuNombre('Borrar esta escena…'),
     ),
   );
   if ($('dlg').returnValue === 'borrar') return borrar(escena, i);
@@ -113,7 +114,11 @@ async function borrar(escena, i) {
   const seguro = await preguntar(
     `Borrar «${escena.titulo}»`,
     'Borrar',
-    el('p', {}, `Se quitan su texto y sus hechos.${seSueltan} Puedes recuperarla con «Deshacer».`),
+    el(
+      'p',
+      {},
+      `${argumenta() ? 'Se quita su texto; las ideas y las notas se quedan.' : 'Se quitan su texto y sus hechos.'}${seSueltan} Puedes recuperarla con «Deshacer».`,
+    ),
   );
   if (!seguro) return;
   const borrada = await cambiar({ accion: 'borrar_escena', escena: estado.escena }),
@@ -131,7 +136,7 @@ export async function renombrarCapitulo(viejo) {
     'Renombrar capítulo',
     'Guardar',
     el('label', {}, 'Título', titulo),
-    nota('Para mover una escena a otro capítulo, ábrela y pulsa «Organizar…».'),
+    nota(conSuNombre('Para mover una escena a otro capítulo, ábrela y pulsa «Organizar…».')),
   );
   if (guardar && titulo.value.trim() !== viejo) cambiar({ accion: 'capitulo', viejo, nuevo: titulo.value });
 }
@@ -146,13 +151,13 @@ export async function capituloNuevo() {
       'select',
       {},
       ...escenas.map((escena) => el('option', { value: escena.id }, `Empieza en ${escena.id}. ${escena.titulo}`)),
-      el('option', { value: AL_FINAL }, 'Al final, con una escena nueva'),
+      el('option', { value: AL_FINAL }, conSuNombre('Al final, con una escena nueva')),
     ),
     tituloDeEscena = el('input', { placeholder: 'La confesión' }),
     texto = el('textarea', {}),
     camposDeEscena = [
-      el('label', {}, 'Título de la escena', tituloDeEscena),
-      ...(manuscrito ? [el('label', {}, 'Texto de la escena', texto)] : []),
+      el('label', {}, conSuNombre('Título de la escena'), tituloDeEscena),
+      ...(manuscrito ? [el('label', {}, conSuNombre('Texto de la escena'), texto)] : []),
     ],
     explicacion = nota();
   donde.value = estado.escena && escenaDe(estado.escena) ? estado.escena : AL_FINAL;
@@ -162,8 +167,8 @@ export async function capituloNuevo() {
     tituloDeEscena.required = alFinal;
     texto.required = alFinal && !!manuscrito;
     explicacion.textContent = alFinal
-      ? 'El capítulo empieza con esta escena, al final del libro.'
-      : 'Se lleva esa escena y las que la siguen hasta el próximo capítulo.';
+      ? conSuNombre('El capítulo empieza con esta escena, al final.')
+      : conSuNombre('Se lleva esa escena y las que la siguen hasta el próximo capítulo.');
   };
   donde.addEventListener('change', ajustarCampos);
   ajustarCampos();

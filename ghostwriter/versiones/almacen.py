@@ -67,12 +67,13 @@ class Almacen:
         return self.dentro(self.carpeta / ruta) == ruta and not ruta.startswith(PRIVADA)
 
     def archivos(self, nombre):
-        """Lo que forma la historia: el .ghost, su texto, el Word del que sale y las imágenes que usa."""
+        """Lo que forma la historia: el .ghost, su texto, el Word del que sale, las imágenes que usa y las fuentes que
+        cita."""
         ruta = self.carpeta / nombre
         if not ruta.is_file():
             raise ErrorVersiones(f"no encuentro {nombre}")
-        suyos = [nombre]
-        m = re.search(r'(?m)^\s*manuscrito\s+"([^"]+)"(?:\s+desde\s+"([^"]+)")?', ruta.read_text(encoding="utf-8"))
+        suyos, ghost = [nombre], ruta.read_text(encoding="utf-8")
+        m = re.search(r'(?m)^\s*manuscrito\s+"([^"]+)"(?:\s+desde\s+"([^"]+)")?', ghost)
         for enlace in filter(None, m.groups() if m else ()):
             suyos.append(self.dentro(ruta.parent / enlace))
         suyos = self._los_que_hay(suyos)
@@ -80,7 +81,8 @@ class Almacen:
             texto = (self.carpeta / suyos[1]).read_text(encoding="utf-8")
             imagenes = re.findall(r"!\[[^\]]*\]\(\s*<?(imagenes/[^)\s>]+)", texto)
             suyos = self._los_que_hay([*suyos, *(IMAGENES + Path(imagen).name for imagen in imagenes)])
-        return suyos
+        fuentes = re.findall(r'(?m)^\s*fuente\s+\S+\s+"([^"]+)"', ghost) if "genero " in ghost[:200] else []
+        return self._los_que_hay([*suyos, *(self.dentro(ruta.parent / fuente) for fuente in fuentes)])
 
     def _los_que_hay(self, rutas):
         return [ruta for ruta in dict.fromkeys(filter(None, rutas)) if (self.carpeta / ruta).is_file()]

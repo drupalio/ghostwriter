@@ -13,8 +13,8 @@ class Problema(NamedTuple):
 
 
 class Corrector:
-    def __init__(self, modelo, palabras):
-        self.modelo, self.palabras = modelo, palabras
+    def __init__(self, modelo, palabras, oficio):
+        self.modelo, self.palabras, self.oficio = modelo, palabras, oficio
 
     def arreglar(self, mensajes, prosa, problemas, semilla):
         """(texto nuevo, cómo): frase a frase si todo lo que hay que arreglar tiene su sitio en el texto (así no se
@@ -37,31 +37,22 @@ class Corrector:
             f"{indice}. «{frases[indice]}»\n   Problema: " + " / ".join(dict.fromkeys(motivos))
             for indice, motivos in sorted(marcadas.items())
         ]
-        pedido = (
-            f"La escena tal como está:\n\n{prosa}\n\nEstas frases tienen problemas:\n\n"
-            + "\n".join(lista[:14])
-            + "\n\nReescribe cada una (con su número) para corregir su problema, sin "
-            "cambiar lo que pasa, quién habla ni el tono, y sin repetir palabras de las frases vecinas. Si una "
-            'frase sobra, devuélvela vacía. Devuelve JSON: {"frases": [{"n": número, "nueva": frase}]}.'
-        )
+        pedido = self.oficio.pule.format(prosa=prosa, frases="\n".join(lista[:14]))
         cambios = {}
-        for frase in self.modelo.frases([*mensajes[:1], {"role": "user", "content": pedido}], semilla):
+        antes = mensajes[:2] if self.oficio.pule_con_el_pedido else mensajes[:1]
+        for frase in self.modelo.frases([*antes, {"role": "user", "content": pedido}], semilla):
             indice = frase.get("n")
             nueva = retoques.limpiar_prosa(str(frase.get("nueva") or "")).replace("\n", " ").strip()
             if isinstance(indice, int) and indice in marcadas and len(nueva) <= 3 * len(frases[indice]) + 40:
                 cambios[indice] = nueva
-        return retoques.sustituir(prosa, cambios) if cambios else ""
+        return retoques.sin_ecos(retoques.sustituir(prosa, cambios)) if cambios else ""
 
     def reescribir(self, mensajes, prosa, problemas, semilla):
         lista = "\n".join(
             f"- «{problema.cita}»: {problema.motivo}" if problema.cita else f"- {problema.motivo}"
             for problema in problemas[:12]
         )
-        pedido = (
-            "Reescribe la escena entera corrigiendo esto, sin cambiar lo que pasa ni quién está:\n"
-            f"{lista}\nSi el texto cuenta algo que la escena no pide (un secreto, una muerte, un objeto que cambia de "
-            "manos), quítalo. Devuelve solo la prosa."
-        )
+        pedido = self.oficio.reescribe.format(problemas=lista)
         return self.modelo.prosa(
             [*mensajes, {"role": "assistant", "content": prosa}, {"role": "user", "content": pedido}],
             self.palabras,

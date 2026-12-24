@@ -4,6 +4,7 @@ descripciones, en herramientas.py) y contesta un diccionario; lo que no se puede
 from __future__ import annotations
 
 import re
+from functools import wraps
 from pathlib import Path
 
 from ghostwriter import disco
@@ -22,16 +23,39 @@ from ghostwriter.taller.taller import Taller
 DOCUMENTOS = Path(__file__).resolve().parents[2]  # la raíz del proyecto: ahí están las guías
 
 
-class Arnes:
-    def __init__(self, carpeta):
-        self.carpeta = Path(carpeta).resolve()
-        self.taller = Taller(self.carpeta)
+def _en_su_turno(metodo):
+    """Para lo que usa Z3: si la app está abierta a la vez, de uno en uno."""
 
+    @wraps(metodo)
+    def hacer(self, *datos, **mas):
+        with self.turno:
+            return metodo(self, *datos, **mas)
+
+    return hacer
+
+
+class Arnes:
+    def __init__(self, carpeta, taller=None):
+        self.carpeta = Path(carpeta).resolve()
+        self.taller = taller or Taller(self.carpeta)
+        self.turno = self.taller.turno
+
+    @_en_su_turno
     def libro(self, proyecto):
         """El proyecto, comprobado. `proyecto`: su nombre, o un Proyecto con cambios que aún no se han guardado."""
         if not isinstance(proyecto, proyectos.Proyecto):
-            proyecto = proyectos.abrir(self.carpeta, proyecto)
+            proyecto = self.abrir(proyecto)
         return Libro(self.taller, proyecto)
+
+    def supuesto(self, proyecto, ghost, md):
+        """El proyecto como si dijera eso. No guarda nada, y puede no existir todavía."""
+        return proyectos.sitio(self.carpeta, proyecto)._replace(ghost=ghost, md=md)
+
+    def existe(self, proyecto):
+        return proyectos.sitio(self.carpeta, proyecto).ruta_ghost.is_file()
+
+    def abrir(self, proyecto):
+        return proyectos.abrir(self.carpeta, proyecto)
 
     # Empezar
 
@@ -58,11 +82,12 @@ class Arnes:
     # Declarar y escribir
 
     def teoria(self, proyecto):
-        return {"teoria": proyectos.abrir(self.carpeta, proyecto).ghost}
+        return {"teoria": self.abrir(proyecto).ghost}
 
+    @_en_su_turno
     def declarar(self, proyecto, teoria):
         """Sustituye la teoría y el plan. Si no se puede leer, o deja sin plan una escena ya escrita, no guarda nada."""
-        actual = proyectos.abrir(self.carpeta, proyecto)
+        actual = self.abrir(proyecto)
         nueva = plan.con_cabecera(teoria, actual.ghost, actual.ruta_md.name)
         try:
             historia = lectura.leer(nueva)
@@ -89,17 +114,20 @@ class Arnes:
         self._guardar(actual, cambiado)
         return {"aceptada": True, **({"renumeradas": renumeradas} if renumeradas else {}), **self.comprobar(proyecto)}
 
+    @_en_su_turno
     def escribir(self, proyecto, escena, prosa, ensayo=False):
         """Pone el texto de una escena. Si sus anotaciones no se pueden leer, no guarda nada. Si chocan con el resto,
         guarda y lo dice: hay que corregirlo. Con «ensayo», solo comprueba."""
-        actual, escena, prosa = proyectos.abrir(self.carpeta, proyecto), str(escena), str(prosa).strip()
+        actual, escena, prosa = self.abrir(proyecto), str(escena), str(prosa).strip()
         historia = lectura.leer(actual.ghost)
         if escena in historia.trasfondos:
             raise ErrorGhost(f"«{escena}» es un trasfondo: pasó fuera de las páginas y no lleva texto")
         if escena not in historia.escenas:
             raise ErrorGhost(f"la escena {escena} no está en el plan: declárala antes con «declarar»")
         texto.exigir_sin_estructura(prosa)
-        prosas = {**texto.partir(actual.md), escena: prosa}
+        escritas = texto.partir(actual.md)
+        texto.exigir_en_el_plan(escritas, historia)
+        prosas = {**escritas, escena: prosa}
         if not prosa:
             del prosas[escena]
         cambiado = actual._replace(md=texto.montar(historia, prosas))
@@ -112,7 +140,7 @@ class Arnes:
         return {"guardado": not ensayo, **libro.tras_escribir(escena, prosa)}
 
     def deshacer(self, proyecto):
-        archivo = proyectos.abrir(self.carpeta, proyecto).archivo
+        archivo = self.abrir(proyecto).archivo
         if not self.taller.historial.previos(archivo):
             raise ErrorGhost("no hay nada que deshacer")
         self.taller.historial.deshacer(archivo)
@@ -124,16 +152,18 @@ class Arnes:
 
     # Mirar cómo va
 
+    @_en_su_turno
     def comprobar(self, proyecto):
         return self.libro(proyecto).informe()
 
     def leer(self, proyecto, escena=None, anotado=False):
-        prosas = texto.partir(md := proyectos.abrir(self.carpeta, proyecto).md)
+        prosas = texto.partir(md := self.abrir(proyecto).md)
         if escena is None:
             return {"texto": md if anotado else anotaciones.limpiar(md)}
         prosa = self._prosa(prosas, str(escena))
         return {"escena": str(escena), "texto": prosa if anotado else anotaciones.limpiar(prosa).strip()}
 
+    @_en_su_turno
     def estado(self, proyecto, escena, cuando=None):
         """Cómo está todo al empezar una escena y qué tiene que contar: lo que Lean llama el estado de la prueba.
 
@@ -167,7 +197,7 @@ class Arnes:
                 raise ErrorGhost(f"la escena {escena} ya dice cuándo pasa; «cuando» es para una que aún no lo dice")
             cuando = " ".join(str(cuando).split())
             linea, supuesto = f"cuando {cuando}", f"Calculado como si la escena pasara el {cuando}."
-        elif anterior and not fechada:
+        elif anterior and not fechada and libro.historia.genero.admite("tras"):
             linea = f"tras {anterior} como mucho 1d"
             supuesto = (
                 f"La escena aún no dice cuándo pasa: calculado como si fuera justo después de la escena "
@@ -189,7 +219,7 @@ class Arnes:
             sintaxis.conocido(escena, libro.escenas, "escena")
             self._prosa(libro.prosas, escena)  # falla si no está escrita
             if ia:
-                fallos = libro.cuaderno.revisar(escena, libro.nucleo, libro.origen)
+                fallos = libro.cuaderno.revisar(escena, libro.nucleo, libro.origen, turno=self.turno)
         abiertos, sin_revisar = libro.hallazgos(escena)
         salida = {
             "abiertos": abiertos,
@@ -267,7 +297,7 @@ class Arnes:
     def _archivo(self, proyecto):
         """El archivo de un proyecto (NOMBRE) o de una saga (NOMBRE.saga)."""
         if not isinstance(proyecto, str) or not proyecto.endswith(EXTENSION):
-            return proyectos.abrir(self.carpeta, proyecto).archivo
+            return self.abrir(proyecto).archivo
         if not NOMBRE.fullmatch(proyecto[: -len(EXTENSION)]) or not (self.carpeta / proyecto).is_file():
             raise ErrorGhost(f"no existe la saga {proyecto}")
         return proyecto

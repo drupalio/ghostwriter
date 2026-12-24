@@ -1,9 +1,10 @@
-/** Los botones de la cinta que cambian el texto: prosa, estructura de la novela y anotaciones (data-f en index.html). */
+/** Los botones de la cinta que cambian el texto: prosa, estructura y anotaciones (data-f en index.html). */
 
 import { estado } from '../base/estado.js';
 import { anotarHecho, quienEsta } from './anotar.js';
 import { area } from './area.js';
 import { pintarBotones } from './botones.js';
+import { loDigoYo } from './citar.js';
 import { comentar } from './lineas.js';
 import { partirCapitulo, partirEscena } from './partir.js';
 import { cursiva, raya } from './prosa.js';
@@ -23,6 +24,7 @@ const OPCIONES = {
   version: () => anotarHecho('Miente o cuenta otra versión'),
   soliloquio: () => anotarHecho('Habla solo (soliloquio)'),
   mas: () => anotarHecho(null),
+  propio: loDigoYo,
 };
 
 export function usar(opcion) {

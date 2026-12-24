@@ -27,15 +27,27 @@ def bloque(ghost, escena):
     return datos
 
 
+EN_SU_FRASE = ("cita",)  # no valen para toda la escena: van pegadas a lo que respaldan
+
+
 def anotar(historia, ghost, escena):
     """Las líneas «::» de una escena, sacadas del plan: cuándo pasa y cada uno de sus «debe»."""
     lineas = []
     cuando = bloque(ghost, escena).get("cuando")
     if cuando:
         lineas.append(f":: cuando {cuando}")
-    for _, hecho in historia.escenas[escena].debe:
+    for piezas, hecho in historia.escenas[escena].debe:
+        if piezas[0] in EN_SU_FRASE:
+            continue
         lineas.append(":: " + re.sub(r"^\s*debe\s+", "", hecho.texto).strip())
     return lineas
+
+
+def como_escrita(historia, ghost, escena):
+    """Las líneas «::» de una escena que ya cumpliera su plan, citas incluidas."""
+    ideas = [historia.ideas[piezas[1]] for piezas, _ in historia.escenas[escena].debe if piezas[0] == "sostiene"]
+    citas = [f":: cita {' '.join(map(sintaxis.entrecomillar, idea.notas))}" for idea in ideas if idea.notas]
+    return [*anotar(historia, ghost, escena), *citas]
 
 
 def explicar(piezas, historia, describe):

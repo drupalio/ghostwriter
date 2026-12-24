@@ -7,11 +7,14 @@
 
 import { $, plural } from './dom.js';
 import { editorSucio, estado, libre } from './estado.js';
+import { argumenta, rotular } from './genero.js';
 
 /** Vista → lo que enseña de index.html. Su botón es «v» y su nombre. */
 const PARTES = {
   editor: '#editor',
+  escritor: '#escritor',
   texto: 'nav,#centro,aside',
+  fuentes: '#fuentes',
   gente: '#gente',
   mapa: '#mapa',
   flujo: '#flujo',
@@ -21,8 +24,15 @@ const PARTES = {
   navegar: '#navegar',
   saga: '#saga',
 };
-/** Las que una saga no tiene: solo hay «Libros» y el grafo. */
-const SOLO_DE_UN_LIBRO = ['editor', 'texto', 'gente', 'mapa', 'flujo', 'trama', 'reglas', 'evaluar'];
+/** Las que tiene cada cosa que se abre. La primera es la que sale si la de antes no está. */
+const DE_UNA_SAGA = ['saga', 'navegar'];
+const DE_UN_ENSAYO = ['editor', 'escritor', 'texto', 'fuentes'];
+const DE_UNA_NOVELA = Object.keys(PARTES).filter((vista) => !['saga', 'fuentes'].includes(vista));
+
+function susVistas(historia) {
+  if (historia.saga) return DE_UNA_SAGA;
+  return argumenta() ? DE_UN_ENSAYO : DE_UNA_NOVELA;
+}
 
 let piezas;
 
@@ -48,12 +58,11 @@ export async function soltar() {
 export function pintar() {
   const { historia } = estado;
   if (!historia) return;
-  if (historia.saga) {
-    if (estado.vista !== 'navegar') estado.vista = 'saga';
-  } else if (estado.vista === 'saga') estado.vista = 'editor';
+  const vistas = susVistas(historia);
+  if (!vistas.includes(estado.vista)) estado.vista = vistas[0];
+  rotular();
   piezas.panel();
-  for (const vista of SOLO_DE_UN_LIBRO) $('v' + vista).hidden = !!historia.saga;
-  $('vsaga').hidden = !historia.saga;
+  for (const vista of Object.keys(PARTES)) $('v' + vista).hidden = !vistas.includes(vista);
   pintarBotonDeSaga(historia.sagas?.[0]);
   pintarResumen();
   $('deshacer').disabled = !historia.deshacer;
@@ -93,9 +102,22 @@ function resumenDeSaga() {
   return dentro ? `${resumen}, ${plural(dentro, 'contradicción', 'contradicciones')} dentro de un libro` : resumen;
 }
 
+/** En un ensayo: lo que no tiene su fuente y, aparte, las ideas del plan que aún no están en el texto. */
+function resumenDeEnsayo({ avisos }) {
+  const faltan = avisos.filter(({ tipo }) => tipo === 'plan').length,
+    otros = avisos.length - faltan;
+  return [
+    otros ? plural(otros, 'aviso', 'avisos') : 'Citas y cifras con su fuente',
+    faltan ? plural(faltan, 'idea por escribir', 'ideas por escribir') : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
+}
+
 function resumenDeLibro() {
-  const { hechos, avisos } = estado.historia,
-    deClase = (clase) => avisos.filter((aviso) => aviso.clase === clase).length,
+  const { hechos, avisos } = estado.historia;
+  if (argumenta()) return resumenDeEnsayo(estado.historia);
+  const deClase = (clase) => avisos.filter((aviso) => aviso.clase === clase).length,
     dudas = hechos.filter((hecho) => hecho.duda).length,
     entreLibros = deClase('saga');
   return [

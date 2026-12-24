@@ -7,6 +7,7 @@ import { api } from '../base/api.js';
 import { preguntar } from '../base/dialogos.js';
 import { decir, el, plural } from '../base/dom.js';
 import { estado } from '../base/estado.js';
+import { conSuNombre } from '../base/genero.js';
 import { area, centrarCursor, seleccionar } from './area.js';
 import { cambiarDeTexto } from './ir.js';
 
@@ -19,7 +20,11 @@ export function pulir(escena, { abiertos, revisada }, repintar) {
   return el(
     'details',
     { class: 'pulir', open: abiertos.length > 0 },
-    el('summary', { class: 'dato' }, `Pulir la escena: ${cuantas}` + (revisada ? '' : ' · sin revisar con IA')),
+    el(
+      'summary',
+      { class: 'dato' },
+      conSuNombre(`Pulir la escena: ${cuantas}`) + (revisada ? '' : ' · sin revisar con IA'),
+    ),
     abiertos.length
       ? el('ul', {}, ...abiertos.map((nota) => laNota(nota, repintar)))
       : el('p', { class: 'dato' }, nadaQueVer),
@@ -45,7 +50,7 @@ function botonDeRevisar(escena, revisada, repintar) {
         boton.textContent = REVISANDO;
         try {
           await api('revisar', { archivo, escena });
-          decir('Escena revisada.', true);
+          decir(conSuNombre('Escena revisada.'), true);
         } catch (error) {
           decir(error.message);
         } finally {
@@ -78,7 +83,7 @@ const laNota = (nota, repintar) =>
 async function descartarNota({ id, motivo }, repintar) {
   const porque = el('textarea', {
     rows: 3,
-    placeholder: 'Por qué se queda así (por ejemplo: es la voz del narrador)',
+    placeholder: 'Por qué se queda así (por ejemplo: está así a propósito)',
   });
   if (!(await preguntar('Dejarlo como está', 'Descartar', el('p', {}, motivo), porque))) return;
   try {

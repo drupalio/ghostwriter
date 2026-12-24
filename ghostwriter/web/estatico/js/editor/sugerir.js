@@ -2,6 +2,7 @@
 
 import { $ } from '../base/dom.js';
 import { estado } from '../base/estado.js';
+import { argumenta } from '../base/genero.js';
 import { teclear } from './area.js';
 import { dondeEstaElCursor } from './lineas.js';
 
@@ -29,6 +30,26 @@ const BASICO = [
   { palabra: 'descubre', dice: 'alguien se entera de un secreto', ejemplo: 'descubre Clara venta' },
 ];
 
+/** Lo de un ensayo. */
+const DE_ENSAYO = [
+  { palabra: 'tesis', dice: 'lo que defiendes', ejemplo: 'tesis "Reparar sale más barato"', esFicha: true },
+  {
+    palabra: 'fuente',
+    dice: 'un documento',
+    ejemplo: 'fuente plan "fuentes/plan.pdf" "Plan del agua, 2019"',
+    esFicha: true,
+  },
+  {
+    palabra: 'nota',
+    dice: 'una frase copiada tal cual',
+    ejemplo: 'nota plan-1 de plan "Se pierde el 31 %"',
+    esFicha: true,
+  },
+  { palabra: 'idea', dice: 'algo que afirmas', ejemplo: 'idea fugas "La red pierde agua" con plan-1', esFicha: true },
+  { palabra: 'cita', dice: 'de qué nota sale la frase', ejemplo: 'cita plan-1' },
+  { palabra: 'propio', dice: 'lo dices tú, sin fuente', ejemplo: 'propio' },
+];
+
 let falta = null; // lo que mete el tabulador
 
 export function sugerir() {
@@ -49,7 +70,7 @@ export function completarPalabra() {
 const queSePuedeHacer = () =>
   estado.editor.cual === 'md'
     ? 'Para anotar, escribe [[ pegado a una frase, o una línea que empiece por ::'
-    : 'Personajes, lugares, viajes y secretos. Empieza una línea con su palabra.';
+    : `${argumenta() ? 'Tesis, fuentes, notas e ideas' : 'Personajes, lugares, viajes y secretos'}. Empieza una línea con su palabra.`;
 
 /** Lo que se lleva escrito de la anotación en la que está el cursor, o null si no está en ninguna. */
 function loQueSeAnota() {
@@ -63,7 +84,7 @@ function loQueSeAnota() {
 
 /** La primera palabra dice qué se anota. */
 function sugerirPalabra(escrito) {
-  const sirven = BASICO.filter(({ esFicha }) => estado.editor.cual === 'ghost' || !esFicha),
+  const sirven = (argumenta() ? DE_ENSAYO : BASICO).filter(({ esFicha }) => estado.editor.cual === 'ghost' || !esFicha),
     empieza = escrito.toLowerCase();
   if (!empieza) return { ayuda: 'Puedes anotar: ' + sirven.map(({ palabra }) => palabra).join(' · ') };
   const entera = sirven.find(({ palabra }) => palabra === empieza),

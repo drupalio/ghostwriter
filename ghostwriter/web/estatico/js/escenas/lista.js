@@ -2,22 +2,23 @@
 
 import { $, decir, el, icono, plural } from '../base/dom.js';
 import { estado } from '../base/estado.js';
+import { argumenta, conSuNombre } from '../base/genero.js';
 import { pintar } from '../base/pantalla.js';
 import { capituloNuevo, escenaNueva, renombrarCapitulo } from './organizar.js';
 import { cambiar } from '../historia/cambios.js';
-import { deEscena, escenaDe } from '../historia/datos.js';
+import { deEscena, escenaDe, ideasDe } from '../historia/datos.js';
 import { ir } from '../historia/ir.js';
 
 export function pintarEscenas() {
   const { escenas, origen } = estado.historia,
     sePuedenMover = !origen && escenas.length > 1,
-    lista = [botonDeEscena(null, 'Fichas', 'Personajes, secretos, hilos…')];
+    lista = argumenta() ? [] : [botonDeEscena(null, 'Fichas', 'Personajes, secretos, hilos…')];
   if (!origen) lista.push(botonesDeNueva());
   let capitulo = null;
   for (const escena of escenas) {
     if (escena.capitulo && escena.capitulo !== capitulo) lista.push(botonDeCapitulo(escena.capitulo, sePuedenMover));
     capitulo = escena.capitulo;
-    const boton = botonDeEscena(escena.id, `${escena.id}. ${escena.titulo}`, escena.lugar);
+    const boton = botonDeEscena(escena.id, `${escena.id}. ${escena.titulo}`, loDeLa(escena));
     if (escena.capitulo) boton.classList.add('encap');
     if (sePuedenMover) hacerArrastrable(boton, escena);
     lista.push(boton);
@@ -26,11 +27,14 @@ export function pintarEscenas() {
   $('escenas').replaceChildren(...lista);
 }
 
+const loDeLa = ({ id, lugar }) =>
+  argumenta() ? plural(ideasDe(id).length, 'idea', 'ideas') : lugar || 'Lugar sin indicar';
+
 const botonesDeNueva = () =>
   el(
     'div',
     { class: 'nuevos' },
-    el('button', { class: 'mas', title: 'Nueva escena', onclick: escenaNueva }, '+ Escena'),
+    el('button', { class: 'mas', title: conSuNombre('Nueva escena'), onclick: escenaNueva }, conSuNombre('+ Escena')),
     el('button', { class: 'mas', title: 'Nuevo capítulo', onclick: capituloNuevo }, '+ Capítulo'),
   );
 
@@ -43,7 +47,7 @@ function botonDeEscena(id, titulo, subtitulo) {
     'button',
     { 'aria-current': estado.escena === id, onclick: () => ir(id) },
     titulo,
-    el('small', {}, subtitulo || 'Lugar sin indicar'),
+    el('small', {}, subtitulo),
     choques || dudas
       ? el(
           'small',
@@ -64,7 +68,7 @@ function botonDeCapitulo(capitulo, sePuedenMover) {
       class: 'cap',
       title: origen
         ? 'Los capítulos salen de los títulos de tu Word'
-        : 'Renombrar el capítulo. Suelta aquí una escena para que empiece este capítulo.',
+        : conSuNombre('Renombrar el capítulo. Suelta aquí una escena para que empiece este capítulo.'),
       disabled: !!origen,
       onclick: () => renombrarCapitulo(capitulo),
     },
@@ -137,5 +141,8 @@ async function mover(id, { antesDe, capitulo }) {
     estado.escena = movida.id;
     pintar();
   }
-  decir(`«${escena.titulo}» movida. Las escenas se han renumerado; «Deshacer» la devuelve a su sitio.`, true);
+  decir(
+    `«${escena.titulo}» movida. ${conSuNombre('Las escenas se han renumerado; «Deshacer» la devuelve a su sitio.')}`,
+    true,
+  );
 }

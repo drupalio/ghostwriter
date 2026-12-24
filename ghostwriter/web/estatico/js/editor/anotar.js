@@ -3,6 +3,7 @@
 import { preguntar } from '../base/dialogos.js';
 import { decir, decirUnRato, el } from '../base/dom.js';
 import { edicion, estado } from '../base/estado.js';
+import { conSuNombre } from '../base/genero.js';
 import { area, seleccionar, teclear } from './area.js';
 import { textoCambiado } from './comprobar.js';
 import { enManuscrito, escenaDelCursor } from './textos.js';
@@ -14,7 +15,7 @@ import { ESCENA, FICHA } from '../formularios/tablas.js';
  * Anota un hecho en la escena del cursor: pegado a la frase seleccionada, o en una línea propia al final de la escena.
  * Va al manuscrito si se puede escribir en él; si no, a las fichas.
  */
-function anotar(hecho) {
+export function anotar(hecho) {
   const { selectionStart: desde, selectionEnd: hasta } = area(),
     { md, deWord, escenas } = estado.editor,
     escena = escenaDelCursor();
@@ -30,8 +31,8 @@ function anotar(hecho) {
   if (ultima === null)
     return decir(
       escena !== null && cual === 'ghost'
-        ? 'Esta escena no está en «Fichas y reglas».'
-        : 'Pon el cursor en una escena.',
+        ? conSuNombre('Esta escena no está en «Fichas y reglas».')
+        : conSuNombre('Pon el cursor en una escena.'),
     );
   meterLinea(cual, ultima, enElTexto ? ':: ' + hecho : '  ' + hecho);
 }

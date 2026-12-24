@@ -5,13 +5,14 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+from contextlib import nullcontext
 from pathlib import Path
 
 from ghostwriter import disco
 from ghostwriter.ia import ollama
 from ghostwriter.ia.ollama import MODELO, Cortada
 from ghostwriter.lenguaje.modelo import ErrorGhost
-from ghostwriter.revision import auditor, critico, estilo
+from ghostwriter.revision import auditor, auditor_de_fuentes, critico, estilo
 
 # El modelo que audita y critica: local, y puede ser distinto del que escribe. Se cambia con GHOSTWRITER_REVISOR.
 REVISOR = os.environ.get("GHOSTWRITER_REVISOR", MODELO)
@@ -25,7 +26,8 @@ class Cuaderno:
         """prosas: {escena: su texto}."""
         self.ruta = Path(carpeta) / ".ghostwriter" / f"{nombre}.revision.json"
         self.prosas = prosas
-        self.nombres = [*historia.personajes, *historia.lugares, *historia.objetos]
+        self.nombres = [*historia.personajes, *historia.lugares, *historia.objetos, *_del_tema(historia)]
+        self.decir = historia.genero.decir
 
     def _leer(self):
         datos = json.loads(self.ruta.read_text(encoding="utf-8")) if self.ruta.is_file() else {}
@@ -53,22 +55,31 @@ class Cuaderno:
         if escena is None:
             for eco in estilo.ecos(self.prosas, self.nombres):
                 hallazgos.append({"id": f"libro-{_huella(eco['motivo'])}", "escena": None, **eco})
-        return [hallazgo for hallazgo in hallazgos if hallazgo["id"] not in datos["descartadas"]], sin_revisar
+        hallazgos = [hallazgo for hallazgo in hallazgos if hallazgo["id"] not in datos["descartadas"]]
+        return [{**hallazgo, "motivo": self.decir(hallazgo["motivo"])} for hallazgo in hallazgos], sin_revisar
 
-    def revisar(self, escena, nucleo, origen, modelo=None):
+    def revisar(self, escena, nucleo, origen, modelo=None, turno=None):
         """Pasa el auditor y el crítico por una escena y guarda lo que digan. Devuelve quién no pudo terminar; si
-        alguno no pudo, no se guarda nada. origen: {línea del texto: línea que ve el escritor}."""
+        alguno no pudo, no se guarda nada. origen: {línea del texto: línea que ve el escritor}. `turno`: el de usar el
+        núcleo, si lo hay que compartir; la IA tarda, y no se le guarda el sitio."""
         modelo, prosa, historia = modelo or REVISOR, self.prosas[escena], nucleo.historia
         ollama.comprobar_ia(modelo)
+        if historia.genero.argumenta:
+            return self._leer_con(_de_un_ensayo(prosa, historia, modelo), escena)
         lineas = [
             (hecho.texto, origen.get(hecho.linea, hecho.linea)) for _, _, hecho in historia.escenas[escena].lineas
         ]
-        sabian = {(quien, secreto) for quien, _, _, secretos in nucleo.estado(escena) for secreto in secretos}
+        with turno or nullcontext():
+            sabian = {(quien, secreto) for quien, _, _, secretos in nucleo.estado(escena) for secreto in secretos}
         pasos = (
             ("auditor", lambda: auditor.auditar_anotaciones(prosa, lineas, modelo, historia)),
             ("auditor", lambda: auditor.auditar_omisiones(escena, prosa, historia, lineas, sabian, modelo)),
             ("crítico", lambda: critico.criticar(prosa, modelo)),
         )
+        return self._leer_con(pasos, escena)
+
+    def _leer_con(self, pasos, escena):
+        """pasos: [(quién, función que da sus hallazgos)]."""
         hallazgos, fallos = [], set()
         for quien, leer in pasos:
             try:
@@ -77,9 +88,17 @@ class Cuaderno:
                 fallos.add(quien)
         if not fallos:
             datos = self._leer()
-            datos["ia"][escena] = {"huella": _huella(prosa), "hallazgos": hallazgos}
+            datos["ia"][escena] = {"huella": _huella(self.prosas[escena]), "hallazgos": hallazgos}
             self._guardar(datos)
         return sorted(fallos)
+
+    def traer(self, otro, escena):
+        """Apunta lo que la IA dijo de una escena en otro cuaderno: el del borrador en el que se escribió."""
+        dicho = otro._leer()["ia"].get(escena)
+        if dicho:
+            datos = self._leer()
+            datos["ia"][escena] = dicho
+            self._guardar(datos)
 
     def descartar(self, ident, motivo):
         """Deja un hallazgo como decidido, con su porqué. Devuelve cuántos quedan."""
@@ -94,6 +113,18 @@ class Cuaderno:
         datos["descartadas"][ident] = {"motivo": motivo, "hallazgo": hallazgo["motivo"]}
         self._guardar(datos)
         return len(abiertos) - 1
+
+
+def _de_un_ensayo(prosa, historia, modelo):
+    return (
+        ("auditor", lambda: list(auditor_de_fuentes.auditar(prosa, historia, modelo))),
+        ("crítico", lambda: critico.criticar_ensayo(prosa, modelo)),
+    )
+
+
+def _del_tema(historia):
+    """En un ensayo, las palabras del tema se repiten porque de eso habla."""
+    return [historia.titulo, historia.tesis or "", *(idea.texto for idea in historia.ideas.values())]
 
 
 def _huella(texto):

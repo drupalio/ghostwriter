@@ -26,6 +26,7 @@ export async function seguir() {
     const { tarea } = await api('archivos');
     if (!tarea) return;
     if (tarea.evaluacion && tarea.estado !== 'leyendo') anunciar('evaluado');
+    if (tarea.escribe) return seguirEscribiendo(tarea);
     if (tarea.estado === 'error') return decir(tarea.error);
     if (tarea.estado === 'leyendo') {
       decir(decirAvance(tarea), true);
@@ -37,6 +38,17 @@ export async function seguir() {
   } catch (error) {
     decir(error.message);
   }
+}
+
+/** El escritor cuenta en su vista lo que hace; desde las demás, basta con saber que sigue y que ha acabado. */
+function seguirEscribiendo({ estado: como, error }) {
+  anunciar('escribiendo');
+  const mirando = estado.vista === 'escritor';
+  if (como === 'leyendo') {
+    setTimeout(seguir, CADA_CUANTO);
+    return decir(mirando ? '' : 'La IA está escribiendo: míralo en «Escribir con IA».', true);
+  }
+  if (!mirando) decir(error ?? 'La IA ya ha escrito: léelo en «Escribir con IA».', !error);
 }
 
 function decirAvance({ manuscrito, total, hecho, trama, futuros, pasos }) {

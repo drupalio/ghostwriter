@@ -3,6 +3,7 @@
  *
  * guardado: la historia ha cambiado en el disco.
  * evaluado: ha acabado una evaluación, bien o mal.
+ * escribiendo: la IA que escribe ha dado un paso, o ha acabado.
  * comprobado: el núcleo ha contestado sobre lo escrito en el Editor.
  * otro texto: en el Editor se pasa del manuscrito a las fichas, o al revés.
  * cursor: un botón ha llevado el cursor del Editor a otro sitio.

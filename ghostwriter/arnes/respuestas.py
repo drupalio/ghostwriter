@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from ghostwriter.arnes import texto
+from ghostwriter.fuentes import respaldo
 from ghostwriter.manuscrito import anotaciones, citas, partes
 
 
@@ -43,8 +44,9 @@ def _hecho(hecho, origen):
     return salida
 
 
-def avisos(carpeta, nucleo, origen, resueltos=()):
-    """Lo que no cuadra. `resueltos`: lo que a solas no se explica y otro libro de la saga sí."""
+def avisos(carpeta, nucleo, origen, resueltos=(), de_fuentes=()):
+    """Lo que no cuadra. `resueltos`: lo que a solas no se explica y otro libro de la saga sí. `de_fuentes`: lo que un
+    ensayo no tiene respaldado por sus documentos."""
 
     def aviso(clase, motivo, hechos, **mas):
         return {"clase": clase, **mas, "motivo": motivo, "hechos": [_hecho(hecho, origen) for hecho in hechos]}
@@ -63,10 +65,16 @@ def avisos(carpeta, nucleo, origen, resueltos=()):
         for hecho in citas.citas_perdidas(nucleo.historia, carpeta):
             if hecho.linea not in origen:
                 salida.append(aviso("cita", "esta cita no está en el texto", [hecho]))
+    decir = nucleo.historia.genero.decir
+    for uno in de_fuentes:
+        if uno.clase != respaldo.SUELTO:
+            sitio = {"escena": uno.parte, **({"cita": uno.frase} if uno.frase else {})}
+            hechos = [_hecho(hecho, origen) for hecho in uno.hechos] or [sitio]
+            salida.append({"clase": uno.clase, "motivo": decir(uno.motivo), "hechos": hechos})
     return salida
 
 
-def pendiente(nucleo, resueltos=()):
+def pendiente(nucleo, resueltos=(), de_fuentes=()):
     """Lo que falta para que el libro esté completo."""
     del_plan = [{"clase": "plan", "escena": escena, "falta": falta} for escena, falta, _ in nucleo.por_escribir]
     abierto = [
@@ -75,7 +83,9 @@ def pendiente(nucleo, resueltos=()):
         if motivo not in resueltos
     ]
     apuntado = [{"clase": "pendiente", "motivo": motivo} for motivo, _ in nucleo.historia.pendientes]
-    return del_plan + abierto + apuntado
+    decir = nucleo.historia.genero.decir
+    sueltos = [{"clase": "suelto", "motivo": decir(uno.motivo)} for uno in de_fuentes if uno.clase == respaldo.SUELTO]
+    return del_plan + abierto + sueltos + apuntado
 
 
 def senales(del_libro):
@@ -114,9 +124,9 @@ def pistas(nucleo, ident, prosa, origen):
     escena = nucleo.historia.escenas[ident]
     limpia = anotaciones.limpiar(prosa)
     nombrados = [personaje for personaje in nucleo.historia.personajes if _veces(personaje, limpia)]
-    salida = _sin_anotar(escena)
+    salida = _sin_anotar(escena, nucleo.historia.genero)
     if escena.presentes:
-        salida += _presentes_que_no_cuadran(nucleo, escena, limpia, nombrados)
+        salida += _presentes_que_no_cuadran(nucleo, ident, limpia)
     elif nombrados:
         salida.append(f"El texto nombra a {', '.join(nombrados)}; anota quién está con «presentes».")
     en_teoria = [hecho.texto for _, _, hecho in escena.lineas if hecho.linea not in origen]
@@ -132,24 +142,31 @@ def _veces(nombre, donde):
     return len(re.findall(rf"(?<!\w){re.escape(nombre)}(?!\w)", donde))
 
 
-def _sin_anotar(escena):
+def _sin_anotar(escena, genero):
     esencial = {
         "cuando": escena.cuando or escena.sin_anio or escena.dia or escena.tras,
         "en": escena.lugar,
         "presentes": escena.presentes,
     }
-    falta = [palabra for palabra, anotado in esencial.items() if not anotado]
+    falta = [palabra for palabra, anotado in esencial.items() if not anotado and genero.admite(palabra)]
     if not falta:
         return []
     return [f"Sin anotar: {', '.join(falta)}. Lo que no se anota, el núcleo no lo comprueba."]
 
 
-def _presentes_que_no_cuadran(nucleo, escena, prosa, nombrados):
+def presencias(nucleo, ident, prosa):
+    """(quién parece estar en la escena y no está entre los presentes, qué presentes no se nombran)."""
+    escena, limpia = nucleo.historia.escenas[ident], anotaciones.limpiar(prosa)
+    nombrados = [personaje for personaje in nucleo.historia.personajes if _veces(personaje, limpia)]
     # Solo cuenta la narración: en los diálogos se habla de quien no está. Y una sola mención suele ser eso.
-    narra = texto.narracion(prosa)
-    muertos = {personaje for personaje, edad, _, _ in nucleo.estado(escena.id) if edad.startswith("murió")}
+    narra = texto.narracion(limpia)
+    muertos = {personaje for personaje, edad, _, _ in nucleo.estado(ident) if edad.startswith("murió")}
     ausentes = [p for p in nombrados if p not in escena.presentes and p not in muertos and _veces(p, narra) >= 2]
-    sin_nombrar = [personaje for personaje in dict.fromkeys(escena.presentes) if personaje not in nombrados]
+    return ausentes, [personaje for personaje in dict.fromkeys(escena.presentes) if personaje not in nombrados]
+
+
+def _presentes_que_no_cuadran(nucleo, ident, prosa):
+    ausentes, sin_nombrar = presencias(nucleo, ident, prosa)
     salida = []
     if ausentes:
         salida.append(

@@ -20,13 +20,20 @@ export function ir(id, linea) {
 
 /** Abre el Editor en esa escena, o en esa línea del .ghost o del texto si el hecho está anotado en él. */
 export function irEditor(id, linea) {
-  if (estado.borrador && estado.borrador.texto !== estado.borrador.original) return void libre();
   const hecho = linea && estado.historia.hechos.find((otro) => otro.linea === linea);
+  if (hecho?.texto) irAlTexto(id, hecho.texto);
+  else abrirEditor(id, hecho ? { fichero: 'ghost', linea, desde: 0 } : { escena: id });
+}
+
+/** Abre el Editor en un sitio del texto: [línea, desde qué letra]. */
+export const irAlTexto = (id, [linea, desde]) => abrirEditor(id, { fichero: 'md', linea, desde });
+
+function abrirEditor(id, destino) {
+  if (estado.borrador && estado.borrador.texto !== estado.borrador.original) return void libre();
   estado.escena = id;
   if (estado.editor && !editorSucio()) estado.editor = null;
   estado.vista = 'editor';
-  if (hecho?.texto) edicion.destino = { fichero: 'md', linea: hecho.texto[0], desde: hecho.texto[1] };
-  else edicion.destino = hecho ? { fichero: 'ghost', linea, desde: 0 } : { escena: id };
+  edicion.destino = destino;
   pintar();
 }
 

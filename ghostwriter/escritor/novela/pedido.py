@@ -12,6 +12,9 @@ def pedido(historia, ghost, escena, estado, palabras):
     describe = encargo.comentarios(ghost)
     gente = {persona["personaje"]: persona for persona in estado.get("gente", [])}
     presentes, donde, tiene_que_contar = _plan(historia, historia.escenas[escena], describe)
+    presentes = presentes or estado.get("presentes") or []
+    if not donde and estado.get("lugar"):
+        donde = [_donde(historia, estado["lugar"])]
     apuntes = encargo.bloque(ghost, escena)
     lineas = [f"La novela: «{historia.titulo}». {describe.get('idea', '')}".strip(), ""]
     lineas += _personajes(historia, describe, gente)
@@ -59,13 +62,17 @@ def _plan(historia, datos, describe):
     presentes, donde, cuenta = [], [], []
     for piezas, _ in datos.debe:
         if piezas[0] == "en":
-            dentro_de = historia.lugares.get(piezas[1])
-            donde.append(f"Dónde: {piezas[1]}" + (f" (en {dentro_de})" if dentro_de else "") + ".")
+            donde.append(_donde(historia, piezas[1]))
         elif piezas[0] == "presentes":
             presentes = [pieza.strip(",") for pieza in piezas[1:]]
         else:
             cuenta.append(encargo.explicar(piezas, historia, describe))
     return presentes, donde, cuenta
+
+
+def _donde(historia, lugar):
+    dentro_de = historia.lugares.get(lugar)
+    return f"Dónde: {lugar}" + (f" (en {dentro_de})" if dentro_de else "") + "."
 
 
 def _estado(estado, presentes):
