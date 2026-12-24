@@ -12,9 +12,11 @@ import pytest
 from comun import RAIZ
 
 from ghostwriter.contratos import contratos
+from ghostwriter.evaluador import repaso
 from ghostwriter.formal import lean
 from ghostwriter.ia import ollama
 from ghostwriter.lenguaje.modelo import ErrorGhost
+from ghostwriter.revision import segunda_opinion
 from ghostwriter.taller.taller import Taller
 from ghostwriter.terminal import principal
 from ghostwriter.web.servidor import Servidor
@@ -93,6 +95,7 @@ def test_lo_que_se_ensena_esta_en_espanol(servicio):
 def test_evaluar_no_toca_la_novela(carpeta, servicio):
     servicio.evaluar_ahora({"archivo": "vuelta.ghost", **VIVO})
     servicio.que_podria_venir("vuelta.ghost", "1")
+    assert servicio.arranques("vuelta.ghost", "1")["status"] == "insufficient_data"  # dos frases no bastan
     assert (carpeta / "vuelta.ghost").read_text(encoding="utf-8") == GHOST
     assert (carpeta / "vuelta.md").read_text(encoding="utf-8") == MD
 
@@ -159,10 +162,45 @@ def test_por_la_red_local(carpeta):
         s.shutdown()
 
 
-def test_continuar_variar_y_comparar(carpeta):
+@pytest.fixture
+def con_valdemora(carpeta):
     for nombre in ("valdemora.ghost", "valdemora.md"):
         (carpeta / nombre).write_text((RAIZ / nombre).read_text(encoding="utf-8"), encoding="utf-8")
-    servicio = Taller(carpeta).evaluaciones
+    return Taller(carpeta).evaluaciones
+
+
+def test_el_modelo_local_solo_descarta_frases(con_valdemora, monkeypatch):
+    de_markov = {uno["text"] for uno in con_valdemora.frases("valdemora.ghost", "continuar", "", 7)["candidates"]}
+    monkeypatch.setattr(ollama, "comprobar_ia", lambda modelo: None)
+    monkeypatch.setattr(segunda_opinion, "tiene_sentido", lambda frase, modelo: "Clara" not in frase)
+    dicho = con_valdemora.frases("valdemora.ghost", "continuar", "", 7)
+    enteras = [uno["text"] for uno in dicho["candidates"] if uno["form"] == "sentence"]
+    assert enteras and not any("Clara" in frase for frase in enteras)
+    assert any("Clara" in frase for frase in de_markov)
+    assert dicho["review"]["read"] == dicho["review"]["discarded"] + len(enteras)
+
+
+def test_si_el_modelo_se_cierra_a_medias_quedan_las_de_markov(con_valdemora, monkeypatch):
+    def se_cierra(*_):
+        raise ollama.SinIA("se ha cerrado")
+
+    monkeypatch.setattr(ollama, "comprobar_ia", lambda modelo: None)
+    monkeypatch.setattr(segunda_opinion, "tiene_sentido", se_cierra)
+    dicho = con_valdemora.frases("valdemora.ghost", "continuar", "", 7)
+    assert "review" not in dicho and any(uno["form"] == "sentence" for uno in dicho["candidates"])
+
+
+def test_se_juzga_la_frase_entera_con_lo_que_ya_estaba_escrito():
+    assert (
+        repaso._junta(repaso._a_medias("Se fue. Clara abrió la puerta del"), "taller.")
+        == "Clara abrió la puerta del taller."
+    )
+    assert repaso._junta(repaso._a_medias("Clara abrió"), ", y miró.") == "Clara abrió, y miró."
+    assert repaso._a_medias("Clara abrió la puerta.") == ""
+
+
+def test_continuar_variar_y_comparar(con_valdemora):
+    servicio = con_valdemora
     una, igual = (servicio.frases("valdemora.ghost", "continuar", "Clara abrió la puerta del", 3) for _ in "12")
     assert una["status"] == "ok" and una["candidates"] == igual["candidates"]
     otras = servicio.frases("valdemora.ghost", "variar", "Clara subió despacio la escalera de la torre.")

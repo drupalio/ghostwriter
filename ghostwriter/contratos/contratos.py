@@ -16,10 +16,10 @@ from ghostwriter.contratos.esquema import errores
 ESQUEMAS = Path(__file__).parent / "esquemas"
 VERSION = {
     "modelo-narrativo": "1.0",  # el grafo compartido
-    "estado-formal": "1.0",  # lo que se le pide a Lean
-    "dictamen-formal": "1.0",  # lo que contesta Lean
+    "estado-formal": "1.1",  # lo que se le pide a Lean
+    "dictamen-formal": "1.1",  # lo que contesta Lean
     "peticion-prediccion": "1.0",  # lo que se le pide a Markov
-    "prediccion": "1.0",  # lo que contesta Markov
+    "prediccion": "1.1",  # lo que contesta Markov
     "evaluacion": "1.0",  # el informe del evaluador
 }
 

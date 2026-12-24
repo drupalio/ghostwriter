@@ -59,8 +59,7 @@ def _cruzar(hallazgos, faltas):
                 discrepan.append(_solo("lean", "nucleus", falta["description"]))
     for uno in salen:
         if uno["source"] == "nucleus" and uno["severity"] == BLOQUEA and uno["id"] not in vistos:
-            if "la ley «" not in uno["description"]:  # tus leyes las comprueba solo el núcleo
-                discrepan.append(_solo("nucleus", "lean", uno["description"]))
+            discrepan.append(_solo("nucleus", "lean", uno["description"]))
     return salen, discrepan
 
 

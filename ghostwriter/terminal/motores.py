@@ -111,7 +111,14 @@ def estilo(a):
 def frases(a):
     taller, nombre = _abrir(a)
     dicho = _con_datos(taller.evaluaciones.frases(nombre, a.manera, a.texto, a.semilla))
-    _sacar(a, dicho, "\n".join(f"  {uno['probability']:4.0%}  {uno['text']}" for uno in dicho["candidates"]))
+    lineas = [f"  {uno['probability']:4.0%}  {uno['text']}" for uno in dicho["candidates"]]
+    if all(uno["form"] == "word" and not uno.get("replaces") for uno in dicho["candidates"]):
+        lineas.append("Ninguna frase entera se deja leer: con más texto leído («aprender») irán saliendo.")
+    if dicho.get("review", {}).get("discarded"):
+        lineas.append(
+            "El modelo local ha descartado {discarded} de {read} por no tener sentido.".format(**dicho["review"])
+        )
+    _sacar(a, dicho, "\n".join(lineas))
 
 
 def comparar(a):

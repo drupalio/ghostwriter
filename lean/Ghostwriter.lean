@@ -1,5 +1,9 @@
-import Ghostwriter.Historia
+import Ghostwriter.Json
 import Ghostwriter.Tiempo
+import Ghostwriter.Calendario
+import Ghostwriter.Historia
+import Ghostwriter.Casos
+import Ghostwriter.Leyes
 import Ghostwriter.Reglas
 import Ghostwriter.Garantias
 import Ghostwriter.Buscar

@@ -7,6 +7,8 @@ las escenas que la evite; entonces Z3 dice qué líneas chocan. Si solo falta co
 
 from __future__ import annotations
 
+import itertools
+import math
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -29,23 +31,29 @@ def seguir(nucleo):
         return
     en_el_libro, libre = Predicados(nucleo, RelojDelLibro(nucleo)), Predicados(nucleo, RelojLibre(nucleo))
     for ley in nucleo.historia.leyes:
-        combinaciones = _combinaciones(nucleo, ley)
-        if len(combinaciones) * len(nucleo.cronologia) > DEMASIADAS:
+        if son_demasiadas(nucleo, ley):
             nucleo.preguntar(f"La ley «{ley.nombre}» tiene demasiadas combinaciones para comprobarla", ley.hecho)
             continue
-        for nombres in combinaciones:
+        for nombres in _combinaciones(nucleo, ley):
             _Prueba(nucleo, ley, nombres, en_el_libro, libre).comprobar()
+
+
+def son_demasiadas(nucleo, ley):
+    """Si hay tantas formas de rellenar la ley que no se comprueba."""
+    formas = math.prod(len(_nombres(nucleo, clase)) for clase in ley.variables.values())
+    return formas * len(nucleo.cronologia) > DEMASIADAS
 
 
 def _combinaciones(nucleo, ley):
     """[{variable: nombre}], una por cada forma de rellenar la ley."""
-    combinaciones = [{}]
-    for variable, clase in ley.variables.items():
-        nombres = list(getattr(nucleo.historia, FICHAS_LEY[clase]))
-        if clase == "personaje":  # cada persona, una vez
-            nombres = [p for p in nombres if nucleo.uno[p] == p]
-        combinaciones = [{**una, variable: nombre} for una in combinaciones for nombre in nombres]
-    return combinaciones
+    opciones = [_nombres(nucleo, clase) for clase in ley.variables.values()]
+    return [dict(zip(ley.variables, nombres)) for nombres in itertools.product(*opciones)]
+
+
+def _nombres(nucleo, clase):
+    """Los que puede ocupar una variable; cada persona, una vez."""
+    nombres = list(getattr(nucleo.historia, FICHAS_LEY[clase]))
+    return [p for p in nombres if nucleo.uno[p] == p] if clase == "personaje" else nombres
 
 
 @dataclass
@@ -195,7 +203,7 @@ class _Prueba:
         if en_el_libro:
             self._preguntar(rotura, sin_remedio)
             return True
-        if not sin_remedio:
+        if rotura.escrita and not sin_remedio:
             self.nucleo.motor.probar(self._regla(rotura, se_rompe))
         return False
 

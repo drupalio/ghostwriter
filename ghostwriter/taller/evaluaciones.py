@@ -6,7 +6,7 @@ from ghostwriter.almacen import grafos as guardados
 from ghostwriter.almacen import sesiones
 from ghostwriter.almacen.base import Almacen
 from ghostwriter.contratos import contratos
-from ghostwriter.evaluador import caso, predictivo
+from ghostwriter.evaluador import caso, predictivo, repaso
 from ghostwriter.evaluador.evaluador import ETAPAS, Evaluador
 from ghostwriter.formal import lean
 from ghostwriter.grafo import modelo
@@ -20,6 +20,7 @@ from ghostwriter.taller import organizador
 DECISIONES = ("accepted", "discarded", None)
 MANERAS = {"continuar": "predict_continuation", "variar": "reword"}
 ARRANQUES = 3
+CUANTAS = 5
 
 
 class Evaluaciones:
@@ -61,14 +62,18 @@ class Evaluaciones:
             return None
 
     def que_podria_venir(self, nombre, escena):
-        """Los pasos más probables detrás de una escena, ya probados con el núcleo, y unos arranques de frase."""
+        """Los pasos más probables detrás de una escena, ya probados con el núcleo."""
         with self.turno:
             pregunta = {"text": "¿Qué podría venir?", "kind": caso.IDEA, "scene": escena}
             este = self._caso(nombre, pregunta, None)
             self._aprender(este)
-            dicho = predictivo.que_podria_venir(este)
-        arranques = self._markov(nombre, "predict_paragraph", este.prosas.get(escena, ""), count=ARRANQUES)
-        return {**dicho, "arranques": [uno["text"] for uno in arranques["candidates"]]}
+            return predictivo.que_podria_venir(este)
+
+    def arranques(self, nombre, escena):
+        """La «prediccion» con unas frases sueltas para seguir una escena. Tarda: las relee el modelo local, si está."""
+        self._poner_al_dia(nombre)
+        prosa = self._nucleo(nombre)[2].get(escena, "")
+        return self._releidas(nombre, "predict_paragraph", prosa, ARRANQUES)
 
     # Cada motor por su lado
 
@@ -88,7 +93,14 @@ class Evaluaciones:
         """La «prediccion» con frases hechas de lo leído, para seguir un texto o decirlo de otra manera. Suenan al libro,
         pero no entienden la historia. Con la misma semilla salen las mismas."""
         self._poner_al_dia(nombre)
-        return self._markov(nombre, MANERAS[manera], texto, **({} if semilla is None else {"seed": semilla}))
+        return self._releidas(nombre, MANERAS[manera], texto, CUANTAS, **({} if semilla is None else {"seed": semilla}))
+
+    def _releidas(self, nombre, operacion, texto, cuantas, **mas):
+        """Las de Markov; si hay modelo local y no está con otra cosa, sin las que no tienen sentido."""
+        if self.tareas.leyendo or not _hay_ia():
+            return self._markov(nombre, operacion, texto, count=cuantas, **mas)
+        dicho = self._markov(nombre, operacion, texto, count=cuantas * repaso.DE_MAS, **mas)
+        return contratos.comprobar("prediccion", repaso.releer(dicho, texto, cuantas, MODELO))
 
     def comparar(self, nombre, con):
         """La «prediccion» con lo que separa el estilo de una historia del de otra, o del de un texto de referencia."""

@@ -13,19 +13,20 @@ from ghostwriter.ia.esquemas import TXT
 from ghostwriter.ia.lectura import citas, leer_escenas
 from ghostwriter.lenguaje import frases, sintaxis
 from ghostwriter.lenguaje.sintaxis import entrecomillar
+from ghostwriter.revision import segunda_opinion
 
 LECTOR = """Te dan una idea para una novela: algo que podría pasar en la próxima escena. La descompones, sin juzgarla y
 sin añadir nada que no diga.
 - afirmaciones: cada cosa que la idea da por hecha, una por una, en una frase corta. «cita» copia LETRA POR LETRA las
   palabras de la idea que lo dicen.
-- presentes: personajes de la lista que la idea dice que están. Quien solo se nombra («la casa de Luis») no está, y con
-  «todos» o «el pueblo» no se sabe quién.
 - lugar: el de la lista donde pasaría, o null si no lo dice o no está en la lista.
 - mueren: quién muere en ella.
 - saberes: quién se entera de un secreto de la lista («descubre») o se lo cuenta a otros («revela», con «oyentes»).
 - dudas: lo que habría que saber para evaluarla y la idea no dice, como preguntas cortas. Pocas y concretas."""
 MUERE = r"\b(?:muere|mueren|fallece|matan a|mata a|asesinan a)\b"
 ENTERA = r"\b(?:descubre|se entera|averigua|comprende|encuentra)\b"
+HACIA = r"(?:en|a|al|hacia|hasta|por|desde|ante|tras)"
+DUDOSO = 0.2  # si el modelo local no está más seguro que esto, se pregunta al escritor
 CUENTA = r"\b(?:cuenta|confiesa|revela|dice|confía)\b"
 
 
@@ -72,24 +73,52 @@ def _leer_idea(caso, entrada):
     listas += ["Secretos:", *(f"- {secreto}: {que}" for secreto, que in historia.secretos.items())]
     instrucciones = LECTOR + "\n\n" + "\n".join(listas)
     dicho = ollama.pedir(instrucciones, f"IDEA\n\n{idea}", _esquema(historia), caso.motores.modelo)
-    dichos = {quien for quien in historia.personajes if _lo_nombra(idea, quien)}
-    dichos |= set(entrada["relatives"].values())  # «su hermano»
+    dichos = [quien for quien in historia.personajes if _lo_nombra(idea, quien)]
+    dichos += [quien for quien in entrada["relatives"].values() if quien not in dichos]  # «su hermano»
     lineas = []
-    if dicho["lugar"] and _lo_nombra(idea, dicho["lugar"], de_pila=True):
+    if dicho["lugar"] and _lo_nombra(idea, dicho["lugar"], de_pila=True) and not _solo_da_nombre(idea, dicho["lugar"]):
         lineas.append(f"en {entrecomillar(dicho['lugar'])}")
-    estan = [*(quien for quien in dicho["presentes"] if quien in dichos), *_sujetos(idea, historia.personajes)]
+    estan, por_saber = _uno_a_uno(caso, dichos)
     if estan:
         lineas.append(_presentes(estan))
-    lineas += [f"muere {entrecomillar(quien)}" for quien in dict.fromkeys(dicho["mueren"]) if quien in dichos]
-    lineas += _saberes(_de_los_dichos(dicho["saberes"], dichos), idea, _los_que_estan(idea, historia.personajes))
+    lineas += [
+        f"muere {entrecomillar(quien)}"
+        for quien in dict.fromkeys(dicho["mueren"])
+        if quien in dichos and segunda_opinion.muere_en_la_escena(idea, quien, caso.motores.modelo) > 0.5
+    ]
+    lineas += _saberes(_de_los_dichos(dicho["saberes"], dichos), idea, estan)
     una_linea = " ".join(idea.split())
     afirma = [(uno["dice"], citas.citada(uno["cita"], una_linea)) for uno in dicho["afirmaciones"]]
     return {
         "claims": [{"text": sintaxis.limpio(dice), "quote": cita} for dice, cita in afirma if cita],
         "lines": lineas,
         "discarded": [f"{dice} (la idea no lo dice)" for dice, cita in afirma if not cita],
-        "questions": [sintaxis.limpio(duda) for duda in dicho["dudas"]],
+        "questions": [*por_saber, *(sintaxis.limpio(duda) for duda in dicho["dudas"])],
     }
+
+
+def _uno_a_uno(caso, dichos):
+    """(quiénes están en la escena, preguntas sobre los que no quedan claros). Se pregunta por cada uno aparte: leyendo la
+    idea de una vez, un modelo pequeño pone en la escena a quien solo se nombra."""
+    idea, seguros = caso.propuesta["text"], _sujetos(caso.propuesta["text"], dichos)
+    estan, por_saber = list(seguros), []
+    for quien in dichos:
+        if quien not in seguros:
+            p = segunda_opinion.esta_en_la_escena(idea, quien, caso.motores.modelo)
+            estan += [quien] if p > 0.5 else []
+            por_saber += [f"¿Está {quien} en la escena?"] if min(p, 1 - p) > DUDOSO else []
+    return estan, por_saber
+
+
+def _solo_da_nombre(idea, lugar):
+    """«El reloj de la torre es una copia» no pasa en la torre; «sube a la puerta de la torre», sí."""
+    pila = re.escape(lugar.split()[0])
+    veces = [idea[: m.start()] for m in re.finditer(rf"\b{pila}\b", idea, re.I)]
+    return bool(veces) and all(
+        re.search(r"\bdel?(?: la| los| las| el)? $", antes)
+        and not re.search(rf"\b{HACIA}(?: \w+){{1,2}} del?[^.,;]*$", antes)
+        for antes in veces
+    )
 
 
 def _lo_nombra(idea, nombre, de_pila=False):
@@ -113,14 +142,31 @@ def _saberes(leidos, idea, estan):
     """Quién se entera y quién lo cuenta. Si la frase dice claro quién habla, manda la frase: un modelo pequeño confunde
     a quien cuenta el secreto con quien sale en él."""
     habla, contados = _quien_hace(CUENTA, idea, estan), {}
+    if habla and not re.search(ENTERA, idea, re.I):  # «Tomás le confiesa…» y ha leído «Clara lo descubre»
+        leidos = [_se_lo_cuentan(saber, habla) for saber in leidos if _no_es_suyo(saber, habla)]
     for saber in leidos:
         if saber["accion"] == "revela":
             quien = habla or saber["personaje"]
             oyentes = [otro for otro in [*saber["oyentes"], *_a_quien(idea, estan)] if otro != quien]
             if oyentes:
                 contados[saber["secreto"]] = _saber("revela", quien, saber["secreto"], dict.fromkeys(oyentes))
-    descubren = [saber for saber in leidos if saber["accion"] == "descubre" and saber["secreto"] not in contados]
+    descubren = [
+        saber
+        for saber in leidos
+        if saber["accion"] == "descubre" and saber["secreto"] not in contados and saber["personaje"] in estan
+    ]
     return [*contados.values(), *(_saber("descubre", uno["personaje"], uno["secreto"], []) for uno in descubren)]
+
+
+def _no_es_suyo(saber, habla):
+    """Quien cuenta un secreto no lo descubre: ya lo sabía."""
+    return saber["accion"] == "revela" or saber["personaje"] != habla
+
+
+def _se_lo_cuentan(saber, habla):
+    if saber["accion"] == "revela":
+        return saber
+    return {**saber, "accion": "revela", "personaje": habla, "oyentes": [saber["personaje"], *saber["oyentes"]]}
 
 
 def _esquema(historia):
@@ -136,7 +182,6 @@ def _esquema(historia):
         saberes = esquemas.lista(saber, 4)
     return esquemas.obj(
         afirmaciones=esquemas.lista(esquemas.obj(cita=TXT, dice=TXT), 8),
-        presentes=esquemas.lista(quien, 8),
         lugar=esquemas.o_nada(esquemas.uno_de(historia.lugares)) if historia.lugares else {"type": "null"},
         mueren=esquemas.lista(quien, 3),
         saberes=saberes,

@@ -199,10 +199,38 @@ def test_cada_operacion_contesta_segun_el_contrato_y_siempre_igual(director, ope
 def test_otra_semilla_da_otras_frases(director):
     frases = lambda semilla: [
         uno["text"]
-        for uno in pedir(director, "predict_continuation", **CONTEXTO, seed=semilla)["candidates"]
+        for uno in pedir(director, "predict_continuation", models=MIA, text="", seed=semilla)["candidates"]
         if uno["form"] == "sentence"
     ]
     assert frases(1) != frases(2)
+
+
+def test_una_frase_entera_tiene_sus_verbos_y_concuerda():
+    def bien(frase):
+        una = fichas.de_frase(frase, {"Clara", "Tomás"})
+        clases = gramatica.etiquetar(una)
+        return gramatica.completa(una, clases) and gramatica.concuerda(una, clases)
+
+    assert bien("La estación estaba llena.") and bien("El agua estaba fría.") and bien("Era más alto que Tomás.")
+    assert bien("Clara dijo que la puerta estaba cerrada.")
+    assert not bien("La estación estaba lleno.")
+    assert not bien("Llegó a la calle, y que su madre.")
+    assert not bien("En la puerta de la venta.")
+
+
+def test_cada_palabra_se_ha_leido_detras_de_las_de_antes(director):
+    """Una frase puede pasar de una leída a otra, pero solo una vez, y no por una coma."""
+    leidas = [frase for _, texto in director.corpus.fichas(Seleccion()) for p in texto for frase in p]
+    trios = {tuple(frase[i : i + 3]) for frase in leidas for i in range(len(frase) - 2)}
+    propios, vistas = director.corpus.propios(), 0
+    for semilla in range(4):
+        for uno in pedir(director, "predict_continuation", models=MIA, text="", seed=semilla)["candidates"]:
+            if uno["form"] == "sentence":
+                frase = fichas.de_frase(uno["text"], propios)
+                sueltos = [frase[i : i + 3] for i in range(len(frase) - 2) if tuple(frase[i : i + 3]) not in trios]
+                assert len(sueltos) <= 1, uno["text"]
+                vistas += 1
+    assert vistas > 4
 
 
 def test_no_copia_siete_palabras_seguidas_de_lo_leido(director):

@@ -41,15 +41,20 @@ def de_frase(encargo, cadenas):
     frases_nuevas = {}
     for _ in range(INTENTOS * encargo.cuantos):
         frase = generador.frase(empieza)
-        if frase and tiene_cuerpo(frase) and frase[-1] in (*fichas.FINALES, "»", "—"):
-            if any(clase in gramatica.VERBOS for clase in gramatica.etiquetar([*empieza, *frase])):
-                frases_nuevas.setdefault(tuple(frase), generador.tropiezo(frase, empieza))
+        if frase and _acaba(empieza, frase):
+            frases_nuevas.setdefault(tuple(frase), generador.tropiezo(frase, empieza))
     for frase in _variadas(frases_nuevas, encargo.cuantos):
         bits = generador.bits(frase, empieza)
         texto = fichas.unir(frase, empieza=not empieza)
         factores = cadenas["lexica"].factores(empieza, frase[0])
         salen.append(_candidato(texto, 2**-bits, "lexical", factores, form="sentence", bits=round(bits, 2)))
     return {"candidates": salen[: 2 * encargo.cuantos]}
+
+
+def _acaba(empieza, frase):
+    """¿Es un buen final para lo empezado? Una palabra basta («la puerta del» «salón.»); una coma y una palabra, no."""
+    con_cuerpo = tiene_cuerpo(frase) or frase[0][0].isalpha() and tiene_cuerpo([*empieza, *frase])
+    return con_cuerpo and frase[-1] in (*fichas.FINALES, "»", "—")
 
 
 def _a_medias(encargo):

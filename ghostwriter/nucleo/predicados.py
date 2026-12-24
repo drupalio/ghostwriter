@@ -183,15 +183,21 @@ def _de_mano_en_mano(historia, objeto):
     return manos
 
 
+def lo_escrito(historia):
+    """(suceso, [argumentos], hecho) de todo lo que pasa y por lo que puede preguntar una ley."""
+    for verbo, args, _, hecho in historia.sucesos:
+        yield verbo, _nombres_de(verbo, args), hecho
+    for escena in historia.escenas.values():
+        for verbo, personaje, secreto, _, hecho in escena.saberes:
+            if verbo in ("descubre", "revela"):
+                yield verbo, (personaje, secreto), hecho
+
+
 def _lo_que_pasa(nucleo):
     """escena -> {(suceso, argumentos…): hecho}, una vez cada cosa."""
     pasa = {escena: {} for escena in nucleo.historia.escenas}
-    for verbo, args, _, hecho in nucleo.historia.sucesos:
-        pasa[hecho.escena].setdefault((verbo, *_nombres_de(verbo, args)), hecho)
-    for escena in nucleo.historia.escenas.values():
-        for verbo, personaje, secreto, _, hecho in escena.saberes:
-            if verbo in ("descubre", "revela"):
-                pasa[escena.id].setdefault((verbo, personaje, secreto), hecho)
+    for verbo, args, hecho in lo_escrito(nucleo.historia):
+        pasa[hecho.escena].setdefault((verbo, *args), hecho)
     if nucleo.pruebas:  # lo que hace una persona lo hace con todos sus nombres
         for hechos in pasa.values():
             for (verbo, *args), hecho in list(hechos.items()):

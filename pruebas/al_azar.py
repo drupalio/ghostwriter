@@ -7,9 +7,9 @@ LUGARES = ["Madrid", "Toledo", "Cocina"]
 OBJETOS = ["llave", "carta"]
 
 
-def historia(semilla):
+def historia(semilla, leyes=0):
     azar = random.Random(semilla)
-    lineas = [*_fichas(azar)]
+    lineas = [*_fichas(azar), *(f"ley l{n} : {_ley(azar)}" for n in range(leyes))]
     dia = 0
     for n in range(1, azar.randint(3, 6)):
         dia += azar.randint(0, 2)
@@ -26,6 +26,7 @@ def _fichas(azar):
     yield f"viaje Madrid Toledo {azar.randint(1, 30)}h"
     yield 'suceso incendio "arde la casa"'
     yield 'suceso ruina "se arruinan"'
+    yield from ("tipo Clan := lobo | oso", "propiedad clan : Personaje → Clan", "estado altura : Personaje → Número")
     yield from _alguna(azar, 0.5, "regla incendio causa ruina", "regla incendio impide ruina")
     for quien in PERSONAS:
         nace = azar.choice(["", f" nace {azar.randint(1970, 2005)}", f" nace {azar.randint(1970, 2005)}-05-20"])
@@ -37,6 +38,41 @@ def _fichas(azar):
     )
     yield from _alguna(azar, 0.2, "sabe Ana robo", "sabe Leo robo")
     yield from _alguna(azar, 0.3, "dato Ana ojos verdes", "dato Leo ojos negros")
+
+
+def _ley(azar):
+    """∀ p, usa p llave → ¬ sabe p robo durante 2d. A veces no se lee, y quien la pide la descarta."""
+    condicion = " ∧ ".join(_literal(azar) for _ in range(azar.randint(1, 2)))
+    niega = azar.random() < 0.6
+    plazo = azar.choice(["", "", " durante 2d"] if niega else ["", "", " antes de 1d"])
+    return f"∀ p, {condicion} → {'¬ ' if niega else ''}{_atomo(azar)}{plazo}"
+
+
+def _literal(azar):
+    return ("¬ " if azar.random() < 0.2 else "") + _atomo(azar, "p")
+
+
+def _atomo(azar, quien=None):
+    quien = quien or azar.choice(["p", "p", "Ana"])
+    objeto, signo = azar.choice(OBJETOS), azar.choice("=≠<>≤≥")
+    return azar.choice(
+        [
+            f"usa {quien} {objeto}",
+            f"coge {quien} {objeto}",
+            f"tiene {quien} {objeto}",
+            f"descubre {quien} robo",
+            f"sabe {quien} robo",
+            f"muere {quien}",
+            f"muerto {quien}",
+            f"vivo {quien}",
+            f"presente {quien}",
+            f"en {quien} {azar.choice(LUGARES)}",
+            f"edad {quien} {signo} {azar.randint(15, 50)}",
+            f"altura {quien} {signo} {azar.choice(['1.6', '1.75'])}",
+            f"clan {quien} {azar.choice('=≠')} {azar.choice(['lobo', 'oso'])}",
+            f"incendio {quien}",
+        ]
+    )
 
 
 def _escena(azar, n, dia):
@@ -72,6 +108,9 @@ def _escena(azar, n, dia):
                 f'sana {uno} "fiebre"',
                 "ocurre incendio",
                 "ocurre ruina",
+                f"ocurre incendio {uno}",
+                f"clan {uno} {azar.choice(['lobo', 'oso'])}",
+                f"altura {uno} {azar.choice(['1.6', '1.75'])}",
             ]
         )
     yield from _alguna(azar, 0.12, *(f"muere {quien}" for quien in PERSONAS))

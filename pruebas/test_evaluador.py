@@ -275,11 +275,11 @@ def test_que_sea_raro_no_es_un_error(almacen):
 
 @pytest.fixture
 def ia(monkeypatch):
-    """Un modelo de mentira: qué lee, qué critica y cuánto se cree la segunda vez."""
+    """Un modelo de mentira: qué lee, qué critica, cuánto se cree la segunda vez y a quién ve en la escena o muerto."""
 
-    def poner(leido=None, problemas=(), seguro=0.9):
+    def poner(leido=None, problemas=(), seguro=0.9, estan=None, mueren=None):
         lectura_ = {
-            "afirmaciones": [], "presentes": [], "lugar": None, "mueren": [], "saberes": [], "dudas": [], **(leido or {})
+            "afirmaciones": [], "lugar": None, "mueren": [], "saberes": [], "dudas": [], **(leido or {})
         }  # fmt: skip
         monkeypatch.setattr(
             ollama,
@@ -287,6 +287,8 @@ def ia(monkeypatch):
             lambda instrucciones, *a: {"problemas": list(problemas)} if "editor" in instrucciones else lectura_,
         )
         monkeypatch.setattr(segunda_opinion, "es_un_problema", lambda *a: seguro)
+        monkeypatch.setattr(segunda_opinion, "esta_en_la_escena", lambda _, quien, m: (estan or {}).get(quien, 0))
+        monkeypatch.setattr(segunda_opinion, "muere_en_la_escena", lambda _, quien, m: (mueren or {}).get(quien, 0))
 
     return poner
 
@@ -309,15 +311,43 @@ def test_si_la_frase_dice_quien_habla_manda_la_frase(almacen, ia):
     """El modelo pone a hablar a quien sale en el secreto y se deja al que empieza la frase."""
     ia(
         {
-            "presentes": ["María"],
             "saberes": [
                 {"personaje": "Luis", "accion": "revela", "secreto": "carta", "oyentes": ["María"]},
                 {"personaje": "María", "accion": "descubre", "secreto": "carta", "oyentes": []},
             ],
-        }
+        },
+        estan={"María": 0.9},
     )
     dicho = evaluar(almacen, "Eva llega y le confiesa a María que Luis escondió la carta", modelo="m")
-    assert dicho["proposal"]["facts"] == ["presentes María, Eva #?", "revela Eva carta a María #?"]
+    assert dicho["proposal"]["facts"] == ["presentes Eva, María #?", "revela Eva carta a María #?"]
+
+
+def test_a_quien_le_confiesan_no_lo_descubre(almacen, ia):
+    descubre = lambda quien: {"personaje": quien, "accion": "descubre", "secreto": "carta", "oyentes": []}
+    ia({"saberes": [descubre("María"), descubre("Eva")]}, estan={"María": 0.9})
+    dicho = evaluar(almacen, "Eva le confiesa a María que Luis la escondió", modelo="m")
+    assert dicho["proposal"]["facts"] == ["presentes Eva, María #?", "revela Eva carta a María #?"]
+
+
+def test_quien_solo_se_nombra_no_esta_y_si_no_queda_claro_se_pregunta(almacen, ia):
+    ia({"mueren": ["Luis"]}, estan={"Luis": 0.1, "Eva": 0.6}, mueren={"Luis": 0.2})
+    dicho = evaluar(almacen, "María recibe una llamada de Luis y Eva teme que se muera", modelo="m")
+    assert dicho["proposal"]["facts"] == ["presentes María, Eva #?"]
+    dudas = [uno["description"] for uno in de(dicho, "information")]
+    assert "¿Está Eva en la escena?" in dudas and "¿Está Luis en la escena?" not in dudas
+
+
+@pytest.mark.parametrize(
+    "idea, pasa",
+    [
+        ("Luis habla de la gente de Madrid", False),
+        ("María vuelve a Madrid", True),
+        ("María sube a las afueras de Madrid", True),
+    ],
+)
+def test_un_lugar_que_solo_da_nombre_no_es_donde_pasa(almacen, ia, idea, pasa):
+    ia({"lugar": "Madrid"})
+    assert ("en Madrid #?" in evaluar(almacen, idea, modelo="m")["proposal"]["facts"]) is pasa
 
 
 def test_la_ia_no_mete_a_quien_la_idea_no_nombra(almacen, ia):
@@ -325,7 +355,8 @@ def test_la_ia_no_mete_a_quien_la_idea_no_nombra(almacen, ia):
         {"personaje": "Luis", "accion": "descubre", "secreto": "carta", "oyentes": []},
         {"personaje": "María", "accion": "revela", "secreto": "carta", "oyentes": ["Eva", "Luis"]},
     ]
-    ia({"presentes": ["María", "Eva", "Luis"], "lugar": "Madrid", "mueren": ["Luis"], "saberes": saberes})
+    leido = {"lugar": "Madrid", "mueren": ["Luis"], "saberes": saberes}
+    ia(leido, estan={"Eva": 0.9, "Luis": 0.9}, mueren={"Luis": 0.9})
     dicho = evaluar(almacen, "María le habla a Eva de la carta delante de todos", modelo="m")
     assert dicho["proposal"]["facts"] == ["presentes María, Eva #?", "revela María carta a Eva #?"]
 

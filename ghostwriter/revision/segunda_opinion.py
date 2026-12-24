@@ -6,6 +6,11 @@ from ghostwriter.ia import ollama
 
 LEE = """Lees una escena de una novela y contestas a una pregunta sobre lo que cuenta, solo con el texto de la
 escena. Responde solo con la letra."""
+ENTIENDE = """Te dan una idea para la próxima escena de una novela. Contestas a una pregunta sobre lo que dice la idea, sin
+suponer nada que no diga. Responde solo con la letra."""
+CORRIGE = """Eres corrector de una editorial. Te dan una frase suelta en español y dices si está bien escrita y si lo que
+cuenta tiene sentido. Una frase de novela puede ser poética o sorprendente; no puede estar rota ni mezclar cosas que no
+pegan. Responde solo con la letra."""
 JUZGA = """Eres un editor literario con criterio y respeto por el estilo del autor. Te dan una escena y un fragmento
 que alguien ha marcado como problema. Dices si de verdad es un problema que pedirías corregir, o si el fragmento
 funciona bien así. Responde solo con la letra."""
@@ -25,6 +30,31 @@ def es_un_problema(texto, cita, problema, modelo):
     return _probabilidad(
         pregunta, texto, "sí, es un problema real", "no, el fragmento funciona bien así", modelo, JUZGA
     )
+
+
+def esta_en_la_escena(idea, quien, modelo):
+    """Probabilidad de que una idea ponga a alguien en la escena, y no solo lo nombre («recibe una llamada de Inés»)."""
+    si = "sí, está allí y hace algo o le pasa algo"
+    no = "no, solo se le nombra, se piensa en él o está en otro sitio"
+    return _probabilidad_en_la_idea(f"¿{quien} está en esa escena, en persona?", idea, si, no, modelo)
+
+
+def muere_en_la_escena(idea, quien, modelo):
+    """Probabilidad de que alguien muera de verdad en lo que cuenta una idea."""
+    no = "no: no llega a morir, ya había muerto o solo se piensa en su muerte"
+    return _probabilidad_en_la_idea(f"¿{quien} muere en esa escena?", idea, "sí, muere ahí", no, modelo)
+
+
+def _probabilidad_en_la_idea(pregunta, idea, si, no, modelo):
+    return ollama.pesar(ollama.sondear(pregunta, f"IDEA:\n{idea}", [si, no], modelo, ENTIENDE), 1)[0]
+
+
+def tiene_sentido(frase, modelo):
+    """¿Se entiende una frase suelta? En la duda, no."""
+    si, no = "sí, puede pasar", "no, eso no puede pasar o no se entiende"
+    pregunta = "¿Puede pasar lo que cuenta, tal como está dicho?"
+    vueltas = ollama.sondear(pregunta, f"FRASE:\n{frase}", [si, no], modelo, CORRIGE)
+    return ollama.pesar(vueltas, 1)[0] > 0.5
 
 
 def _probabilidad(pregunta, texto, si, no, modelo, instrucciones):

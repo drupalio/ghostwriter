@@ -11,12 +11,13 @@ certificado que se comprueba con `refuta`. Un fallo en la búsqueda puede dejar 
 namespace Ghostwriter
 
 inductive Hallazgo where
-  | imposible (prueba : Prueba)
+  /-- Con las exigencias en las que se apoya la prueba. -/
+  | imposible (prueba : Prueba) (usa : List Formula)
   | posible (c : Cronologia)
   | sinDecidir
   deriving Inhabited
 
-/-- Cuántas alternativas se prueban antes de rendirse. -/
+/-- Cuántas veces se prueba antes de rendirse. -/
 def presupuesto : Nat := 4000
 
 namespace Buscar
@@ -52,52 +53,87 @@ def aCronologia (minuto : Std.HashMap Var Int) : Cronologia :=
   let cero := minuto.getD .cero 0
   fun v => minuto.getD v cero - cero
 
-/-- Las exigencias que usa una prueba. -/
-def usa : Prueba → List Dif
-  | .vuelta _ ds => ds
-  | .segun _ ramas => usa ramas
-  | .rama esta demas => usa esta ++ usa demas
-  | .fin => []
+/-- Lo que hay dentro de una exigencia si se quitan los «y»: diferencias sueltas y cosas con alternativas. -/
+def piezas : Formula → List Dif × List Formula
+  | .si => ([], [])
+  | .dif d => ([d], [])
+  | .ambas a b => let (da, fa) := piezas a; let (db, fb) := piezas b; (da ++ db, fa ++ fb)
+  | f => ([], [f])
 
-/-- Va probando las alternativas de lo que aún no se cumple. `sup`: lo que ya se ha supuesto. -/
-partial def ramificar (varias : List Alternativas) (sup : Array Dif) : StateM Nat Hallazgo := do
+/-- Una prueba que usa las piezas de `f`, puesta de forma que use `f`. -/
+def cierra : Formula → Prueba × List Formula → Prueba × List Formula
+  | .ambas a b, r =>
+    let (p, usa) := cierra a (cierra b r)
+    if usa.contains a || usa.contains b then (.parte a b p, .ambas a b :: usa.filter fun f => f != a && f != b)
+    else (p, usa)
+  | _, r => r
+
+/-- Dos días de la semana que no pueden estar tan separados (o tan juntos) como los pone una cronología: cuál es el otro
+y cuántas semanas median. -/
+def malSeparados (c : Cronologia) (quedan : List Formula) (v : Var) (cual : Int) : Option (Var × Int × Int) :=
+  quedan.findSome? fun
+    | .semana u suyo true =>
+      let semanas := ((valor c v - valor c u) / dia - cual + suyo) / 7
+      if (comoMucho u v suyo cual semanas).vale c ∨ (alMenos u v suyo cual semanas).vale c then none
+      else some (u, suyo, semanas)
+    | _ => none
+
+mutual
+
+/-- Mira si todo lo supuesto cabe. `sup`: las diferencias; `quedan`: lo que se puede cumplir de más de una manera. -/
+partial def ramificar (sup : Array Dif) (quedan : List Formula) : StateM Nat Hallazgo := do
+  if quedan.contains .no then return .imposible .nada [.no]
   if (← get) == 0 then return .sinDecidir
   modify (· - 1)
   match resolver sup with
-  | .error (v, ds) => return .imposible (.vuelta v ds)
+  | .error (v, ds) => return .imposible (.vuelta v ds) (ds.map .dif)
   | .ok minuto =>
     let c := aCronologia minuto
-    match varias.find? fun k => !decide (Alternativas.vale c k) with
+    match quedan.find? fun f => !decide (f.vale c) with
+    | some (.alguna a b) => entre [.alguna a b] a b (.casos a b) sup quedan
+    | some (.semana v cual true) =>
+      match malSeparados c quedan v cual with
+      | some (u, suyo, semanas) =>
+        entre [.semana u suyo true, .semana v cual true] (comoMucho u v suyo cual semanas) (alMenos u v suyo cual semanas)
+          (.entreDias u v suyo cual semanas) sup quedan
+      | none =>
+        let semana := (valor c v / dia - 1 - cual) / 7
+        entre [.semana v cual true] (hastaEseDia v cual semana) (desdeElSiguiente v cual semana) (.corte v cual semana)
+          sup quedan
+    | some _ => return .sinDecidir
     | none => return .posible c
-    | some k =>
-      let mut pruebas := []
-      for r in k do
-        match ← ramificar varias (sup ++ r) with
-        | .imposible p =>
-          -- si la prueba no usa nada de esta alternativa, vale para todas
-          if (usa p).all fun d => sup.contains d then return .imposible p
-          pruebas := p :: pruebas
-        | otro => return otro
-      return .imposible (.segun k (pruebas.foldl (fun demas p => .rama p demas) .fin))
+
+/-- Por lo que dice `por`, tiene que ser `a` o `b`: se prueba con las dos. -/
+partial def entre (por : List Formula) (a b : Formula) (junta : Prueba → Prueba → Prueba) (sup : Array Dif) (quedan : List Formula) :
+    StateM Nat Hallazgo := do
+  match ← suponer a sup quedan with
+  | .imposible p usa =>
+    -- si la prueba no usa lo que se ha supuesto, vale para los dos casos
+    unless usa.contains a do return .imposible p usa
+    match ← suponer b sup quedan with
+    | .imposible q usa' =>
+      unless usa'.contains b do return .imposible q usa'
+      return .imposible (junta p q) (por ++ usa.filter (· != a) ++ usa'.filter (· != b)).eraseDups
+    | otro => return otro
+  | otro => return otro
+
+partial def suponer (f : Formula) (sup : Array Dif) (quedan : List Formula) : StateM Nat Hallazgo := do
+  let (ds, fs) := piezas f
+  match ← ramificar (sup ++ ds) (fs ++ quedan) with
+  | .imposible p usa => let (p, usa) := cierra f (p, usa); return .imposible p usa
+  | otro => return otro
+
+end
 
 end Buscar
 
 /-- Una cronología para todo lo que se exige, o un certificado de que no la hay. -/
-def buscar (exige : List Alternativas) : Hallazgo :=
-  if exige.any (·.isEmpty) then .imposible (.segun [] .fin) else
-  let (unicas, varias) := exige.partition (·.length == 1)
-  match (Buscar.ramificar varias (unicas.flatMap (·.flatten)).toArray).run' presupuesto with
-  | .imposible p =>
-    let usadas := Buscar.usa p
-    let hacenFalta := unicas.filter fun k => k.flatten.any usadas.contains
-    .imposible (hacenFalta.foldl (fun p k => .segun k (.rama p .fin)) p)
+def buscar (exige : List Formula) : Hallazgo :=
+  let (ds, fs) := exige.foldr (init := (#[], [])) fun f (ds, fs) =>
+    let (suyas, otras) := Buscar.piezas f
+    (ds ++ suyas, otras ++ fs)
+  match (Buscar.ramificar ds fs).run' presupuesto with
+  | .imposible p usa => let (p, usa) := exige.foldr Buscar.cierra (p, usa); .imposible p usa
   | otro => otro
-
-/-- Las exigencias en las que se apoya un certificado. -/
-def Prueba.exigencias : Prueba → List Alternativas
-  | .vuelta _ _ => []
-  | .segun k ramas => k :: ramas.exigencias
-  | .rama esta demas => esta.exigencias ++ demas.exigencias
-  | .fin => []
 
 end Ghostwriter

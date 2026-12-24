@@ -43,7 +43,11 @@ export function pintarEvaluar() {
 function loQueSeVe() {
   if (mesa.enMarcha) return [el('p', { class: 'ev-vacio' }, 'Evaluando… Puedes seguir escribiendo mientras tanto.')];
   if (mesa.posibles)
-    return pintarPosibles(mesa.posibles, { evaluar: evaluarPosible, escena: escenaDe(mesa.posibles.escena) });
+    return pintarPosibles(mesa.posibles, {
+      evaluar: evaluarPosible,
+      pedirFrases: () => api('arranques?' + deEstaHistoria({ escena: mesa.posibles.escena })),
+      escena: escenaDe(mesa.posibles.escena),
+    });
   if (mesa.informe) return pintarInforme(mesa.informe, { confirmar, cambiarIdea, aceptar, descartar });
   return [
     el(
@@ -126,7 +130,7 @@ function conQueSeCuenta() {
   const { lean, ia } = mesa.guardadas,
     faltan = [
       !ia && 'La IA de este equipo no está abierta (Ollama): la idea se lee por los nombres, y se entiende menos.',
-      !lean && 'El validador de Lean no está instalado: las contradicciones las busca solo el núcleo.',
+      !lean && 'No hay validador de Lean para este equipo: las contradicciones las busca solo el núcleo.',
     ].filter(Boolean);
   return faltan.map((falta) => el('p', { class: 'ev-falta' }, falta));
 }

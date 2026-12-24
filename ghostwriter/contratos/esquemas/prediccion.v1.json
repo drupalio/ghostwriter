@@ -120,6 +120,29 @@
         "$ref": "#/$defs/reading"
       }
     },
+    "review": {
+      "description": "Si un modelo local ha releído las frases, cuántas ha leído y cuántas ha descartado",
+      "type": "object",
+      "required": [
+        "model",
+        "read",
+        "discarded"
+      ],
+      "properties": {
+        "model": {
+          "type": "string"
+        },
+        "read": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "discarded": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
     "distance": {
       "type": [
         "number",

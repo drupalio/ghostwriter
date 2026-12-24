@@ -57,6 +57,7 @@ def consultas(taller):
         "/api/evaluaciones": lambda pide: taller.evaluaciones.lista(pide["archivo"]),
         "/api/evaluacion": lambda pide: taller.evaluaciones.ver(pide["archivo"], pide["sesion"]),
         "/api/posibles": lambda pide: taller.evaluaciones.que_podria_venir(pide["archivo"], pide["escena"]),
+        "/api/arranques": lambda pide: taller.evaluaciones.arranques(pide["archivo"], pide["escena"]),
         "/api/grafo": taller.grafos.ver,
         "/api/grafo_buscar": taller.grafos.buscar,
         "/api/grafo_exportar": grafo_exportar,

@@ -142,6 +142,10 @@ sitio en la tabla de la clase de propuesta que toque. Di siempre su naturaleza: 
 **Una regla en Lean**: en [Reglas.lean](lean/Ghostwriter/Reglas.lean), su teorema en
 [Garantias.lean](lean/Ghostwriter/Garantias.lean) y, si necesita otro dato, en
 [estado.py](ghostwriter/formal/estado.py) y en el contrato. `test_formal.py` compara Lean con el núcleo en historias al azar.
+Después, `lean/empaquetar.sh`: el validador que se usa es el de `lean/bin`, y una prueba avisa si no sale de este código.
+
+**La lectura de ideas**: con Ollama abierto, `python pruebas/medir_ideas.py` dice cuántos hechos acierta, inventa y olvida. Mídela
+antes y después de tocar [descomponer.py](ghostwriter/evaluador/descomponer.py) o sus preguntas al modelo.
 
 **Un campo en un contrato**: si es opcional, sube la segunda cifra de la versión; si rompe a quien lo lee, archivo nuevo (`v2`).
 

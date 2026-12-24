@@ -58,6 +58,10 @@ TERMINA = (  # en orden: gana la primera que encaja
     ("PART", ("ado", "ada", "ados", "adas", "ido", "ida", "idos", "idas"), 5),
 )
 VERBOS = {"VPAS", "VIMP", "VPRE", "VFUT", "VSUB", "AUX"}
+CON_PESO = VERBOS | {"NOM", "PROP", "INF", "PART", "GER", "ADV", "NUM", "PRON"}  # las que dicen algo por sí solas
+PIDEN_VERBO = {"que", "cuando", "si", "porque", "aunque", "mientras"}
+COMPARAN = {"más", "menos", "mayor", "menor", "mejor", "peor", "antes", "igual"}
+ARTICULOS = {"el": "o", "un": "o", "la": "a", "una": "a", "los": "os", "unos": "os", "las": "as", "unas": "as"}
 ANTES_DE_VERBO = {"CLIT", "NEG", "PRON", "PROP"}
 SIGNOS = {"…": ".", "“": "«", "”": "»"}
 
@@ -100,6 +104,28 @@ def _parece_verbo(palabra):
     return any(
         suya in VERBOS and len(palabra) >= minimo and palabra.endswith(finales) for suya, finales, minimo in TERMINA
     )
+
+
+def completa(fichas, clases):
+    """¿Hay un verbo para la oración y otro para cada «que», «cuando», «si»…? Sin contar «más alto que él»."""
+    piden = 1
+    for i, ficha in enumerate(fichas):
+        compara = ficha == "que" and COMPARAN & set(fichas[max(0, i - 4) : i])
+        piden += ficha in PIDEN_VERBO and not compara
+    return sum(clase in VERBOS for clase in clases) >= piden and fichas[-2:-1] != ["que"]
+
+
+def concuerda(fichas, clases):
+    """«La estación estaba llena», y no «lleno». Solo mira lo que se ve sin diccionario: el artículo del sujeto."""
+    for i, clase in enumerate(clases[:-1]):
+        sigue = fichas[i + 1]
+        if clase != "AUX" or i < 2 or clases[i - 2] != "ART" or clases[i + 1] not in ("PART", "NOM"):
+            continue
+        final = ARTICULOS.get(fichas[i - 2].lower())
+        femenino_con_el = fichas[i - 2].lower() == "el" and fichas[i - 1].startswith(("a", "á", "ha", "há"))
+        if final and not femenino_con_el and sigue.endswith(("o", "a", "os", "as")) and not sigue.endswith(final):
+            return False
+    return True
 
 
 def subordinadas(clases):

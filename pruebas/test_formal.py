@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 
 import al_azar
@@ -103,6 +105,95 @@ def test_los_padres_nacen_antes_y_nadie_es_su_abuelo():
     assert reglas(lean.validar(nucleo(historia("presentes Ana", fichas=vuelta)))) == ["kinship.generation"]
 
 
+LEYES = """objeto filtro
+propiedad rango : Personaje → Rango
+estado altura : Personaje → Número
+"""
+ROMPE_LEY = {
+    # ley, escenas, qué líneas se citan
+    "¬ que vale siempre": (
+        "∀ p, tiene p llave → ¬ en p Madrid",
+        ("presentes Ana, Leo; da Leo llave a Ana", "tras 1; en Madrid; presentes Ana"),
+        ["da Leo llave a Ana", "en Madrid", "presentes Ana"],
+    ),
+    "prohíbe un tiempo": (
+        "∀ p, usa p filtro → ¬ fuego p durante 2d",
+        (
+            "cuando 2024-05-01 10:00; presentes Ana; usa Ana filtro",
+            "cuando 2024-05-02 10:00; presentes Ana; ocurre fuego Ana",
+        ),
+        ["usa Ana filtro", "ocurre fuego Ana"],
+    ),
+    "edad": (
+        "∀ p, edad p < 40 → ¬ usa p filtro",
+        ("cuando 2024-05-01; presentes Ana; usa Ana filtro",),
+        ["personaje Ana nace 1990", "usa Ana filtro"],
+    ),
+    "número": (
+        "∀ p, altura p ≥ 1.75 → ¬ en p Madrid",
+        ("en Madrid; presentes Ana; altura Ana 1.8",),
+        ["altura Ana 1.8"],
+    ),
+    "propiedad": (
+        "∀ p, rango p = plebeyo → ¬ en p Madrid",
+        ("en Madrid; presentes Ana; rango Ana plebeyo",),
+        ["rango Ana plebeyo"],
+    ),
+    "muerte": ("∀ p, muerto p → ¬ fuego", ("muere Leo", "tras 1; ocurre fuego"), ["muere Leo", "ocurre fuego"]),
+}
+
+
+def con_ley(ley, *escenas):
+    return historia(*escenas, fichas=f'tipo Rango := noble | plebeyo\n{LEYES}ley mía : {ley} "así es este mundo"\n')
+
+
+@con_lean
+@pytest.mark.parametrize("caso", ROMPE_LEY)
+def test_las_leyes_del_escritor_se_demuestran(caso):
+    ley, escenas, citadas = ROMPE_LEY[caso]
+    uno = nucleo(con_ley(ley, *escenas))
+    dictamen = lean.validar(uno)
+    (falta,) = [v for v in dictamen["violations"] if v["kind"] == "hard"]
+    assert (falta["rule"], falta["certified"], dictamen["not_checked"]) == ("law.mía", True, [])
+    assert falta["description"].startswith("Por la ley «mía» (así es este mundo): ")
+    dichas = {fuente["text"] for fuente in falta["sources"]}
+    assert {f'ley mía : {ley.replace(",", "")} "así es este mundo"', *citadas} <= dichas, dichas
+    assert len(uno.conflictos) == 1  # el núcleo opina lo mismo
+
+
+@con_lean
+def test_una_ley_sobre_algo_que_nadie_cuenta_avisa_sin_acusar():
+    dictamen = lean.validar(nucleo(con_ley("∀ p, usa p filtro → sabe p carta", "presentes Ana; usa Ana filtro")))
+    assert (dictamen["status"], reglas(dictamen, "soft")) == ("warnings", ["law.mía"])
+
+
+@con_lean
+def test_una_ley_con_plazo_y_su_permiso():
+    ley = "∀ p, usa p filtro → fuego p antes de 1d"
+    escenas = ("cuando 2024-05-01; presentes Ana; usa Ana filtro", "cuando 2024-05-09; presentes Ana")
+    (falta,) = lean.validar(nucleo(con_ley(ley, *escenas)))["violations"]
+    assert falta["kind"] == "soft"
+    assert "antes de 1d" in falta["description"]
+    a_tiempo = (escenas[0], "cuando 2024-05-01 23:00; ocurre fuego Ana", escenas[1])
+    adrede = (escenas[0] + '; intencional ley "el filtro era falso"', escenas[1])
+    for bien in (a_tiempo, adrede, escenas[:1]):
+        assert lean.validar(nucleo(con_ley(ley, *bien)))["status"] == "verified"
+
+
+@con_lean
+def test_el_orden_que_salva_una_ley_no_es_una_contradiccion():
+    ley, escenas, _ = ROMPE_LEY["¬ que vale siempre"]
+    suelto = [escena.replace("tras 1; ", "") for escena in escenas]
+    assert lean.validar(nucleo(con_ley(ley, *suelto)))["status"] == "verified"
+
+
+@con_lean
+def test_el_dia_de_la_semana_se_demuestra_sin_fechas():
+    juntas = lean.validar(nucleo(historia("dia lunes", "tras 1 al menos 1d como mucho 2d; dia sábado")))
+    (falta,) = juntas["violations"]
+    assert falta["certified"]
+
+
 BLANDAS = {
     "knowledge.source": ("presentes Ana, Eva; revela Ana carta a Eva",),
     "perspective.present": ("presentes Ana; narra Eva",),
@@ -149,16 +240,18 @@ def test_reescribir_dice_que_se_rompe_y_que_se_pierde():
 
 
 @con_lean
-def test_lean_y_el_nucleo_coinciden_en_historias_al_azar():
+@pytest.mark.parametrize("leyes", [0, 3])
+def test_lean_y_el_nucleo_coinciden_en_historias_al_azar(leyes):
     """Dos programas distintos, el mismo resultado: si uno cambia de opinión, algo se ha roto."""
     rotas = 0
-    for semilla in range(150):
-        uno = nucleo(al_azar.historia(semilla))
+    for semilla in range(100):
+        uno = nucleo(al_azar.historia(semilla, leyes))
         otro = lean.validar(uno)
         assert otro["status"] != "unchecked", otro["reason"]
         assert bool(reglas(otro)) == bool(uno.conflictos), f"semilla {semilla}"
         rotas += bool(uno.conflictos)
-    assert 50 < rotas < 140  # hay de las dos clases
+        assert all(falta["certified"] for falta in otro["violations"] if falta["kind"] == "hard"), f"semilla {semilla}"
+    assert 40 < rotas < 90  # hay de las dos clases
 
 
 @con_lean
@@ -206,7 +299,7 @@ def test_sin_lean_se_dice_y_no_parece_un_aprobado(monkeypatch, tmp_path):
     monkeypatch.setattr(lean, "programa", lambda: None)
     dictamen = lean.validar(nucleo(historia("presentes Ana")))
     assert (dictamen["status"], dictamen["checked"]) == ("unchecked", [])
-    assert "no está instalado" in dictamen["reason"]
+    assert dictamen["reason"] == lean.SIN_LEAN
     roto = tmp_path / "roto"
     roto.write_text("#!/bin/sh\necho mal >&2\nexit 3\n")
     roto.chmod(0o755)
@@ -214,6 +307,28 @@ def test_sin_lean_se_dice_y_no_parece_un_aprobado(monkeypatch, tmp_path):
     dictamen = lean.validar(nucleo(historia("presentes Ana")))
     assert dictamen["status"] == "unchecked"
     assert "mal" in dictamen["reason"]
+
+
+def test_un_validador_antiguo_no_se_da_por_bueno(monkeypatch, tmp_path):
+    """Uno compilado antes de que hubiera leyes las pasaría por alto sin decir nada."""
+    monkeypatch.setattr(lean, "programa", lambda: None)
+    dictamen = {**lean.pedir(estado.de_nucleo(nucleo(historia("presentes Ana")))), "version": "1.0"}
+    viejo = tmp_path / "viejo"
+    viejo.write_text(f"#!/bin/sh\ncat <<'FIN'\n{json.dumps(dictamen)}\nFIN\n")
+    viejo.chmod(0o755)
+    monkeypatch.setattr(lean, "programa", lambda: viejo)
+    assert lean.validar(nucleo(historia("presentes Ana")))["reason"] == lean.ANTIGUO
+
+
+def test_el_validador_que_viene_compilado_sale_de_este_codigo():
+    carpeta = RAIZ / "lean"
+    sueltos = [carpeta / nombre for nombre in ("Ghostwriter.lean", "Main.lean", "lakefile.toml", "lean-toolchain")]
+    codigo = b"".join(archivo.read_bytes() for archivo in [*sorted(carpeta.glob("Ghostwriter/*.lean")), *sueltos])
+    firmas = list(carpeta.glob("bin/*/fuentes.sha256"))
+    assert firmas
+    for firma in firmas:
+        al_dia = firma.read_text().strip() == hashlib.sha256(codigo).hexdigest()
+        assert al_dia, "ha cambiado el código de Lean: ejecuta lean/empaquetar.sh"
 
 
 def test_en_lean_no_hay_nada_dado_por_bueno():

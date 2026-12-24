@@ -1,5 +1,4 @@
-import Ghostwriter.Historia
-import Ghostwriter.Tiempo
+import Ghostwriter.Leyes
 
 /-!
 # Las reglas
@@ -11,50 +10,6 @@ suele estar en la escena, pero no siempre. Lo que es cuestión de gusto no está
 
 namespace Ghostwriter
 
-inductive Condicion where
-  /-- Depende solo del tiempo. Se puede llegar a demostrar que ninguna cronología la cumple. -/
-  | tiempo (alternativas : Alternativas)
-  /-- Vale o no vale, sea cual sea la cronología. -/
-  | fija (vale : Bool)
-  /-- Depende de en qué orden pasa todo lo demás. -/
-  | segun (vale : Cronologia → Bool)
-
-def Condicion.cumple (c : Cronologia) : Condicion → Bool
-  | .tiempo k => decide (Alternativas.vale c k)
-  | .fija vale => vale
-  | .segun vale => vale c
-
-/-- Lo que una regla exige en un punto de la historia. -/
-structure Caso where
-  regla : String
-  dura : Bool := true
-  entidad : Option String := none
-  dice : String
-  hechos : List Origen
-  escenas : List String
-  condicion : Condicion
-
-/-! ## Piezas para decir cuándo -/
-
-def dia : Int := 1440
-
-/-- Una escena empieza al menos `min` minutos después que otra. -/
-def despues (una otra : String) (min : Int := 0) : Dif := { de := .escena una, a := .escena otra, min }
-
-def noAntesDe (v : Var) (minuto : Int) : Dif := { de := .cero, a := v, min := minuto }
-
-def noDespuesDe (v : Var) (minuto : Int) : Dif := { de := v, a := .cero, min := -minuto }
-
-/-- Cuándo pasa algo que puede no llevar escena: lo de la ficha vale desde el principio. -/
-def cuando : Option String → Var
-  | some id => .escena id
-  | none => .cero
-
-def pares (xs : List α) : List (α × α) :=
-  match xs with
-  | [] => []
-  | x :: resto => resto.map (x, ·) ++ pares resto
-
 namespace Reglas
 
 variable (h : Historia)
@@ -65,26 +20,14 @@ def fechas : List Caso :=
   (h.facts.date.filter fun f => !h.exenta "tiempo" f.scene).map fun f =>
     { regla := "chronology.date", hechos := [f.toOrigen], escenas := [f.scene]
       dice := s!"La fecha de la escena {f.scene} no encaja con el orden de la historia"
-      condicion := .tiempo (f.windows.map fun (desde, hasta) =>
-        [noAntesDe (.escena f.scene) desde, noDespuesDe (.escena f.scene) hasta]) }
+      condicion := .tiempo (.algunas (f.windows.map fun (desde, hasta) =>
+        .todas [noAntesDe (.escena f.scene) desde, noDespuesDe (.escena f.scene) hasta])) }
 
-/-- Los días de una ventana que caen en ese día de la semana, cada uno como una alternativa. -/
-def caen (en : Var) (semana : Int) : Int × Int → Alternativas := fun (desde, hasta) =>
-  let primero := desde / dia
-  ((List.range (hasta / dia - primero + 1).toNat).map fun (n : Nat) => primero + (n : Int)).filterMap fun d =>
-    if (d - 1) % 7 == semana then
-      some [noAntesDe en (max desde (d * dia)), noDespuesDe en (min hasta (d * dia + dia - 1))]
-    else none
-
-/-- Si la fecha se sabe con pocos días de duda, se puede demostrar que no cae en ese día. -/
 def diasDeLaSemana : List Caso :=
   (h.facts.weekday.filter fun f => !h.exenta "tiempo" f.scene).map fun f =>
-    let ventanas := (h.facts.date.filter (·.scene == f.scene)).flatMap (·.windows)
-    let pocos := !ventanas.isEmpty && ventanas.all fun (desde, hasta) => hasta - desde ≤ 31 * dia
     { regla := "chronology.weekday", hechos := [f.toOrigen], escenas := [f.scene]
       dice := s!"El día de la semana de la escena {f.scene} no es el de su fecha"
-      condicion := if pocos then .tiempo (ventanas.flatMap (caen (.escena f.scene) f.weekday))
-        else .segun fun c => (valor c (.escena f.scene) / dia - 1) % 7 == f.weekday }
+      condicion := .tiempo (.semana (.escena f.scene) f.weekday true) }
 
 def sucesiones : List Caso :=
   (h.facts.after.filter fun f => !h.exenta "tiempo" f.scene).map fun f =>
@@ -92,16 +35,16 @@ def sucesiones : List Caso :=
     let aLaVez := f.max == some (0 : Int)
     { regla := "chronology.order", hechos := [f.toOrigen], escenas := [f.scene, f.other]
       dice := s!"La escena {f.scene} no puede ir donde dice respecto a la {f.other}"
-      condicion := .tiempo [
-        despues f.other f.scene (acaba + f.min)
-          :: (if aLaVez then [] else [despues f.other f.scene 1])
-          ++ (match f.max with | some m => [despues f.scene f.other (-(acaba + m))] | none => [])] }
+      condicion := .tiempo (.todas (
+        .dif (despues f.other f.scene (acaba + f.min))
+          :: (if aLaVez then [] else [.dif (despues f.other f.scene 1)])
+          ++ (match f.max with | some m => [.dif (despues f.scene f.other (-(acaba + m)))] | none => []))) }
 
 def simultaneas : List Caso :=
   (h.facts.during.filter fun f => !h.exenta "tiempo" f.scene).map fun f =>
     { regla := "chronology.during", hechos := [f.toOrigen], escenas := [f.scene, f.other]
       dice := s!"La escena {f.scene} no puede pasar durante la {f.other}"
-      condicion := .tiempo [[despues f.other f.scene, despues f.scene f.other (-(h.dura f.other))]] }
+      condicion := .tiempo (.todas [despues f.other f.scene, despues f.scene f.other (-(h.dura f.other))]) }
 
 /-! ## Reglas duras: las personas -/
 
@@ -109,7 +52,7 @@ def nacimientos : List Caso :=
   h.facts.born.map fun f =>
     { regla := "age.birth", entidad := f.who, hechos := [f.toOrigen], escenas := []
       dice := s!"La fecha de nacimiento de {f.who} no encaja con lo demás"
-      condicion := .tiempo [[noAntesDe (.nace f.who) (f.from * dia), noDespuesDe (.nace f.who) (f.to * dia)]] }
+      condicion := .tiempo (.todas [noAntesDe (.nace f.who) (f.from * dia), noDespuesDe (.nace f.who) (f.to * dia)]) }
 
 /-- Tener unos años en una escena acota el nacimiento por los dos lados, con unos días de margen por los bisiestos. -/
 def edades : List Caso :=
@@ -118,17 +61,17 @@ def edades : List Caso :=
     let cumplidos (anios : Int) (margen : Int) := (365 * anios + anios / 4 + margen) * dia
     { regla := "age.in_scene", entidad := f.who, hechos := [f.toOrigen], escenas := [f.scene]
       dice := s!"{f.who} no puede tener {f.years} años en la escena {f.scene}"
-      condicion := .tiempo [
-        [{ de := .nace f.who, a := .escena f.scene, min := cumplidos f.years (-2) - dia + 1 },
-          { de := .escena f.scene, a := .nace f.who, min := 1 - cumplidos (f.years + 1) 2 }]
-        ++ (match segunFecha f.born_by with | some d => [noDespuesDe (.nace f.who) (d * dia)] | none => [])
-        ++ (match segunFecha f.born_after with | some d => [noAntesDe (.nace f.who) ((d + 1) * dia)] | none => [])] }
+      condicion := .tiempo (.todas (
+        [.dif { de := .nace f.who, a := .escena f.scene, min := cumplidos f.years (-2) - dia + 1 },
+          .dif { de := .escena f.scene, a := .nace f.who, min := 1 - cumplidos (f.years + 1) 2 }]
+        ++ (segunFecha f.born_by).toList.map (fun d => .dif (noDespuesDe (.nace f.who) (d * dia)))
+        ++ (segunFecha f.born_after).toList.map (fun d => .dif (noAntesDe (.nace f.who) ((d + 1) * dia))))) }
 
 def parentescos : List Caso :=
   h.facts.parent.map fun f =>
     { regla := "kinship.generation", entidad := f.child, hechos := [f.toOrigen], escenas := []
       dice := s!"Por sus edades, {f.parent} no puede ser padre o madre de {f.child}"
-      condicion := .tiempo [[{ de := .nace f.parent, a := .nace f.child, min := 3650 * dia }]] }
+      condicion := .tiempo (.dif { de := .nace f.parent, a := .nace f.child, min := 3650 * dia }) }
 
 def muertes : List Caso :=
   (h.facts.death.filter fun m => !h.exenta "vida" m.scene).flatMap fun m =>
@@ -137,7 +80,7 @@ def muertes : List Caso :=
       { regla := "life.after_death", entidad := p.who, hechos := [m.toOrigen, p.toOrigen]
         escenas := [p.scene, m.scene]
         dice := s!"{p.who} está en la escena {p.scene}, pero ya ha muerto en la {m.scene}"
-        condicion := .tiempo [[despues p.scene m.scene]] }
+        condicion := .tiempo (despues p.scene m.scene) }
 
 def unaSolaMuerte : List Caso :=
   ((pares h.facts.death).filter fun (a, b) =>
@@ -151,7 +94,8 @@ def identidades : List Caso :=
   (h.facts.same.map fun f =>
     { regla := "identity.birth", entidad := f.a, hechos := [f.toOrigen], escenas := f.scene.toList
       dice := s!"{f.a} y {f.b} no pueden ser la misma persona: no nacieron a la vez"
-      condicion := .tiempo [[{ de := .nace f.a, a := .nace f.b, min := 0 }, { de := .nace f.b, a := .nace f.a, min := 0 }]] })
+      condicion := .tiempo (.todas [
+        .dif { de := .nace f.a, a := .nace f.b, min := 0 }, .dif { de := .nace f.b, a := .nace f.a, min := 0 }]) })
   ++ ((pares h.facts.present).filter fun (a, b) =>
       a.scene == b.scene && a.who != b.who && h.esLaMisma a.who b.who && !h.exenta "identidad" a.scene
         && !(h.facts.same.any (·.scene == some a.scene))).map fun (a, b) =>
@@ -176,7 +120,8 @@ def viajes : List Caso :=
           hechos := [enA.toOrigen, p.toOrigen, enB.toOrigen, q.toOrigen]
           dice := s!"{p.who} no puede estar en {enA.place} (escena {a.id}) y en {enB.place} (escena {b.id})"
             ++ (if tarda > 0 then s!"; el viaje dura al menos {tarda} minutos" else "")
-          condicion := .tiempo [[despues a.id b.id (a.duration + tarda)], [despues b.id a.id (b.duration + tarda)]] }
+          condicion := .tiempo (.algunas [
+            despues a.id b.id (a.duration + tarda), despues b.id a.id (b.duration + tarda)]) }
     | _, _ => none
 
 /-! ## Reglas duras: lo que sabe cada uno -/
@@ -199,17 +144,17 @@ def descubrimientos : List Caso :=
         { regla := "knowledge.first_time", entidad := d.who, hechos := [s.toOrigen, d.toOrigen]
           escenas := [s.scene, d.scene]
           dice := s!"{s.who} ya sabe «{d.secret}» en la escena {s.scene}, pero no lo descubre hasta la {d.scene}"
-          condicion := .tiempo [
-            antesEnSuPuesto d.scene s.scene d.since s.position (s.mode != "uses")
-              :: (if s.mode == "learns" then [antesEnSuPuesto s.scene d.scene s.since d.position true] else [])] }
+          condicion := .tiempo (.todas (
+            .dif (antesEnSuPuesto d.scene s.scene d.since s.position (s.mode != "uses"))
+              :: (if s.mode == "learns" then [.dif (antesEnSuPuesto s.scene d.scene s.since d.position true)] else []))) }
 
 /-! ## Reglas duras: lo que se dice de alguien no cambia solo -/
 
 /-- `b` puede venir después de `a`: es un cambio que se cuenta, o algún cambio entre los dos lo explica. -/
-def explicado (cambios : List Dato) (a b : Dato) : Alternativas :=
+def explicado (cambios : List Dato) (a b : Dato) : Formula :=
   let orden (x y : Dato) : Dif := { de := cuando x.scene, a := cuando y.scene, min := 0 }
-  if b.change then [[orden a b]]
-  else (cambios.filter (·.value == b.value)).map fun k => [orden a b, orden a k, orden k b]
+  if b.change then orden a b
+  else .algunas ((cambios.filter (·.value == b.value)).map fun k => .todas [orden a b, orden a k, orden k b])
 
 def datos : List Caso :=
   let mismo (a b : Dato) := a.property == b.property && (a.subject == b.subject || h.esLaMisma a.subject b.subject)
@@ -221,7 +166,7 @@ def datos : List Caso :=
     { regla := "state.unexplained_change", entidad := a.subject, hechos := [a.toOrigen, b.toOrigen]
       escenas := b.scene.toList ++ a.scene.toList
       dice := s!"{a.property} de {a.subject}: «{a.value}» {sitio a}, pero «{b.value}» {sitio b}"
-      condicion := .tiempo (explicado cambios a b ++ explicado cambios b a) }
+      condicion := .tiempo (.o (explicado cambios a b) (explicado cambios b a)) }
 
 /-! ## Reglas duras: la estructura -/
 
@@ -254,7 +199,7 @@ def origenDelSaber : List Caso :=
       { regla := "knowledge.source", dura := false, entidad := s.who
         hechos := s.toOrigen :: suyos.map (·.toOrigen), escenas := [s.scene]
         dice := s!"{s.who} habla de «{s.secret}» en la escena {s.scene}, pero no consta cómo lo supo"
-        condicion := .tiempo (suyos.map fun o => [antesEnSuPuesto o.scene s.scene o.position s.position false]) }
+        condicion := .tiempo (.algunas (suyos.map fun o => antesEnSuPuesto o.scene s.scene o.position s.position false)) }
 
 def narradores : List Caso :=
   (h.facts.narrator.filter fun n => !h.exenta "narrador" n.scene).map fun n =>
@@ -330,7 +275,8 @@ def sucesos : List Caso :=
 
 def todas : List (Historia → List Caso) :=
   [fechas, diasDeLaSemana, sucesiones, simultaneas, nacimientos, edades, parentescos, muertes, unaSolaMuerte,
-    identidades, viajes, descubrimientos, datos, estructura, origenDelSaber, narradores, objetos, cuerpos, sucesos]
+    identidades, viajes, descubrimientos, datos, estructura, Leyes.casos, origenDelSaber, narradores, objetos, cuerpos,
+    sucesos]
 
 end Reglas
 

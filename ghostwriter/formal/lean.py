@@ -12,22 +12,24 @@ from pathlib import Path
 from ghostwriter.contratos import contratos
 from ghostwriter.formal import estado
 from ghostwriter.lenguaje import fechas
+from ghostwriter.nucleo import leyes_propias
 
 RAIZ = Path(__file__).resolve().parents[2]
 NOMBRE = "ghostwriter-lean" + (".exe" if os.name == "nt" else "")
 ESPERA = 60  # segundos
-SIN_LEAN = "el validador de Lean no está instalado: lo comprueba solo el núcleo (Z3)"
+SIN_LEAN = "no hay validador de Lean para este equipo: lo comprueba solo el núcleo (Z3)"
+ANTIGUO = "el validador de Lean es de una versión anterior: vuelve a compilarlo con lean/empaquetar.sh"
 
 
 def programa():
-    """Dónde está el validador: el que se indique, el que venga con la app o el recién compilado. None si no está."""
+    """Dónde está el validador: el que se indique, el que viene con Ghostwriter o el que se compile. None si no está."""
     sistema = f"{platform.system()}-{platform.machine()}".lower()
     sitios = [
         os.environ.get("GHOSTWRITER_LEAN"),
         RAIZ / "lean" / "bin" / sistema / NOMBRE,
         RAIZ / "lean" / ".lake" / "build" / "bin" / NOMBRE,
     ]
-    return next((Path(sitio) for sitio in sitios if sitio and Path(sitio).is_file()), None)
+    return next((Path(sitio) for sitio in sitios if sitio and os.access(sitio, os.X_OK)), None)
 
 
 def validar(nucleo, contexto=None, antes=None):
@@ -61,7 +63,10 @@ def pedir(peticion):
     if hecho.returncode:
         motivo = hecho.stderr.decode(errors="replace").strip()[:200]
         return _sin_comprobar(peticion, f"el validador de Lean ha fallado: {motivo}")
-    return contratos.comprobar("dictamen-formal", json.loads(hecho.stdout))
+    dictamen = contratos.comprobar("dictamen-formal", json.loads(hecho.stdout))
+    if dictamen["version"] != contratos.VERSION["dictamen-formal"]:
+        return _sin_comprobar(peticion, ANTIGUO)
+    return dictamen
 
 
 def _sin_comprobar(peticion, motivo):
@@ -99,7 +104,9 @@ def _en_palabras(texto, historia):
 def _sin_mirar(nucleo):
     """Lo que este validador no comprueba, para que nadie crea que sí."""
     leyes = [
-        {"what": f"la ley «{ley.nombre}»", "why": "tus leyes las comprueba el núcleo"} for ley in nucleo.historia.leyes
+        {"what": f"la ley «{ley.nombre}»", "why": "hay demasiadas formas de rellenarla"}
+        for ley in nucleo.historia.leyes
+        if leyes_propias.son_demasiadas(nucleo, ley)
     ]
     adrede = [
         {"what": f"{tipo}, en la escena {escena.id}", "why": f"es adrede: {motivo}" if motivo else "es adrede"}

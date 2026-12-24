@@ -131,6 +131,12 @@
             },
             "additionalProperties": false
           }
+        },
+        "secrets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "additionalProperties": false
@@ -891,6 +897,158 @@
             },
             "additionalProperties": false
           }
+        },
+        "law": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "certainty",
+              "line",
+              "name",
+              "variables",
+              "condition",
+              "conclusion"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "certainty": {
+                "$ref": "#/$defs/certainty"
+              },
+              "line": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              },
+              "explanation": {
+                "type": "string"
+              },
+              "variables": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name",
+                    "kind"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "character",
+                        "object",
+                        "place",
+                        "secret"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "condition": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/literal"
+                }
+              },
+              "conclusion": {
+                "$ref": "#/$defs/literal"
+              },
+              "before": {
+                "type": "integer"
+              },
+              "during": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "happens": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "certainty",
+              "line",
+              "name",
+              "args",
+              "scene"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "certainty": {
+                "$ref": "#/$defs/certainty"
+              },
+              "line": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              },
+              "args": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "scene": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "property": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "certainty",
+              "line",
+              "name",
+              "subject",
+              "value"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "certainty": {
+                "$ref": "#/$defs/certainty"
+              },
+              "line": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              },
+              "subject": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
+              "number": {
+                "type": "number"
+              },
+              "scene": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
         }
       },
       "required": [
@@ -960,6 +1118,62 @@
         },
         "timeline": {
           "$ref": "#/$defs/timeline"
+        }
+      },
+      "additionalProperties": false
+    },
+    "literal": {
+      "type": "object",
+      "required": [
+        "negated",
+        "kind",
+        "name",
+        "args"
+      ],
+      "properties": {
+        "negated": {
+          "type": "boolean"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "happens",
+            "occurs",
+            "present",
+            "in",
+            "has",
+            "alive",
+            "dead",
+            "knows",
+            "age",
+            "property"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "op": {
+          "type": "string",
+          "enum": [
+            "=",
+            "≠",
+            "<",
+            ">",
+            "≤",
+            "≥"
+          ]
+        },
+        "value": {
+          "type": "string"
+        },
+        "number": {
+          "type": "number"
         }
       },
       "additionalProperties": false

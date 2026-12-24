@@ -58,24 +58,27 @@ costumbres**. Los dos últimos nunca suspenden una idea. Una contradicción pesa
 
 [Garantias.lean](lean/Ghostwriter/Garantias.lean) demuestra que, si el validador no encuentra fallos, entonces es verdad que nadie
 aparece después de morir, nadie muere dos veces, los padres nacen al menos diez años antes que sus hijos, nadie es su propio
-abuelo y las escenas respetan su orden. Son teoremas sobre el programa que se ejecuta, no sobre un ejemplo. También
-comprueba viajes, edades y quién sabe qué.
+abuelo, las escenas respetan su orden y **se cumplen tus leyes**, las que escribes con `ley`. Son teoremas sobre el programa que
+se ejecuta, no sobre un ejemplo. También comprueba viajes, edades, días de la semana y quién sabe qué.
 
 Para una contradicción hace falta lo contrario: probar que ninguna cronología sirve. Lean lo comprueba con un certificado, y por
-eso el informe puede decir «demostrado con Lean».
+eso el informe puede decir «demostrado con Lean». Si se rinde antes de encontrarlo, no lo dice.
 
 Cada hecho lleva su certeza: `CONFIRMED` (lo escribiste o lo aprobaste), `INFERRED` (`#?`), `UNCERTAIN` (`#??`) o `UNRESOLVED`.
 Lo que solo se deduce nunca da una contradicción segura: da un aviso «si lo he entendido bien».
 
-**Instalarlo.** El programa no viene con Ghostwriter: se compila una vez con Lean 4.37.1 (unos 650 MB de descarga, de
-[leanprover/lean4](https://github.com/leanprover/lean4/releases)).
+**Instalarlo.** En un Mac con chip de Apple y macOS 15 o posterior no hay que hacer nada: viene compilado en `lean/bin` (3 MB). No
+lleva firma de Apple, así que si bajas Ghostwriter con el navegador, macOS lo retiene; el instalador te pregunta si lo permites.
+
+En cualquier otro equipo se compila una vez con Lean 4.37.1 (unos 650 MB de descarga, de
+[leanprover/lean4](https://github.com/leanprover/lean4/releases)):
 
 ```bash
 cd lean && lake build
 ```
 
-Se busca en `lean/.lake/build/bin`, o donde diga `GHOSTWRITER_LEAN`. Sin él todo funciona: las contradicciones las sigue buscando
-el núcleo con Z3, y el informe dice «sin comprobar» en vez de callárselo.
+También vale otro programa, si `GHOSTWRITER_LEAN` dice dónde está. Sin ninguno todo funciona: las contradicciones las sigue
+buscando el núcleo con Z3, y el informe dice «sin comprobar» en vez de callárselo.
 
 ## El motor predictivo
 
@@ -92,6 +95,10 @@ Son cadenas de Markov de varios órdenes, con suavizado y con vuelta a contextos
 Aprende de tus historias al evaluarlas, y solo relee las escenas que han cambiado. Hay un modelo por obra, por narrador y por
 personaje. Con `aprender` le das textos de referencia, y con `aprender … --olvidar` los olvida. De todo lo que lee guarda una copia
 comprimida en tu equipo, para no proponerte frases que ya existen. Con la misma semilla contesta siempre lo mismo.
+
+Una frase solo sale si cada palabra se ha leído detrás de las de antes, si hay un verbo por oración y si concuerda. Con Ollama
+abierto, el modelo local relee cada una y descarta las que cuentan algo imposible ([repaso.py](ghostwriter/evaluador/repaso.py)); no
+escribe ni cambia ninguna. Si no queda ninguna buena, no se enseña nada.
 
 ## En la terminal
 
@@ -125,11 +132,12 @@ borras pierdes eso, nunca la novela.
 
 ## Lo que no hacen
 
-- **Lean no sabe si algo está bien escrito**, y no mira tus leyes: esas las comprueba el núcleo con Z3. Cada dictamen dice qué ha
+- **Lean no sabe si algo está bien escrito.** Eso no se puede demostrar, y fingirlo sería engañarte. Cada dictamen dice qué ha
   quedado sin mirar.
-- **Markov no entiende la historia.** Sus pasos de trama se prueban con el núcleo antes de enseñarlos, pero sus frases son sueltas
-  y muchas no tienen sentido, sobre todo con un solo libro leído.
+- **Markov no entiende la historia.** Sus pasos de trama se prueban con el núcleo antes de enseñarlos. Sus frases son sueltas: se
+  leen bien, pero no saben qué ha pasado. Con un solo libro salen pocas, y sin Ollama se cuela alguna rara.
 - **Lo que se aparta del estilo no es un error**, y así se dice.
 - **Sin modelo local, la idea se lee por los nombres**: reconoce personajes, lugares, muertes y secretos, y poco más. Con él
-  entiende mejor, y también se equivoca: por eso puedes corregir los hechos antes de fiarte del resultado.
+  entiende mejor, y también se equivoca: si duda de quién está en la escena te lo pregunta, y siempre puedes corregir los
+  hechos antes de fiarte del resultado.
 - **Nadie valora si una idea es buena.** Dice si cabe, qué deja sin resolver y si es previsible.

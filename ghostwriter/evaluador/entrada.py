@@ -23,7 +23,7 @@ def entrada(caso, _antes):
         "characters": _nombrados(texto, historia.personajes),
         "places": _nombrados(texto, historia.lugares),
         "objects": _nombrados(texto, historia.objetos),
-        "secrets": _de_que(texto, historia.secretos),
+        "secrets": _de_que(texto, historia.secretos, _cuenta_lo_mismo),
         "threads": _de_que(texto, historia.hilos, citas.se_rozan),
     }
     parientes, dudas, consta = _parientes(caso, salen["characters"])
@@ -66,6 +66,13 @@ def _de_que(texto, frases, de_lo_mismo=citas.parecidas):
     """Los secretos o hilos de los que habla: por su nombre, o porque comparte casi todas sus palabras."""
     dichas = set(re.findall(r"\w+", llano(texto)))
     return [nombre for nombre, que in frases.items() if llano(nombre) in dichas or de_lo_mismo(que, texto)]
+
+
+def _cuenta_lo_mismo(secreto, texto):
+    """Casi las mismas palabras, o al menos las tres primeras que pesan: «Inés vendió la maquinaria» habla del secreto
+    «Inés vendió la maquinaria original a Vidal en 2004 para pagar las deudas»."""
+    lo_primero = [palabra for palabra in re.findall(r"\w+", secreto) if citas.palabras(palabra)][:3]
+    return citas.parecidas(secreto, texto) or citas.palabras(" ".join(lo_primero)) <= citas.palabras(texto)
 
 
 # «su hermano»: ¿quién es?

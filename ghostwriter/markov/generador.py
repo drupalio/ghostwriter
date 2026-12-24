@@ -13,6 +13,10 @@ PESO_SINTAXIS = 0.7
 FRIO = 1.3  # más de 1: se arriesga menos al elegir la palabra siguiente
 PAUSAS = set(",;:.")
 MEJORES = 60
+APOYO = 2  # palabras de antes con las que se ha tenido que leer cada una
+APOYO_CLASES = 3  # y clases de palabra
+NADA, ENLACE, ENTERO = range(3)  # el respaldo que tiene una palabra en lo leído
+ENLACES = 1  # veces que una frase puede pasar de una leída a otra por una sola palabra en común
 
 
 class Generador:
@@ -26,36 +30,59 @@ class Generador:
 
     def siguientes(self, escritas, cuantas=None):
         """[(ficha, probabilidad)]: lo que dice la cadena léxica, corregido con la clase de palabra que toca."""
+        return [(ficha, p) for ficha, p, _ in self._pasos(escritas)[:cuantas]]
+
+    def _pasos(self, escritas):
+        """[(ficha, probabilidad, su respaldo)]"""
         clases = gramatica.etiquetar(escritas) if escritas else []
         cerca = (*escritas[1 - self.lexica.orden :], len(escritas) < self.lexica.orden)
         clave = (cerca, tuple(clases[1 - self.sintactica.orden :]), len(clases) < self.sintactica.orden)
         if clave not in self._sabidas:
             self._sabidas[clave] = self._calcular(escritas, clases)
-        return self._sabidas[clave][:cuantas]
+        return self._sabidas[clave]
 
     def _calcular(self, escritas, clases):
         pesos = []
         for ficha, p in self.lexica.distribucion(escritas, MEJORES):
             clase = FIN if ficha == FIN else gramatica.clase(ficha, clases[-1] if clases else None)
             encaje = self.sintactica.probabilidad(clases, clase) / self.sintactica.probabilidad((), clase)
-            pesos.append((ficha, p * encaje**PESO_SINTAXIS))
-        total = sum(peso for _, peso in pesos)
-        return sorted(((ficha, peso / total) for ficha, peso in pesos), key=lambda uno: -uno[1])
+            pesos.append((ficha, p * encaje**PESO_SINTAXIS, self._respaldo(escritas, clases, ficha, clase)))
+        total = sum(peso for _, peso, _ in pesos)
+        return sorted(((ficha, peso / total, tiene) for ficha, peso, tiene in pesos), key=lambda uno: -uno[1])
+
+    def _respaldo(self, escritas, clases, ficha, clase):
+        """ENTERO si esa ficha se ha leído detrás de esas, ENLACE si solo detrás de la última, NADA si no se sostiene."""
+        apoyo = self.lexica.apoyo(escritas, ficha)
+        if not apoyo or self.sintactica.apoyo(clases, clase) < APOYO_CLASES:
+            return NADA
+        dicen_algo = apoyo > APOYO or bool(gramatica.CON_PESO & set(clases[-apoyo:]))
+        return ENTERO if apoyo >= APOYO and dicen_algo else ENLACE
 
     def frase(self, empieza=()):
-        """Una frase que sigue a `empieza` (sin repetirlo), o None si no sale una entera sin copiar."""
-        escritas = list(empieza)
+        """Una frase que sigue a `empieza` (sin repetirlo), o None si no sale una entera, legible y sin copiar."""
+        escritas, enlaces = list(empieza), 0
         while len(escritas) < len(empieza) + LARGA:
-            opciones = [uno for uno in self.siguientes(escritas) if self._sirve(escritas, uno[0])]
+            vale = {ENTERO, ENLACE} if enlaces < ENLACES else {ENTERO}
+            opciones = [uno for uno in self._pasos(escritas) if uno[2] in vale and self._sirve(escritas, uno[0])]
             if not opciones:
                 return None
-            ficha = self.azar.choices([uno for uno, _ in opciones], [peso**FRIO for _, peso in opciones])[0]
+            ficha, _, respaldo = self.azar.choices(opciones, [peso**FRIO for _, peso, _ in opciones])[0]
             if ficha == FIN:
                 nueva = escritas[len(empieza) :]
-                buena = nueva and fichas.equilibrada(escritas) and tuple(escritas) not in self.enteras
-                return nueva if buena else None
+                return nueva if nueva and self._se_deja_leer(escritas) else None
+            enlaces += respaldo == ENLACE
             escritas.append(ficha)
         return None
+
+    def _se_deja_leer(self, frase):
+        """Entera, sin copiar, con un verbo por cada oración y con el participio de acuerdo con el sujeto."""
+        clases = gramatica.etiquetar(frase)
+        return (
+            fichas.equilibrada(frase)
+            and tuple(frase) not in self.enteras
+            and gramatica.completa(frase, clases)
+            and gramatica.concuerda(frase, clases)
+        )
 
     def _sirve(self, escritas, ficha):
         """Ni copia siete palabras seguidas, ni repite las largas, ni pone dos pausas juntas."""

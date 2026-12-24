@@ -1,114 +1,127 @@
-import Lean.Data.Json
+import Ghostwriter.Json
 
 /-!
 # Lo que se afirma de una historia
 
 Los nombres de los campos son los del contrato «estado-formal»: así se lee el JSON sin traducir nada. Aquí solo hay
-hechos sueltos; qué se puede deducir de ellos está en `Reglas.lean`.
+hechos sueltos; qué se puede deducir de ellos está en `Reglas.lean` y, de las leyes del escritor, en `Leyes.lean`.
 -/
 
 namespace Ghostwriter
-
-open Lean (FromJson)
 
 /-- De dónde sale un hecho y cuánto fiarse de él. -/
 structure Origen where
   id : String
   certainty : String
   line : Int
-  deriving FromJson, Inhabited
+  deriving Inhabited
 
 structure Escena where
   id : String
   /-- Su puesto en la cronología: decide entre dos escenas que empiezan a la vez. -/
   order : Int
   duration : Int
-  chapter : Option String := none
+  chapter : Option String
   /-- Las reglas que el escritor se salta adrede en ella («intencional»). -/
   exempt : List String
-  deriving FromJson, Inhabited
+  deriving Inhabited
+
+leible Escena [id, order, duration, chapter, exempt]
 
 structure Lugar where
   name : String
-  inside : Option String := none
-  deriving FromJson
+  inside : Option String
+
+leible Lugar [name, inside]
 
 structure Viaje where
   a : String
   b : String
   minutes : Int
-  deriving FromJson
+
+leible Viaje [a, b, minutes]
 
 /-- Alguien está en una escena. -/
 structure Presencia extends Origen where
   who : String
   scene : String
-  deriving FromJson
+
+leible Presencia [id, certainty, line, who, scene]
 
 /-- Una escena pasa en un lugar. -/
 structure Sitio extends Origen where
   scene : String
   place : String
-  deriving FromJson
+
+leible Sitio [id, certainty, line, scene, place]
 
 /-- La escena empieza dentro de alguna de estas ventanas, en minutos. -/
 structure Fecha extends Origen where
   scene : String
   windows : List (Int × Int)
-  deriving FromJson
+
+leible Fecha [id, certainty, line, scene, windows]
 
 structure DiaDeLaSemana extends Origen where
   scene : String
   /-- 0, lunes; 6, domingo. -/
   weekday : Int
-  deriving FromJson
+
+leible DiaDeLaSemana [id, certainty, line, scene, weekday]
 
 /-- La escena va detrás de otra, con un plazo mínimo y, si se dice, uno máximo. -/
 structure Tras extends Origen where
   scene : String
   other : String
   min : Int
-  max : Option Int := none
-  deriving FromJson
+  max : Option Int
+
+leible Tras [id, certainty, line, scene, other, min, max]
 
 /-- La escena empieza mientras pasa otra. -/
 structure Durante extends Origen where
   scene : String
   other : String
-  deriving FromJson
+
+leible Durante [id, certainty, line, scene, other]
 
 /-- Nace entre estos dos días. -/
 structure Nacimiento extends Origen where
   who : String
   «from» : Int
   to : Int
-  deriving FromJson
+
+leible Nacimiento [id, certainty, line, who, «from», to]
 
 /-- Tiene esos años en la escena. `born_after` y `born_by`: lo que dice el calendario, si la escena tiene fecha. -/
 structure Edad extends Origen where
   who : String
   years : Int
   scene : String
-  born_after : Option Int := none
-  born_by : Option Int := none
-  deriving FromJson
+  born_after : Option Int
+  born_by : Option Int
+
+leible Edad [id, certainty, line, who, years, scene, born_after, born_by]
 
 structure Parentesco extends Origen where
   parent : String
   child : String
-  deriving FromJson
+
+leible Parentesco [id, certainty, line, parent, child]
 
 /-- Dos nombres de una misma persona. -/
 structure Identidad extends Origen where
   a : String
   b : String
-  scene : Option String := none
-  deriving FromJson
+  scene : Option String
+
+leible Identidad [id, certainty, line, a, b, scene]
 
 structure Muerte extends Origen where
   who : String
   scene : String
-  deriving FromJson
+
+leible Muerte [id, certainty, line, who, scene]
 
 /-- `mode`: «learns» (se entera), «uses» (habla de ello), «hears» (se lo cuentan) o «always» (lo sabe de siempre).
 `position` es el puesto dentro de la escena; `since`, desde cuál se lo pueden haber contado en ella. -/
@@ -119,16 +132,18 @@ structure Saber extends Origen where
   scene : String
   position : Int
   since : Int
-  deriving FromJson
+
+leible Saber [id, certainty, line, who, secret, mode, scene, position, since]
 
 /-- Un dato de alguien o de algo; con `change`, la historia cuenta que pasa a valer eso. -/
 structure Dato extends Origen where
   subject : String
   property : String
   value : String
-  scene : Option String := none
+  scene : Option String
   change : Bool
-  deriving FromJson
+
+leible Dato [id, certainty, line, subject, property, value, scene, change]
 
 /-- `action`: «take», «use», «give», «drop», «destroy» o «show». Queda en manos de `holder` o en `place`. -/
 structure DeObjeto extends Origen where
@@ -136,17 +151,19 @@ structure DeObjeto extends Origen where
   object : String
   scene : String
   position : Int
-  who : Option String := none
-  holder : Option String := none
-  place : Option String := none
+  who : Option String
+  holder : Option String
+  place : Option String
   explained : Bool
-  deriving FromJson
+
+leible DeObjeto [id, certainty, line, action, object, scene, position, who, holder, place, explained]
 
 structure DondeEmpieza extends Origen where
   object : String
-  holder : Option String := none
-  place : Option String := none
-  deriving FromJson
+  holder : Option String
+  place : Option String
+
+leible DondeEmpieza [id, certainty, line, object, holder, place]
 
 /-- Alguien sufre un mal, o sana de él. -/
 structure DeCuerpo extends Origen where
@@ -155,28 +172,83 @@ structure DeCuerpo extends Origen where
   scene : String
   position : Int
   heals : Bool
-  deriving FromJson
+
+leible DeCuerpo [id, certainty, line, who, wound, scene, position, heals]
 
 structure Narrador extends Origen where
   who : String
   scene : String
-  deriving FromJson
+
+leible Narrador [id, certainty, line, who, scene]
 
 /-- Pasa (o se evita) uno de los sucesos que el escritor ha declarado. -/
 structure Suceso extends Origen where
   event : String
   scene : String
-  who : Option String := none
+  who : Option String
   avoided : Bool
   explained : Bool
-  deriving FromJson
+
+leible Suceso [id, certainty, line, event, scene, who, avoided, explained]
 
 /-- «causes» trae (o puede traer, o impide) `result`. `effect`: «causes», «allows» o «prevents». -/
 structure DelMundo extends Origen where
   causes : List String
   effect : String
   result : String
-  deriving FromJson
+
+leible DelMundo [id, certainty, line, causes, effect, result]
+
+/-- Algo que pasa en una escena, tal como lo puede preguntar una ley: «usa» con `args` «Leo» y «filtro». -/
+structure Pasa extends Origen where
+  name : String
+  args : List String
+  scene : String
+
+leible Pasa [id, certainty, line, name, args, scene]
+
+/-- Una propiedad de las que declara el escritor. `number`: su valor, si es un número. -/
+structure Propiedad extends Origen where
+  name : String
+  subject : String
+  value : String
+  number : Option Decimal
+  scene : Option String
+
+leible Propiedad [id, certainty, line, name, subject, value, number, scene]
+
+structure Variable where
+  name : String
+  /-- «character», «object», «place» o «secret». -/
+  kind : String
+
+leible Variable [name, kind]
+
+/-- Algo que una ley pregunta de una escena. `kind`: «happens», «occurs», «present», «in», «has», «alive», «dead»,
+«knows», «age» o «property»; `name`, la palabra con que se escribe. -/
+structure Literal where
+  negated : Bool
+  kind : String
+  name : String
+  args : List String
+  op : Option String
+  value : Option String
+  number : Option Decimal
+
+leible Literal [negated, kind, name, args, op, value, number]
+
+/-- Una ley del escritor. Para todos los nombres que quepan en `variables`, de `condition` se sigue `conclusion`.
+`before` y `during`: el plazo, en minutos. -/
+structure Ley extends Origen where
+  name : String
+  explanation : Option String
+  variables : List Variable
+  condition : List Literal
+  conclusion : Literal
+  before : Option Int
+  during : Option Int
+
+leible Ley [id, certainty, line, name, explanation, variables, condition, conclusion, before, during]
 
 structure Hechos where
   present : List Presencia
@@ -198,25 +270,36 @@ structure Hechos where
   narrator : List Narrador
   event : List Suceso
   world_rule : List DelMundo
-  deriving FromJson, Inhabited
+  law : List Ley
+  happens : List Pasa
+  property : List Propiedad
+  deriving Inhabited
+
+leible Hechos [present, place, date, weekday, after, during, born, age, parent, same, death, knowledge, value, object,
+  object_start, body, narrator, event, world_rule, law, happens, property]
 
 structure Entidades where
   characters : List String
   places : List Lugar
   objects : List String
+  secrets : List String
   trips : List Viaje
-  deriving FromJson, Inhabited
+  deriving Inhabited
+
+leible Entidades [characters, places, objects, secrets, trips]
 
 structure Historia where
   entities : Entidades
   scenes : List Escena
   facts : Hechos
-  deriving FromJson, Inhabited
+  deriving Inhabited
+
+leible Historia [entities, scenes, facts]
 
 namespace Historia
 
 def escena (h : Historia) (id : String) : Escena :=
-  (h.scenes.find? (·.id == id)).getD { id, order := 0, duration := 0, exempt := [] }
+  (h.scenes.find? (·.id == id)).getD { id, order := 0, duration := 0, chapter := none, exempt := [] }
 
 def sitio (h : Historia) (id : String) : Option Sitio := h.facts.place.find? (·.scene == id)
 

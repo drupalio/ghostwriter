@@ -29,7 +29,25 @@ fi
 .venv/bin/python -m pip install -q --disable-pip-version-check -r requirements.txt
 .venv/bin/python -c 'import z3, ghostwriter.web.servidor' && echo "Dependencias: bien"
 
-# 3. La app, con la ruta de esta carpeta dentro.
+# 3. El validador de Lean, que viene compilado. Si se bajó con el navegador, macOS lo retiene hasta que se le dé permiso.
+VALIDADOR="lean/bin/darwin-$(uname -m)/ghostwriter-lean"
+if [ ! -f "$VALIDADOR" ]; then
+  echo "Validador: no viene compilado para este Mac (ver MOTORES.md). Ghostwriter funciona sin él."
+else
+  chmod +x "$VALIDADOR"
+  if xattr -p com.apple.quarantine "$VALIDADOR" >/dev/null 2>&1; then
+    echo "macOS retiene el validador de Lean porque se descargó de internet y no lleva firma de Apple."
+    read -r -p "    ¿Permito que se ejecute? Solo ese archivo: $VALIDADOR [s/N] " r || r=""
+    if [[ "$r" =~ ^[sS] ]]; then xattr -d com.apple.quarantine "$VALIDADOR"; else chmod -x "$VALIDADOR"; fi
+  fi
+  if [ -x "$VALIDADOR" ] && "$VALIDADOR" </dev/null 2>&1 | grep -q "no entiendo la petición"; then
+    echo "Validador: bien"
+  else
+    echo "Validador: sin usar. Ghostwriter funciona sin él, y el informe dirá «sin comprobar»."
+  fi
+fi
+
+# 4. La app, con la ruta de esta carpeta dentro.
 VERSION="$(.venv/bin/python -c 'import ghostwriter; print(ghostwriter.VERSION)')"
 APP="$GW/Ghostwriter.app"
 rm -rf "$APP"
@@ -54,7 +72,7 @@ sed "s|@GW@|$GW|" abrir.sh > "$APP/Contents/MacOS/Ghostwriter"
 chmod +x "$APP/Contents/MacOS/Ghostwriter"
 echo "App: $APP"
 
-# 4. La IA (opcional): Ollama y el modelo.
+# 5. La IA (opcional): Ollama y el modelo.
 OLLAMA="$(command -v ollama || true)"
 [ -z "$OLLAMA" ] && [ -x /Applications/Ollama.app/Contents/Resources/ollama ] && OLLAMA=/Applications/Ollama.app/Contents/Resources/ollama
 if [ -z "$OLLAMA" ]; then

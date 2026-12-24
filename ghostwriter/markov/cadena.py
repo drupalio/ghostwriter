@@ -100,6 +100,10 @@ class Cadena:
             self._totales["tamano"] = len(self.vocabulario()) + 1
         return self._totales["tamano"]
 
+    def apoyo(self, contexto, estado):
+        """Cuántos estados de los de antes tenía delante alguna vez que se vio este (0: nunca con esos)."""
+        return max((len(corto) for siguen, _, _, corto, _ in self._escalera(contexto) if estado in siguen), default=0)
+
     def candidatos(self, contexto):
         """Lo que podría seguir: lo visto tras algún trozo del contexto y lo más frecuente."""
         suyos = set()

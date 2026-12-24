@@ -9,15 +9,26 @@ from collections import Counter
 from ghostwriter.contratos import contratos
 from ghostwriter.lenguaje.modelo import CONFIRMADO
 from ghostwriter.lenguaje.sintaxis import llano
-from ghostwriter.lenguaje.vocabulario import DE_OBJETO
-from ghostwriter.nucleo import edades, perspectiva, saber, tiempo
+from ghostwriter.lenguaje.vocabulario import DE_OBJETO, EVENTOS_LEY
+from ghostwriter.nucleo import edades, leyes_propias, perspectiva, predicados, saber, tiempo
 
 ACCION = {"coge": "take", "usa": "use", "da": "give", "deja": "drop", "destruye": "destroy", "muestra": "show"}
 CLASES = (
     "present place date weekday after during born age parent same death knowledge value object object_start body narrator "
-    "event world_rule"
+    "event world_rule law happens property"
 ).split()
 EFECTO = {"causa": "causes", "puede": "allows", "impide": "prevents"}
+CLASE = {"personaje": "character", "objeto": "object", "lugar": "place", "secreto": "secret"}
+PREGUNTA = {
+    "presente": "present",
+    "en": "in",
+    "tiene": "has",
+    "vivo": "alive",
+    "muerto": "dead",
+    "sabe": "knows",
+    "edad": "age",
+    **dict.fromkeys(EVENTOS_LEY, "happens"),
+}
 
 
 def de_nucleo(nucleo, contexto=None, antes=None):
@@ -36,13 +47,14 @@ def lineas(nucleo):
 
 def _estado(nucleo):
     historia, hechos = nucleo.historia, _Hechos()
-    for clase in (_escenas, _personas, _saberes, _cosas, _mundo):
+    for clase in (_escenas, _personas, _saberes, _cosas, _mundo, _leyes):
         clase(nucleo, hechos)
     estado = {
         "entities": {
             "characters": list(historia.personajes),
             "places": [{"name": lugar, "inside": fuera} for lugar, fuera in historia.lugares.items()],
             "objects": list(historia.objetos),
+            "secrets": list(historia.secretos),
             "trips": [{"a": a, "b": b, "minutes": minutos} for a, b, minutos in historia.viajes],
         },
         "scenes": [_ficha(nucleo, escena) for escena in historia.escenas.values()],
@@ -181,3 +193,38 @@ def _mundo(nucleo, hechos):
             hechos.pon("event", hecho, event=args[0], who=quien, scene=hecho.escena, **como)
     for causas, efecto, resultado, _, hecho in nucleo.historia.reglas:
         hechos.pon("world_rule", hecho, causes=list(causas), effect=EFECTO[efecto], result=resultado)
+
+
+def _leyes(nucleo, hechos):
+    """Las leyes del escritor y, si hay alguna, todo aquello por lo que pueden preguntar."""
+    historia = nucleo.historia
+    leyes = [ley for ley in historia.leyes if not leyes_propias.son_demasiadas(nucleo, ley)]
+    if not leyes:
+        return
+    pregunta = lambda literal: _literal(historia, literal)
+    for ley in leyes:
+        hechos.pon(
+            "law", ley.hecho, name=ley.nombre, explanation=ley.explicacion,
+            variables=[{"name": variable, "kind": CLASE[clase]} for variable, clase in ley.variables.items()],
+            condition=[pregunta(literal) for literal in ley.condicion], conclusion=pregunta(ley.conclusion),
+            before=ley.plazo if ley.modo == "antes" else None, during=ley.plazo if ley.modo == "durante" else None,
+        )  # fmt: skip
+    for suceso, args, hecho in predicados.lo_escrito(historia):
+        if suceso in EVENTOS_LEY or suceso == "ocurre":
+            hechos.pon("happens", hecho, name=suceso, args=[arg for arg in args if arg], scene=hecho.escena)
+    for propiedad, de_quien, valor, _, _, hecho in historia.valores:
+        numero = float(valor) if historia.propiedades[propiedad][1] == "Número" else None
+        dicho = {"subject": de_quien, "value": str(valor), "number": numero, "scene": hecho.escena}
+        hechos.pon("property", hecho, name=propiedad, **dicho)
+
+
+def _literal(historia, literal):
+    """«¬ edad p < 18» como {"negated": true, "kind": "age", "args": ["p"], "op": "<", "number": 18}."""
+    negado, (predicado, args, operador, valor) = literal
+    clase = PREGUNTA.get(predicado) or ("occurs" if predicado in historia.posibles else "property")
+    pregunta = {"negated": negado, "kind": clase, "name": predicado, "args": list(args)}
+    if operador:
+        pregunta |= {"op": operador, "value": str(valor).removesuffix(".0")}
+    if isinstance(valor, float):
+        pregunta["number"] = valor
+    return pregunta
