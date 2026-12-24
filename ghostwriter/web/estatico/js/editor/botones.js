@@ -2,7 +2,7 @@
 
 import { $ } from '../base/dom.js';
 import { estado } from '../base/estado.js';
-import { argumenta, conSuNombre } from '../base/genero.js';
+import { argumenta, conSuNombre, versifica } from '../base/genero.js';
 import { area } from './area.js';
 import { dondeEstaElCursor } from './lineas.js';
 import { enManuscrito, escenaDelCursor } from './textos.js';
@@ -21,6 +21,7 @@ const DE_ESCENA = [
   'version',
   'soliloquio',
   'propio',
+  'licencia',
   'mas',
 ];
 
@@ -50,6 +51,7 @@ function estaEnCursiva() {
 function ayuda(hayEscena) {
   if (estado.editor.deWord) return 'Este texto sale de Word: anota en «Fichas y reglas».';
   if (estado.editor.cual !== 'md') return 'Pasa a «Texto» para usar estas opciones.';
+  if (versifica()) return 'Al margen, las sílabas de cada verso y la letra de su rima.';
   if (argumenta()) return 'Tus notas están a la derecha: pulsa una y la frase del cursor la cita.';
   if (!hayEscena) return conSuNombre('Pon el cursor dentro de una escena.');
   return area().selectionEnd > area().selectionStart

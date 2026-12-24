@@ -22,6 +22,10 @@ fragmento funciona bien así. Responde solo con la letra."""
 CONTRASTA = """Compruebas citas en una editorial. Te dan lo que dice una fuente y una frase que se apoya en ella. Dices si la
 fuente respalda la frase. La frase puede decirlo con otras palabras o decir menos que la fuente; no puede decir más, ni
 otra cosa, ni lo contrario. Responde solo con la letra."""
+HABLA = """Lees frases en español. Dices si una persona que habla bien español diría esa frase tal cual, o si suena a error.
+Responde solo con la letra."""
+ENCAJA = """Te dan un verso en español. Un verso puede ser raro por lo que dice, pero sus palabras tienen que encajar unas
+con otras. Responde solo con la letra."""
 DISTINGUE = "Lees una frase suelta de un ensayo y la clasificas. Responde solo con la letra."
 
 
@@ -87,6 +91,25 @@ def tiene_sentido(frase, modelo):
     pregunta = "¿Puede pasar lo que cuenta, tal como está dicho?"
     vueltas = ollama.sondear(pregunta, f"FRASE:\n{frase}", [si, no], modelo, CORRIGE)
     return ollama.pesar(vueltas, 1)[0] > 0.5
+
+
+def encaja(verso, modelo):
+    """¿Pegan entre sí las palabras de un verso? Casi nunca protesta de uno bueno; de los malos caza la mitad."""
+    pregunta = "¿Encajan bien todas sus palabras, también la última?"
+    return _dice_que_si(pregunta, verso, "sí, encajan", "no, alguna no encaja", modelo, ENCAJA)
+
+
+def esta_bien_dicho(verso, modelo):
+    """Lo mismo, más exigente: tira también versos buenos. Es para elegir entre muchos, no para avisar al autor. El verso
+    va suelto: con los demás delante, todo le parece bien."""
+    pregunta = "¿La diría así alguien que habla bien español?"
+    return encaja(verso, modelo) and _dice_que_si(
+        pregunta, verso, "sí, es español correcto", "no, tiene un error", modelo, HABLA
+    )
+
+
+def _dice_que_si(pregunta, verso, si, no, modelo, instrucciones):
+    return ollama.pesar(ollama.sondear(pregunta, f"VERSO: {verso}", [si, no], modelo, instrucciones), 1)[0] > 0.5
 
 
 def _probabilidad(pregunta, texto, si, no, modelo, instrucciones):

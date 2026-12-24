@@ -8,18 +8,17 @@
 import { api } from '../base/api.js';
 import { $, decir, el, plural } from '../base/dom.js';
 import { editorSucio, estado } from '../base/estado.js';
-import { argumenta, conSuNombre } from '../base/genero.js';
+import { argumenta, conSuNombre, segunGenero, versifica } from '../base/genero.js';
 import { pintar } from '../base/pantalla.js';
 import { anunciar, escuchar } from '../base/sucesos.js';
 import { guardarEditor } from '../editor/guardar.js';
 import { pintarPorAprobar } from './escenas.js';
 import { pintarPlan } from './plan.js';
 import { pintarPlanDeEnsayo } from './plan_de_ensayo.js';
+import { pintarPlanDePoemas } from './plan_de_poemas.js';
 import { releerSiEs } from '../historia/abrir.js';
 import { irEditor } from '../historia/ir.js';
 import { seguir } from '../historia/tareas.js';
-
-const NUEVO = { texto: '', escenas: 6 };
 
 /** Lo que se está mirando. Se empieza de cero al abrir otra historia. */
 let mesa = {};
@@ -27,7 +26,7 @@ let mesa = {};
 const alEmpezar = (archivo) => ({
   archivo,
   va: null, // lo que contesta /api/escritura
-  idea: { ...NUEVO },
+  idea: { texto: '', escenas: preguntas().deSerie },
   cambios: {}, // lo que el autor ha tocado y aún no se ha guardado: { plan, textos: { escena: texto } }
 });
 
@@ -68,7 +67,7 @@ function irAFuentes() {
   pintar();
 }
 
-/** Lo que se pregunta para empezar, en cada género. */
+/** Lo que se pregunta para empezar, en cada género. `largo`: el ajuste que dice cuánto ocupa cada parte. */
 const EMPEZAR = {
   novela: {
     pregunta: 'Cuenta la idea: quién, dónde y qué pasa',
@@ -76,7 +75,10 @@ const EMPEZAR = {
       'Por ejemplo: Una cartógrafa vuelve al pueblo donde nació para vender la casa de sus padres y descubre que su ' +
       'hermano mintió sobre la noche de la riada.',
     cuantas: 'Cuántas escenas',
+    deSerie: 6,
     porParte: 'Palabras por escena, más o menos',
+    largo: { ajuste: 'palabras', min: 150, max: 1500, step: 50 },
+    elPlan: 'Quién sale, qué se oculta y qué pasa en cada escena. Lo cambias a tu gusto.',
   },
   ensayo: {
     pregunta: 'De qué va, qué quieres defender y quién lo va a leer',
@@ -84,10 +86,23 @@ const EMPEZAR = {
       'Por ejemplo: La ciudad debería arreglar las fugas de su red antes de pagar un trasvase. Es para concejales que ' +
       'no son técnicos.',
     cuantas: 'Cuántas secciones',
+    deSerie: 6,
     porParte: 'Palabras por sección, como mucho',
+    largo: { ajuste: 'palabras', min: 150, max: 1500, step: 50 },
+    elPlan: 'Qué defiende, con qué ideas y qué frase de tus documentos respalda cada una. Lo cambias a tu gusto.',
+  },
+  poema: {
+    pregunta: 'De qué va: quién habla, dónde está y qué mira',
+    ejemplo:
+      'Por ejemplo: Alguien vuelve a la casa de su abuela, ya vacía, a dejar las llaves al comprador. Que sea un romance.',
+    cuantas: 'Cuántos poemas',
+    deSerie: 1,
+    porParte: 'Versos por poema, si no lo dice su forma',
+    largo: { ajuste: 'versos', min: 3, max: 80, step: 1 },
+    elPlan: 'De qué va cada poema y con qué forma. Lo cambias a tu gusto.',
   },
 };
-const preguntas = () => (argumenta() ? EMPEZAR.ensayo : EMPEZAR.novela);
+const preguntas = () => segunGenero(EMPEZAR);
 
 function laIdea() {
   const { idea, va } = mesa;
@@ -117,13 +132,14 @@ function laIdea() {
 }
 
 const PARADAS = {
-  parte: 'En cada escena, para que la lea',
+  parte: 'Al acabar cada escena',
   capitulo: 'Al acabar cada capítulo',
   duda: 'Solo si tiene dudas (algo se le escapará)',
 };
 
 function losAjustes() {
-  const { parar, palabras } = mesa.va.ajustes;
+  const { ajustes } = mesa.va,
+    { ajuste, ...limites } = preguntas().largo;
   return [
     el(
       'label',
@@ -131,11 +147,9 @@ function losAjustes() {
       preguntas().porParte,
       el('input', {
         type: 'number',
-        min: 150,
-        max: 1500,
-        step: 50,
-        value: palabras,
-        onchange: (evento) => ajustar({ palabras: +evento.target.value }),
+        ...limites,
+        value: ajustes[ajuste],
+        onchange: (evento) => ajustar({ [ajuste]: +evento.target.value }),
       }),
     ),
     el(
@@ -146,7 +160,7 @@ function losAjustes() {
         'select',
         { onchange: (evento) => ajustar({ parar: evento.target.value }) },
         ...Object.entries(PARADAS).map(([valor, dice]) =>
-          el('option', { value: valor, selected: valor === parar }, conSuNombre(dice)),
+          el('option', { value: valor, selected: valor === ajustes.parar }, conSuNombre(dice)),
         ),
       ),
     ),
@@ -154,6 +168,7 @@ function losAjustes() {
 }
 
 const MARCAS = { escrita: '✓', 'por aprobar': '●', falta: '○' };
+const DICHO = { escrita: 'ya en tu texto', 'por aprobar': 'por aprobar', falta: 'por escribir' };
 
 function porDondeVa() {
   const { partes, ahora } = mesa.va,
@@ -173,14 +188,14 @@ function porDondeVa() {
 
 function unaDelIndice({ escena, titulo, como }, escribiendose) {
   const marca = el('span', { class: 'es-marca', 'aria-hidden': 'true' }, escribiendose ? '…' : MARCAS[como]),
-    dice = escribiendose ? 'escribiéndose' : como,
+    dice = escribiendose ? 'escribiéndose' : DICHO[como],
     nombre = `${escena}. ${titulo}`;
   return el(
     'li',
     { class: escribiendose ? 'ahora' : como.replace(' ', '-') },
     marca,
     como === 'escrita'
-      ? el('button', { class: 'es-enlace', title: 'Verla en tu texto', onclick: () => irEditor(escena) }, nombre)
+      ? el('button', { class: 'es-enlace', title: 'Ver en tu texto', onclick: () => irEditor(escena) }, nombre)
       : el('span', { title: dice }, nombre),
     el('span', { class: 'es-oculto' }, ` (${dice})`),
   );
@@ -236,10 +251,12 @@ function laHoja() {
   return [...loQueFallo(), ...loQueToca];
 }
 
-const elPlan = () =>
-  argumenta()
-    ? pintarPlanDeEnsayo(mesa.va.plan, mesa.va.material.notas, mesa.cambios, acciones)
-    : pintarPlan(mesa.va.plan, mesa.cambios, acciones);
+const PLANES = {
+  novela: () => pintarPlan(mesa.va.plan, mesa.cambios, acciones),
+  ensayo: () => pintarPlanDeEnsayo(mesa.va.plan, mesa.va.material.notas, mesa.cambios, acciones),
+  poema: () => pintarPlanDePoemas(mesa.va.plan, mesa.cambios, acciones),
+};
+const elPlan = () => segunGenero(PLANES)();
 
 /** Con algo por aprobar no hace falta «Volver a intentarlo»: al aprobarlo, sigue; y se puede pedir otra cosa. */
 function loQueFallo() {
@@ -266,29 +283,24 @@ function loQueHace() {
   ];
 }
 
-const comoFunciona = () => [
-  el('h1', {}, 'La IA escribe, tú decides'),
-  el(
-    'ol',
-    { class: 'es-pasos' },
-    el('li', {}, el('b', {}, 'Cuentas la idea. '), 'Con dos o tres frases basta.'),
+const comoFunciona = () =>
+  [
+    el('h1', {}, 'La IA escribe, tú decides'),
     el(
-      'li',
-      {},
-      el('b', {}, 'Apruebas el plan. '),
-      argumenta()
-        ? 'Qué defiende, con qué ideas y qué frase de tus documentos respalda cada una. Lo cambias a tu gusto.'
-        : 'Quién sale, qué se oculta y qué pasa en cada escena. Lo cambias a tu gusto.',
+      'ol',
+      { class: 'es-pasos' },
+      el('li', {}, el('b', {}, 'Cuentas la idea. '), 'Con dos o tres frases basta.'),
+      el('li', {}, el('b', {}, 'Apruebas el plan. '), preguntas().elPlan),
+      el(
+        'li',
+        {},
+        el('b', {}, conSuNombre('Apruebas cada escena. ')),
+        'Corriges lo que quieras, pides cambios con tus palabras o pides otra versión.',
+      ),
     ),
-    el(
-      'li',
-      {},
-      el('b', {}, conSuNombre('Apruebas cada escena. ')),
-      'La corriges tú, pides cambios con tus palabras o pides otra versión.',
-    ),
-  ),
-  el('p', {}, 'Nada entra en tu texto hasta que lo apruebas, y siempre lo puedes deshacer.'),
-];
+    versifica() ? el('p', {}, 'La IA propone los versos; las sílabas y las rimas las cuenta Ghostwriter.') : null,
+    el('p', {}, 'Nada entra en tu texto hasta que lo apruebas, y siempre lo puedes deshacer.'),
+  ].filter(Boolean);
 
 function enBlanco() {
   if (falta()) {
@@ -298,7 +310,7 @@ function enBlanco() {
       el(
         'p',
         {},
-        'La IA las escribe siguiendo tu plan y lo que ya está escrito. Se para donde le digas a la izquierda.',
+        'La IA escribe lo que falta siguiendo tu plan y lo que ya hay. Se para donde le digas a la izquierda.',
       ),
     ];
   }

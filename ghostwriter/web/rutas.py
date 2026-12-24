@@ -85,6 +85,8 @@ def acciones(taller, por_pasos):
         "/api/ensayar": taller.cambios.ensayar,
         "/api/comprobar": taller.editor.comprobar,
         "/api/estado_en": taller.editor.estado_en,
+        "/api/analizar": taller.analisis.ver,
+        "/api/rimas": taller.analisis.rimas,
         "/api/guardar": taller.editor.guardar,
         "/api/imagen": taller.carpeta.guardar_imagen,
         "/api/fuente_nueva": taller.fuentes.anadir,

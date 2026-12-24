@@ -5,7 +5,18 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from ghostwriter.lenguaje.modelo import Historia
 from ghostwriter.manuscrito import anotaciones
+
+
+@dataclass(frozen=True)
+class Parte:
+    """La que hay que escribir, para un oficio que tiene su `autor`."""
+
+    historia: Historia
+    ghost: str
+    escena: str
+    versos: int  # cuántos, más o menos, si no lo dice su forma
 
 
 @dataclass(frozen=True)
@@ -15,13 +26,17 @@ class Oficio:
     planea: str  # lo que se le explica antes de pedírselo
     encargar: Callable  # (Idea) -> cómo se le cuenta el encargo
     traducir: Callable  # (plan, Idea, modelo, pedidas) -> algo con .ghost y .errores
-    # Cada parte
-    escribe: str
-    pedido: Callable  # (historia, ghost, parte, estado, palabras) -> lo que se le pide
-    cambia: str  # cómo se le pasa un cambio que pide el autor: lleva {peticion}
-    pule: str  # arreglar unas frases: lleva {prosa} y {frases}
-    reescribe: str  # arreglar la parte entera: lleva {problemas}
+    # Cada parte, si se escribe de un tirón y se corrige después: la prosa
+    escribe: str = ""
+    pedido: Callable | None = None  # (historia, ghost, parte, estado, palabras) -> lo que se le pide
+    cambia: str = ""  # cómo se le pasa un cambio que pide el autor: lleva {peticion}
+    pule: str = ""  # arreglar unas frases: lleva {prosa} y {frases}
+    reescribe: str = ""  # arreglar la parte entera: lleva {problemas}
     temperatura: float = 0.8
+    # Cada parte, si tiene su propia manera de escribirse: un poema va verso a verso
+    autor: Callable | None = None  # (modelo, Parte, decir, semilla) -> algo con escribir() y cambiar(texto, peticion)
+    pide_encargo: bool = False  # si una parte sin «# qué pasa» es una hoja en blanco y no un plan
+    asentar: Callable = lambda plan, idea, desde: plan  # el del modelo, con lo que ya había decidido el autor
     # Lo que cambia si la prosa lleva algo dentro (las citas de un ensayo)
     pule_con_el_pedido: bool = False  # si para arreglar una frase hay que volver a ver qué se puede citar
     reunir: Callable | None = None  # (Idea, modelo, decir) -> lo que hay que leer antes de planear

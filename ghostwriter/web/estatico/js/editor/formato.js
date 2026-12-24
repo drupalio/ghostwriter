@@ -8,6 +8,7 @@ import { loDigoYo } from './citar.js';
 import { comentar } from './lineas.js';
 import { partirCapitulo, partirEscena } from './partir.js';
 import { cursiva, raya } from './prosa.js';
+import { darLicencia } from './verso.js';
 
 const OPCIONES = {
   cursiva,
@@ -25,6 +26,7 @@ const OPCIONES = {
   soliloquio: () => anotarHecho('Habla solo (soliloquio)'),
   mas: () => anotarHecho(null),
   propio: loDigoYo,
+  licencia: darLicencia,
 };
 
 export function usar(opcion) {

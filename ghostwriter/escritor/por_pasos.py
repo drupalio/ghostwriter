@@ -12,6 +12,7 @@ import re
 from ghostwriter.arnes import respuestas, texto
 from ghostwriter.escritor import encargo, oficios, retoques
 from ghostwriter.escritor.borrador import NOMBRE, Borrador, Original, exigir_en_blanco
+from ghostwriter.escritor.escritor import VERSOS as VERSOS_DE_SERIE
 from ghostwriter.escritor.escritor import Escritor
 from ghostwriter.escritor.estado import ERROR, ESPERA, PARADA, PARADAS, PENSANDO, Estado
 from ghostwriter.escritor.modelo import Modelo
@@ -22,6 +23,7 @@ from ghostwriter.manuscrito import anotaciones
 
 ESCENAS = (1, 40)
 PALABRAS = (150, 1500)
+VERSOS = (3, 80)
 # Lo que pide que lo lea el autor aunque haya dicho «sigue mientras no dudes»: el texto no cuenta lo que dice el plan, o
 # cuenta algo que no estaba previsto; en un ensayo, algo que la fuente quizá no dice. Lo demás son mejoras de estilo.
 SON_DUDAS = {"auditor", "sin anotar", "no lo apoya", "sin fuente"}
@@ -47,6 +49,8 @@ class Mesa:
         proyecto, estado = self.original.abrir(), self.estado.leer()
         historia, prosas = lectura.leer(proyecto.ghost), texto.partir(proyecto.md)
         escenas = {ident: escena for ident, escena in historia.escenas.items() if ident not in historia.trasfondos}
+        if not prosas and not oficios.tiene_plan(historia, proyecto.ghost):
+            escenas = {}
         estado["por_aprobar"] = {
             ident: parte
             for ident, parte in estado["por_aprobar"].items()
@@ -293,8 +297,9 @@ class PorPasos:
         with mesa.estado.cambiar() as estado:
             if pide.get("parar") in PARADAS:
                 estado["ajustes"]["parar"] = pide["parar"]
-            if pide.get("palabras"):
-                estado["ajustes"]["palabras"] = _entre(pide["palabras"], PALABRAS)
+            for cuanto, limites in (("palabras", PALABRAS), ("versos", VERSOS)):
+                if pide.get(cuanto):
+                    estado["ajustes"][cuanto] = _entre(pide[cuanto], limites)
 
     def _descartar(self, mesa, _pide):
         """Tira lo que está por aprobar: el plan, o las escenas. La historia no cambia."""
@@ -349,12 +354,13 @@ class PorPasos:
         return decir
 
     def _escritor(self, mesa):
-        palabras = mesa.estado.leer()["ajustes"]["palabras"]
+        ajustes = mesa.estado.leer()["ajustes"]
         return Escritor(
             mesa.borrador,
             NOMBRE,
             Modelo(antes=self._exigir_seguir),
-            palabras=palabras,
+            palabras=ajustes["palabras"],
+            versos=ajustes.get("versos", VERSOS_DE_SERIE),
             decir=self._decir(mesa),
             genero=mesa.genero,
         )

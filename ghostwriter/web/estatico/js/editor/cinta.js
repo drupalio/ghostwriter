@@ -4,6 +4,7 @@ import { $, el, icono } from '../base/dom.js';
 import { fichaNueva } from './anotar.js';
 import { abrirBuscar } from './buscar.js';
 import { guardarEditor } from './guardar.js';
+import { verEnElPanel } from './modos.js';
 import { preferencias, recordar } from './preferencias.js';
 
 const pestanas = () => document.querySelectorAll('#cinta-tabs button');
@@ -34,6 +35,8 @@ const REPETIDOS = {
   guardar: () => guardarEditor(true),
   ficha: fichaNueva,
   fuentes: () => $('vfuentes').click(),
+  analisis: () => verEnElPanel('analisis'),
+  rimas: () => verEnElPanel('rimas'),
 };
 
 export function preparar() {

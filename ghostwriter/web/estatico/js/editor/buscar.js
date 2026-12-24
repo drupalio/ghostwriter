@@ -1,7 +1,9 @@
 /** Buscar y reemplazar en el texto que se ve, sin distinguir mayúsculas. */
 
 import { $, decir, plural } from '../base/dom.js';
+import { estado } from '../base/estado.js';
 import { area, centrarCursor, poner, seleccionar } from './area.js';
+import { cambiarDeTexto } from './ir.js';
 import { escaparTexto } from './resaltado.js';
 
 let encontrados = [], // la posición de cada uno
@@ -20,6 +22,15 @@ export function abrirBuscar(paraReemplazar) {
   $('bus-q').focus();
   $('bus-q').select();
   buscarDesdeElCursor();
+}
+
+/** La busca en el manuscrito y va a la primera que haya desde el cursor. */
+export function buscarPalabra(palabra) {
+  if (estado.editor.cual !== 'md') cambiarDeTexto('md');
+  seleccionar(area().selectionStart);
+  $('bus-q').value = palabra;
+  abrirBuscar(false);
+  if (encontrados.length) ensenarActual();
 }
 
 export function cerrarBuscar() {

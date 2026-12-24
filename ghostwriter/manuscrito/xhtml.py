@@ -190,4 +190,5 @@ def _parrafo(lineas, i, imagenes):
         return "", i
     if IMAGEN_SOLA.fullmatch(texto) and html.startswith("<img"):
         return f"<figure>{html.strip()}</figure>", i
-    return f"<p>{html}</p>", i
+    clase = ' class="versos"' if "<br/>" in html else ""
+    return f"<p{clase}>{html}</p>", i

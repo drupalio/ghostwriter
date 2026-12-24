@@ -8,7 +8,7 @@
 import { api } from '../base/api.js';
 import { $, decir } from '../base/dom.js';
 import { edicion, estado } from '../base/estado.js';
-import { conSuNombre } from '../base/genero.js';
+import { conSuNombre, versifica } from '../base/genero.js';
 import { escuchar } from '../base/sucesos.js';
 import { area, centrarCursor, seleccionar } from './area.js';
 import { pintarBotones } from './botones.js';
@@ -68,6 +68,7 @@ function pintarTexto() {
     { texto } = estado.editor[cual],
     cuadro = area();
   cuadro.parentElement.classList.toggle('prosa', cual === 'md');
+  cuadro.parentElement.classList.toggle('en-verso', cual === 'md' && versifica());
   if (cuadro.value !== texto) cuadro.value = texto;
   cuadro.readOnly = cual === 'md' && deWord;
   cuadro.title = cuadro.readOnly ? 'Este texto sale de Word: escribe las anotaciones en Fichas y reglas' : '';
@@ -102,4 +103,5 @@ export function preparar() {
   escuchar('comprobado', alComprobar);
   escuchar('otro texto', pintarEditor);
   escuchar('cursor', pintarPanel);
+  escuchar('otro panel', pintarPanel);
 }

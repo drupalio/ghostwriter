@@ -9,8 +9,13 @@ export const sinAnotaciones = (texto) =>
     .replace(/\n{3,}/g, '\n\n')
     .replace(/\[\[.*?\]\]/g, '');
 
+/** Cada línea, en la suya: en un poema, un salto de línea es un verso nuevo. */
+export const conSaltos = (texto) => texto.replace(/(\S)[ \t]*$/gm, '$1' + SALTO);
+
 export const escaparHtml = (texto) =>
   texto.replace(/[&<>"]/g, (letra) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[letra]);
+
+const SALTO = '  '; // dos espacios al final de una línea
 
 // Los bloques: cada uno mira las líneas a partir de la `i` y, si empieza ahí, devuelve [su HTML, la línea siguiente]
 
@@ -95,11 +100,11 @@ function cita(lineas, i) {
 
 function parrafo(lineas, i) {
   const fin = mientras(lineas, i + 1, (linea) => linea.trim() && !NO_ES_PARRAFO.test(linea) && !SEPARADOR.test(linea));
-  const texto = lineas
-    .slice(i, fin)
-    .map((linea) => linea.trim())
-    .join(' ');
-  return [`<p>${enLinea(texto)}</p>`, fin];
+  const suyas = lineas.slice(i, fin),
+    enVerso = suyas.slice(0, -1).some((linea) => linea.endsWith(SALTO)),
+    texto = suyas.map((linea) => enLinea(linea.trim()));
+  if (enVerso) return [`<p class="versos">${texto.join('<br>\n')}</p>`, fin];
+  return [`<p>${enLinea(suyas.map((linea) => linea.trim()).join(' '))}</p>`, fin];
 }
 
 /** Una lista, con sus listas de dentro: lo que está más a la derecha es de la viñeta de antes. */

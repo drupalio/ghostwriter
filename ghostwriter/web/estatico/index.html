@@ -27,6 +27,8 @@
     <link rel="stylesheet" href="/css/editor.css" />
     <link rel="stylesheet" href="/css/cinta.css" />
     <link rel="stylesheet" href="/css/previa.css" />
+    <link rel="stylesheet" href="/css/verso.css" />
+    <link rel="stylesheet" href="/css/analisis.css" />
     <link rel="stylesheet" href="/css/ayuda.css" />
     <script type="module" src="/js/principal.js"></script>
   </head>
@@ -263,7 +265,7 @@
           title="Cuentas la idea, la IA de este equipo escribe y tú apruebas el plan y cada escena">
           Escribir con IA
         </button>
-        <button id="vtexto" aria-pressed="false" title="Cada escena, con lo que se sabe de ella">Escenas</button>
+        <button id="vtexto" aria-pressed="false" title="El texto de cada escena y sus avisos">Escenas</button>
         <button id="vfuentes" hidden aria-pressed="false" title="Tus documentos, lo que copias de ellos y lo que quieres demostrar">
           Fuentes
         </button>
@@ -288,14 +290,14 @@
       <details class="menu" id="menu">
         <summary>Más</summary>
         <div class="lista">
-          <small class="de-novela">Asistente (IA)</small>
+          <small data-solo="novela">Asistente (IA)</small>
           <button
             id="m-preguntar"
-            class="de-novela"
+            data-solo="novela"
             title="Pregunta lo que quieras sobre tu historia: quién sabe qué, qué habría que releer si cambias algo, qué queda pendiente">
             Preguntar sobre la historia…
           </button>
-          <button id="leer" class="de-novela">Leer manuscrito con IA…</button>
+          <button id="leer" data-solo="novela">Leer manuscrito con IA…</button>
           <small>Versiones</small>
           <button id="m-versiones">Versiones y borradores…</button>
           <button id="m-copia">Copia de seguridad…</button>
@@ -303,7 +305,7 @@
           <small>Archivo</small>
           <button
             id="m-saga"
-            class="de-novela"
+            data-solo="novela"
             title="Junta varias historias como libros de una misma obra y comprueba que encajan entre sí">
             Nueva saga…
           </button>
@@ -324,7 +326,7 @@
           <h2 id="tavisos">Avisos</h2>
           <div id="avisos"></div>
         </section>
-        <section class="de-novela">
+        <section data-solo="novela">
           <h2>Médium: al empezar esta escena</h2>
           <div id="medium"></div>
         </section>
@@ -368,7 +370,7 @@
                     Cursiva
                   </button>
                   <button
-                    class="gr de-novela"
+                    class="gr" data-solo="novela"
                     data-f="dialogo"
                     data-i="g:—"
                     title="Raya de diálogo: al empezar la línea abre el diálogo; dentro, abre o cierra un inciso (Alt+-)">
@@ -382,14 +384,14 @@
                     Nota
                   </button>
                   <button
-                    class="gr de-novela"
+                    class="gr" data-solo="novela"
                     data-f="soliloquio"
                     data-i="g:💭"
                     title="Habla para sí o dice un aparte: lo que revela lo sabe el lector, ningún otro personaje">
                     Soliloquio
                   </button>
                 </div>
-                <div class="nombre">Prosa</div>
+                <div class="nombre">Texto</div>
               </div>
               <div class="g">
                 <div class="bs">
@@ -410,7 +412,7 @@
                 </div>
                 <div class="nombre">Estructura</div>
               </div>
-              <div class="g de-ensayo">
+              <div class="g" data-solo="ensayo">
                 <div class="bs">
                   <button
                     class="gr"
@@ -425,7 +427,7 @@
                 </div>
                 <div class="nombre">Citar</div>
               </div>
-              <div class="g de-novela">
+              <div class="g" data-solo="novela">
                 <div class="bs">
                   <button class="gr" data-f="cuando" data-i="calendario" title="Cuándo pasa la escena">Cuándo</button>
                   <button class="gr" data-f="donde" data-i="lugar" title="Dónde pasa la escena">Dónde</button>
@@ -453,11 +455,26 @@
                     <button class="pq" data-acc="reemplazar" data-i="g:⇄" title="Buscar y reemplazar (Cmd+Alt+F)">
                       Reemplazar
                     </button>
+                    <button
+                      class="pq"
+                      data-solo="poema"
+                      data-acc="rimas"
+                    data-i="g:♪"
+                    title="Palabras que riman con el verso del cursor y caben en su medida">
+                    Rimas
+                  </button>
+                    <button
+                      class="pq"
+                      data-acc="analisis"
+                      data-i="g:∑"
+                      title="Tu texto en números, sin IA: ritmo de las frases, repeticiones y cómo suena">
+                      Análisis
+                    </button>
                   </div>
                 </div>
-                <div class="nombre">Buscar</div>
+                <div class="nombre">Buscar y revisar</div>
               </div>
-              <div class="g de-novela">
+              <div class="g" data-solo="novela">
                 <div class="bs">
                   <button
                     class="gr"
@@ -497,7 +514,7 @@
                 </div>
                 <div class="nombre">Estructura</div>
               </div>
-              <div class="g de-novela">
+              <div class="g" data-solo="novela">
                 <div class="bs">
                   <button class="gr" data-f="dialogo" data-i="g:—" title="Raya de diálogo o de inciso (Alt+-)">
                     Raya
@@ -526,7 +543,19 @@
               </div>
             </div>
             <div class="panelc" data-p="anotar" hidden>
-              <div class="g de-ensayo">
+              <div class="g" data-solo="poema">
+                <div class="bs">
+                  <button
+                    class="gr"
+                    data-f="licencia"
+                    data-i="g:✓"
+                    title="El verso del cursor se sale de la forma a propósito: deja de avisar">
+                    Va así a propósito
+                  </button>
+                </div>
+                <div class="nombre">El verso</div>
+              </div>
+              <div class="g" data-solo="ensayo">
                 <div class="bs">
                   <button
                     class="gr"
@@ -541,7 +570,7 @@
                 </div>
                 <div class="nombre">Citar</div>
               </div>
-              <div class="g de-novela">
+              <div class="g" data-solo="novela">
                 <div class="bs">
                   <button class="gr" data-f="cuando" data-i="calendario" title="Cuándo pasa la escena">Cuándo</button>
                   <button class="gr" data-f="donde" data-i="lugar" title="Dónde pasa la escena">Dónde</button>
@@ -549,7 +578,7 @@
                 </div>
                 <div class="nombre">La escena</div>
               </div>
-              <div class="g de-novela">
+              <div class="g" data-solo="novela">
                 <div class="bs">
                   <button class="gr" data-f="edad" data-i="g:⏳" title="La edad de un personaje">Edad</button>
                   <button class="gr" data-f="muere" data-i="g:✝" title="Alguien muere en esta escena">Muere</button>
@@ -573,7 +602,7 @@
                 </div>
                 <div class="nombre">Personajes</div>
               </div>
-              <div class="g de-novela">
+              <div class="g" data-solo="novela">
                 <div class="bs">
                   <button
                     class="gr"
@@ -719,7 +748,7 @@
                     </button>
                   </div>
                 </div>
-                <div class="nombre">Exportar como<span class="de-novela"> · sin anotaciones ni notas</span><span class="de-ensayo"> · con notas al pie y bibliografía</span></div>
+                <div class="nombre">Exportar como<span data-solo="novela"> · sin anotaciones ni notas</span><span data-solo="ensayo"> · con notas al pie y bibliografía</span><span data-solo="poema"> · con el título de cada poema</span></div>
               </div>
             </div>
           </div>
@@ -752,6 +781,14 @@
           <input type="file" id="ed-fichero" hidden />
         </div>
         <div class="panel">
+          <div id="ed-modos" role="tablist" aria-label="Qué enseña el panel">
+            <button role="tab" data-modo="aqui">Aquí</button>
+            <button role="tab" data-modo="rimas" data-solo="poema">Rimas</button>
+            <button role="tab" data-modo="analisis">Análisis</button>
+          </div>
+          <section id="ed-p-rimas" role="tabpanel" aria-label="Rimas" hidden></section>
+          <section id="ed-p-analisis" role="tabpanel" aria-label="Análisis" hidden></section>
+          <div id="ed-p-aqui" role="tabpanel" aria-label="Aquí">
           <section id="ed-paleta"></section>
           <section>
             <h2 id="ed-tit">Aquí</h2>
@@ -764,9 +801,12 @@
             <summary id="ed-tavisos">Toda la historia</summary>
             <h2>Avisos</h2>
             <div id="ed-lista"></div>
-            <h2>Por demostrar</h2>
-            <div id="ed-pend"></div>
+            <div id="ed-demostrar">
+              <h2>Por demostrar</h2>
+              <div id="ed-pend"></div>
+            </div>
           </details>
+          </div>
         </div>
       </div>
       <div id="mapa" hidden></div>

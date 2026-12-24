@@ -7,6 +7,7 @@ from pathlib import Path
 from ghostwriter.lenguaje.generos import GENEROS
 from ghostwriter.nucleo.motor import TURNO
 from ghostwriter.saga.formato import EXTENSION
+from ghostwriter.taller.analisis import Analisis
 from ghostwriter.taller.biblioteca import Biblioteca
 from ghostwriter.taller.cambios import Cambios
 from ghostwriter.taller.carpeta import Carpeta
@@ -28,6 +29,7 @@ from ghostwriter.taller.tareas import Tareas
 from ghostwriter.taller.versionado import Versionado
 from ghostwriter.taller.word import Word
 from ghostwriter.versiones.versiones import Versiones
+from ghostwriter.verso.formas import FORMAS
 
 
 class Taller:
@@ -60,6 +62,7 @@ class Taller:
             self.ideas,
         )
         self.revisiones = Revisiones(self.carpeta, self.biblioteca)
+        self.analisis = Analisis(self.carpeta, self.biblioteca)
         self.editor = Editor(self.carpeta, self.historial, self.biblioteca, self.sagas, self.revisiones, self.turno)
         self.cambios = Cambios(self.carpeta, self.historial, self.biblioteca, self.historias)
         self.fuentes = Fuentes(self.carpeta, self.historial, self.historias)
@@ -99,5 +102,6 @@ class Taller:
             "generos": [
                 {"clave": genero.clave, "nombre": genero.nombre, "para": genero.para} for genero in GENEROS.values()
             ],
+            "formas": [{"clave": forma.clave, "nombre": forma.nombre, "dice": forma.dice} for forma in FORMAS.values()],
             "tarea": self.tareas.actual,
         }

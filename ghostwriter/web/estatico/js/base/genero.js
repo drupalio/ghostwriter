@@ -1,30 +1,69 @@
 /**
- * Qué clase de texto es el que está abierto, y cómo llama a sus partes: «escena» en una novela, «sección» en un ensayo.
+ * Qué clase de texto es el que está abierto, y cómo llama a sus partes: «escena» en una novela, «sección» en un ensayo,
+ * «poema» en un poemario.
  *
  * Los mensajes se escriben hablando de escenas y conSuNombre() les pone el suyo; lo mismo hace con los del programa
- * ghostwriter/lenguaje/generos.py. En index.html, lo que lleva la clase «de-novela» o «de-ensayo» solo sale en ese
- * género, y los demás rótulos que hablan de escenas los cambia rotular().
+ * ghostwriter/lenguaje/generos.py. En index.html, lo que lleva data-solo="novela ensayo" solo sale en esos géneros, y
+ * los demás rótulos que hablan de escenas los cambia rotular().
  */
 
 import { estado } from './estado.js';
 
-const NOVELA = { clave: 'novela', parte: 'escena', partes: 'escenas', argumenta: false };
+const NOVELA = {
+  clave: 'novela',
+  parte: 'escena',
+  partes: 'escenas',
+  masculino: null,
+  cuenta: true,
+  argumenta: false,
+  versifica: false,
+};
 
 const genero = () => estado.historia?.genero ?? NOVELA;
+
+/** ¿Cuenta una historia, con personajes y lugares? */
+export const cuenta = () => genero().cuenta;
 
 /** ¿Se apoya en documentos lo que dice? */
 export const argumenta = () => genero().argumenta;
 
+/** ¿Está en verso? */
+export const versifica = () => genero().versifica;
+
+/** Lo que toque de una tabla que tiene una entrada para cada género: segunGenero({ novela, ensayo, poema }). */
+export const segunGenero = (tabla) => tabla[genero().clave];
+
+/** Cómo se llama el botón del archivo .ghost. */
+const FICHAS = { novela: 'Fichas y reglas', ensayo: 'Fuentes y plan', poema: 'Formas y plan' };
+
 /** Un mensaje nuestro (no del autor), con el nombre que este género da a sus partes. */
 export function conSuNombre(mensaje) {
-  const { parte, partes } = genero();
+  const { parte, partes, masculino } = genero();
   if (parte === NOVELA.parte) return mensaje;
-  return mensaje
-    .replaceAll('Fichas y reglas', 'Fuentes y plan')
-    .replace(/(^|[^\p{L}])([Ee])scena(s?)(?!\p{L})/gu, (_, antes, letra, varias) => {
-      const suyo = varias ? partes : parte;
-      return antes + (letra === 'E' ? suyo[0].toUpperCase() + suyo.slice(1) : suyo);
-    });
+  const trozos = mensaje.replaceAll(FICHAS.novela, segunGenero(FICHAS)).split(/(\p{L}+)/u); // los impares son palabras
+  for (let i = 1; i < trozos.length; i += 2) {
+    if (!/^escenas?$/i.test(trozos[i])) continue;
+    trozos[i] = comoEste(trozos[i], trozos[i].endsWith('s') ? partes : parte);
+    if (masculino) concordar(trozos, i, masculino);
+  }
+  return trozos.join('');
+}
+
+const comoEste = (modelo, palabra) =>
+  modelo[0] === modelo[0].toUpperCase() ? palabra[0].toUpperCase() + palabra.slice(1) : palabra;
+
+/** «la escena nueva» → «el poema nuevo», y «de la escena» → «del poema». Solo lo que va pegado a la palabra `i`. */
+function concordar(trozos, i, masculino) {
+  const cambia = (j, hueco) => {
+    const suyo = trozos[hueco] === ' ' && masculino[trozos[j].toLowerCase()];
+    if (suyo) trozos[j] = comoEste(trozos[j], suyo);
+    return !!suyo;
+  };
+  let primera = i;
+  while (cambia(primera - 2, primera - 1)) primera -= 2;
+  for (let j = i + 2; cambia(j, j - 1); j += 2);
+  const contrae = /^el$/i.test(trozos[primera]) && trozos[primera - 1] === ' ' && /^(de|a)$/i.test(trozos[primera - 2]);
+  if (contrae) trozos.splice(primera - 1, 2, '', 'l');
 }
 
 // Los rótulos de index.html
@@ -50,10 +89,13 @@ function buscarRotulos(elemento) {
 }
 
 export function rotular() {
-  document.body.classList.toggle('argumenta', argumenta());
+  const { clave } = genero();
+  for (const parte of document.querySelectorAll('[data-solo]'))
+    parte.classList.toggle('de-otro-genero', !parte.dataset.solo.split(' ').includes(clave));
   for (const { dice, poner } of rotulos) poner(conSuNombre(dice));
 }
 
 export function preparar() {
   document.querySelectorAll(ROTULOS).forEach(buscarRotulos);
+  rotular();
 }

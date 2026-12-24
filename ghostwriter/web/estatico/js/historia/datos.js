@@ -13,6 +13,9 @@ export const ideasDe = (id) =>
     .filter(({ verbo, args }) => verbo === 'debe' && args[0] === 'sostiene')
     .map((hecho) => ({ hecho, idea: estado.historia.ideas.find(({ nombre }) => nombre === hecho.args[1]) }));
 
+/** Un poema con sus versos medidos; undefined si aún no tiene. */
+export const poemaDe = (id) => estado.historia.poemas.find((poema) => poema.escena === id);
+
 /** Las líneas de los hechos que se contradicen. */
 export const enChoque = () =>
   new Set(

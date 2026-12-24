@@ -8,27 +8,19 @@ auditor (revision/auditor_de_fuentes.py), solo como aviso.
 from __future__ import annotations
 
 import re
-from typing import NamedTuple
 
 from ghostwriter.fuentes import cifras, documentos, literal
 from ghostwriter.lenguaje import sintaxis
 from ghostwriter.lenguaje.modelo import ErrorGhost
 from ghostwriter.manuscrito import anotaciones, partes, prosa
+from ghostwriter.manuscrito.avisos import Aviso
 
+# FALSO: no es verdad que lo diga. SIN_FUENTE: no se sabe quién lo dice. SUELTO: sobra o falta algo.
 FALSO, SIN_FUENTE, SUELTO = "falso", "sin_fuente", "suelto"
 ENTRE_COMILLAS = re.compile(r"«([^»]+)»|“([^”]+)”|\"([^\"\n]+)\"")
 DE_CITA = 5  # palabras: unas comillas más cortas suelen ser un título o una palabra dicha con retintín
 ANOTADO = re.compile(r"\[\[\s*(cita|propio)\b([^\]]*)\]\]")
 NO_ES_TEXTO = re.compile(r"(?m)^[ \t]*(#.*|::.*|\*\*\d+\.\*\*|\d+[.)](?=\s)|!\[[^\]]*\]\([^)]*\))")
-
-
-class Aviso(NamedTuple):
-    clase: str  # FALSO: no es verdad que lo diga; SIN_FUENTE: no se sabe quién lo dice; SUELTO: sobra o falta algo
-    motivo: str
-    hechos: list = []
-    parte: str | None = None
-    frase: str = ""  # la del texto, si el aviso es del texto
-    sitio: tuple | None = None  # (línea, desde, hasta) en el texto, como los de las anotaciones
 
 
 def comprobar(historia, md, carpeta):

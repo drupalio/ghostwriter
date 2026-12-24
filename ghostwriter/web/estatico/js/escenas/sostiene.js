@@ -2,6 +2,7 @@
 
 import { el } from '../base/dom.js';
 import { estado } from '../base/estado.js';
+import { conSuNombre } from '../base/genero.js';
 import { pintar } from '../base/pantalla.js';
 import { actuar, cambiar } from '../historia/cambios.js';
 import { ideasDe } from '../historia/datos.js';
@@ -44,9 +45,10 @@ const elegirIdea = (escena, ideas) =>
     ...ideas.map(({ nombre, texto }) => el('option', { value: nombre }, texto)),
   );
 
-export const sinSecciones = () => [
-  el('h1', {}, 'Aún no hay secciones'),
-  el('p', { class: 'dato' }, 'Puedes crearlas tú a la izquierda, o dejar que la IA te proponga un plan.'),
+/** Cuando el texto está vacío: qué se puede hacer. */
+export const sinPartes = () => [
+  el('h1', {}, conSuNombre('Aún no hay escenas')),
+  el('p', { class: 'dato' }, 'Empieza a la izquierda, con «+», o deja que la IA te proponga un plan.'),
   el(
     'button',
     {

@@ -2,9 +2,9 @@
 
 import { $ } from '../base/dom.js';
 import { estado } from '../base/estado.js';
-import { argumenta } from '../base/genero.js';
+import { segunGenero } from '../base/genero.js';
 import { area } from './area.js';
-import { aHtml } from './markdown.js';
+import { aHtml, conSaltos } from './markdown.js';
 import { preferencias } from './preferencias.js';
 
 export function mostrarPrevia() {
@@ -15,8 +15,8 @@ export function mostrarPrevia() {
 
 export function pintarPrevia() {
   if ($('ed-previa').hidden) return;
-  const { texto } = estado.editor.md;
-  $('ed-previa').innerHTML = aHtml(argumenta() ? conLlamadas(texto) : texto);
+  const preparado = segunGenero({ novela: (texto) => texto, ensayo: conLlamadas, poema: conSaltos });
+  $('ed-previa').innerHTML = aHtml(preparado(estado.editor.md.texto));
   llevarPrevia();
 }
 

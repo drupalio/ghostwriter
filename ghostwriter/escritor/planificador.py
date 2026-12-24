@@ -62,9 +62,8 @@ class Planificador:
         pedidas = None if desde else idea.escenas  # al cambiarlo, el autor puede querer más o menos
         for intento in range(1, intentos + 1):
             self.decir(f"Plan, versión {intento}: el modelo lo está pensando…")
-            propuesta = self.probar(
-                self.modelo.plan(mensajes, self.oficio.esquema, semilla=semilla + intento), idea, pedidas
-            )
+            plan = self.modelo.plan(mensajes, self.oficio.esquema, semilla=semilla + intento)
+            propuesta = self.probar(self.oficio.asentar(plan, idea, desde), idea, pedidas)
             if not propuesta.problemas:
                 propuesta.dudas = self.oficio.dudar(self._historia(), self.modelo)
                 con_dudas += 1
@@ -82,7 +81,8 @@ class Planificador:
             return mejor
         if mejor is not propuesta:
             self.probar(mejor.plan, idea, pedidas)  # se queda declarado el mejor, no el último
-        self.decir(f"Plan aceptado: «{mejor.plan.get('titulo')}», {len(self._historia().escenas)} escenas.")
+        cuantas = len(self._historia().escenas)
+        self.decir(f"Plan aceptado: «{mejor.plan.get('titulo')}», {cuantas} escena{'s' if cuantas != 1 else ''}.")
         return mejor
 
     def _historia(self):
@@ -158,7 +158,7 @@ class Planificador:
 
     def _como_escrito(self, historia, ghost):
         prosas = {
-            escena: "(por escribir)\n" + "\n".join(encargo.como_escrita(historia, ghost, escena))
+            escena: "<!-- por escribir -->\n" + "\n".join(encargo.como_escrita(historia, ghost, escena))
             for escena in historia.escenas
         }
         return self.arnes.supuesto(self.proyecto, ghost, texto.montar(historia, prosas))

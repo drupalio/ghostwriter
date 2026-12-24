@@ -1,13 +1,14 @@
 /**
  * La paleta: un personaje, lugar u objeto se arrastra a una frase del texto y queda anotado ahí. En un ensayo, lo que se
- * arrastra son las notas copiadas de los documentos, y la frase queda citándolas.
+ * arrastra son las notas copiadas de los documentos, y la frase queda citándolas. En un poema se elige su forma.
  */
 
 import { $, el, icono } from '../base/dom.js';
 import { estado } from '../base/estado.js';
-import { argumenta } from '../base/genero.js';
+import { segunGenero } from '../base/genero.js';
 import { pintar, soltar } from '../base/pantalla.js';
 import { citar } from './citar.js';
+import { laForma } from './forma.js';
 import { enManuscrito } from './textos.js';
 import { entrecomillar } from '../formularios/opciones.js';
 
@@ -17,23 +18,32 @@ const TIPOS_DE_FICHA = {
   objeto: { palabra: 'muestra', dice: 'se ve en la escena' },
 };
 
+/** Cada una dice con qué datos se pinta y qué partes tiene: { datos, partes() }. */
+const PALETAS = { novela: lasFichas, ensayo: lasNotas, poema: laForma };
+
 let pintada = null; // con qué datos, para no rehacerla con cada tecla
 
 export function pintarPaleta() {
   if (!estado.editor || !estado.historia) return;
-  if (argumenta()) return pintarNotas();
-  const { personajes, lugares, objetos } = estado.historia,
-    { cual, deWord } = estado.editor,
-    esta = [cual, deWord, personajes, lugares, objetos].join('|');
+  const { datos, partes } = segunGenero(PALETAS)(),
+    esta = JSON.stringify([estado.historia.archivo, estado.editor.cual, ...datos]);
   if (esta === pintada) return;
   pintada = esta;
-  $('ed-paleta').replaceChildren(
-    el('h2', {}, 'Arrastra al texto'),
-    el('p', { class: 'dato', style: 'margin:0 0 4px' }, dondeSoltar()),
-    ...grupo('Personajes', 'persona', personajes, 'Ninguno todavía: «Nueva ficha…».'),
-    ...grupo('Lugares', 'lugar', lugares, 'Ninguno todavía.'),
-    ...(objetos.length ? grupo('Objetos', 'objeto', objetos) : []),
-  );
+  $('ed-paleta').replaceChildren(...partes().filter(Boolean));
+}
+
+function lasFichas() {
+  const { personajes, lugares, objetos } = estado.historia;
+  return {
+    datos: [estado.editor.deWord, personajes, lugares, objetos],
+    partes: () => [
+      el('h2', {}, 'Arrastra al texto'),
+      el('p', { class: 'dato', style: 'margin:0 0 4px' }, dondeSoltar()),
+      ...grupo('Personajes', 'persona', personajes, 'Ninguno todavía: «Nueva ficha…».'),
+      ...grupo('Lugares', 'lugar', lugares, 'Ninguno todavía.'),
+      ...(objetos.length ? grupo('Objetos', 'objeto', objetos) : []),
+    ],
+  };
 }
 
 function dondeSoltar() {
@@ -77,19 +87,19 @@ function ficha(tipo, nombre) {
 
 // Las notas de un ensayo
 
-function pintarNotas() {
-  const { notas, fuentes } = estado.historia,
-    estas = JSON.stringify([estado.editor.cual, notas, fuentes]);
-  if (estas === pintada) return;
-  pintada = estas;
-  $('ed-paleta').replaceChildren(
-    el('h2', {}, 'Tus notas'),
-    el('p', { class: 'dato', style: 'margin:0 0 4px' }, notas.length ? COMO_SE_CITA : SIN_NOTAS),
-    ...fuentes.flatMap(({ nombre, referencia }) => {
-      const suyas = notas.filter(({ fuente }) => fuente === nombre);
-      return suyas.length ? [el('h3', {}, referencia), ...suyas.map(unaNota)] : [];
-    }),
-  );
+function lasNotas() {
+  const { notas, fuentes } = estado.historia;
+  return {
+    datos: [notas, fuentes],
+    partes: () => [
+      el('h2', {}, 'Tus notas'),
+      el('p', { class: 'dato', style: 'margin:0 0 4px' }, notas.length ? COMO_SE_CITA : SIN_NOTAS),
+      ...fuentes.flatMap(({ nombre, referencia }) => {
+        const suyas = notas.filter(({ fuente }) => fuente === nombre);
+        return suyas.length ? [el('h3', {}, referencia), ...suyas.map(unaNota)] : [];
+      }),
+    ],
+  };
 }
 
 const COMO_SE_CITA = 'Pon el cursor en una frase y pulsa la nota que la respalda, o arrástrala hasta ella.';

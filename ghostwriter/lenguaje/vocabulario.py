@@ -141,6 +141,7 @@ RESERVADAS = set(SUCESOS) | EN_ESCENA | DECLARA
 # Las de un texto que argumenta. No están entre las reservadas: una novela puede tener una propiedad «nota».
 ARGUMENTOS_EN_PARTE = frozenset({"cita", "sostiene", "propio"})
 ARGUMENTOS = ARGUMENTOS_EN_PARTE | {"fuente", "nota", "idea", "tesis"}
+VERSOS = frozenset({"forma", "licencia"})  # las de un poema; tampoco están reservadas
 # Lo que una ley puede preguntar de una escena. Los sucesos pasan en ella; los estados valen en ella.
 EVENTOS_LEY = {
     "muere": ["personaje"],

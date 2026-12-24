@@ -12,6 +12,7 @@ from ghostwriter.manuscrito import anotaciones, notas_al_pie, paginas
 W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
 EN_ALTO = '<w:rPr><w:vertAlign w:val="superscript"/></w:rPr>'
 TITULO = re.compile(r"(#{2,6})\s+(.*)")
+SALTO = re.compile(r" {2,}\n")
 VINETA = re.compile(r"\s*([-*+]|\d+[.)])\s+((?:.|\n)*)")
 XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
 OFICINA = "application/vnd.openxmlformats-officedocument.wordprocessingml"
@@ -88,6 +89,7 @@ ESTILOS = (
             _estilo(
                 "Quote", "Quote", '<w:spacing w:before="120" w:after="240"/><w:ind w:left="567" w:firstLine="0"/>', ""
             ),
+            _estilo("Verso", "Verso", '<w:keepLines/><w:spacing w:after="240"/><w:ind w:firstLine="0"/>', ""),
             _estilo(
                 "FootnoteText",
                 "footnote text",
@@ -119,6 +121,7 @@ def _parrafo(texto, estilo=None, delante=""):
             trozo, formato = trozo[1:-1], "<w:rPr><w:i/></w:rPr>"
         if trozo:
             trozo = escape(re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", trozo))
+            trozo = trozo.replace("\n", '</w:t><w:br/><w:t xml:space="preserve">')
             trozos.append(f'<w:r>{formato}<w:t xml:space="preserve">{trozo}</w:t></w:r>')
     propiedades = f'<w:pPr><w:pStyle w:val="{estilo}"/></w:pPr>' if estilo else ""
     return f"<w:p>{propiedades}{''.join(trozos)}</w:p>"
@@ -135,16 +138,17 @@ def a_word(texto, titulo):
         elif escena and antes_escena:
             cuerpo.append(_parrafo("* * *".replace("*", "∗"), "Separador"))
         previo, antes_escena = capitulo, escena
-        cuerpo += [_parrafo(" ".join(p.split())) for p in _parrafos(prosa)]
+        cuerpo += [_de_corrido(parrafo) for parrafo in _parrafos(prosa)]
     return _documento(cuerpo)
 
 
-def ensayo_a_word(texto, titulo):
-    """Un texto ya listo para publicar (fuentes/publicar.py): con títulos ## y notas al pie."""
+def publicado_a_word(texto, titulo, en_verso=False):
+    """Un texto ya listo para el lector (textos/publicar.py): con títulos ##, notas al pie y versos. `en_verso`: todo
+    él, también las estrofas de un verso solo."""
     texto, notas = notas_al_pie.separar(texto)
     cuerpo = [_parrafo(titulo, "Title")]
     for bloque in _parrafos(re.sub(r"\A\s*# .*", "", texto)):
-        cuerpo += _bloque(bloque)
+        cuerpo += _bloque(bloque, en_verso)
     return _documento(cuerpo, notas)
 
 
@@ -152,20 +156,26 @@ def _parrafos(texto):
     return [parrafo for parrafo in re.split(r"\n\s*\n", texto) if parrafo.strip()]
 
 
-def _bloque(bloque):
+def _bloque(bloque, en_verso=False):
     """Un título, una lista, una cita larga o un párrafo."""
     lineas = [linea.strip() for linea in bloque.strip().split("\n")]
     if titulo := TITULO.fullmatch(lineas[0]):
         resto = "\n".join(lineas[1:])
         return [
             _parrafo(titulo[2], "Heading1" if len(titulo[1]) == 2 else "Heading2"),
-            *(_bloque(resto) if resto else []),
+            *(_bloque(resto, en_verso) if resto else []),
         ]
     if VINETA.match(lineas[0]):
         return [_vineta(elemento) for elemento in re.split(r"\n(?=\s*(?:[-*+]|\d+[.)])\s)", bloque.strip())]
     if all(linea.startswith(">") for linea in lineas):
         return [_parrafo(" ".join(linea.lstrip("> ") for linea in lineas), "Quote")]
-    return [_parrafo(" ".join(lineas))]
+    return [_de_corrido(bloque, en_verso)]
+
+
+def _de_corrido(parrafo, en_verso=False):
+    """Un párrafo; si lleva saltos de línea (dos espacios al final), son versos."""
+    renglones = [" ".join(renglon.split()) for renglon in SALTO.split(parrafo.strip())]
+    return _parrafo("\n".join(renglones), "Verso" if en_verso or len(renglones) > 1 else None)
 
 
 def _vineta(elemento):

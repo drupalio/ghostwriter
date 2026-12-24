@@ -2,10 +2,10 @@
 
 import { $, decir, el } from '../base/dom.js';
 import { edicion, estado, libre, sucio } from '../base/estado.js';
-import { argumenta, conSuNombre } from '../base/genero.js';
+import { conSuNombre, cuenta, segunGenero, versifica } from '../base/genero.js';
 import { pintar } from '../base/pantalla.js';
 import { organizar } from './organizar.js';
-import { loQueSostiene, sinSecciones } from './sostiene.js';
+import { loQueSostiene, sinPartes } from './sostiene.js';
 import { cuandoOcurre } from './tiempo.js';
 import { hechoNuevo } from '../formularios/formulario.js';
 import { ESCENA, FICHA } from '../formularios/tablas.js';
@@ -18,7 +18,7 @@ import { tareaIA } from '../historia/tareas.js';
 export function pintarCentro() {
   const escena = escenaDe(estado.escena),
     hechos = deEscena(estado.escena);
-  if (argumenta()) return pintarSeccion(escena);
+  if (!cuenta()) return pintarParte(escena);
   $('centro').replaceChildren(
     el('h1', {}, escena ? escena.titulo : 'Fichas'),
     el('p', { class: 'dato' }, escena ? datosDe(escena) : 'Lo que vale para toda la historia'),
@@ -36,13 +36,13 @@ export function pintarCentro() {
   if (estado.editando) $('centro').querySelector('.hecho input')?.focus();
 }
 
-/** Una sección de un ensayo: su texto y las ideas que sostiene. */
-function pintarSeccion(seccion) {
-  if (!seccion) return $('centro').replaceChildren(...sinSecciones());
+/** Una sección de un ensayo, con las ideas que sostiene, o un poema. */
+function pintarParte(parte) {
+  if (!parte) return $('centro').replaceChildren(...sinPartes());
   $('centro').replaceChildren(
-    el('h1', {}, seccion.titulo),
-    ...(estado.borrador ? editorDeTexto() : textoDe(seccion, [])),
-    ...loQueSostiene(seccion),
+    el('h1', {}, parte.titulo),
+    ...(estado.borrador ? editorDeTexto() : textoDe(parte, [])),
+    ...segunGenero({ ensayo: loQueSostiene, poema: () => [] })(parte),
   );
 }
 
@@ -92,13 +92,13 @@ function textoDe(escena, hechos) {
       : el(
           'p',
           { class: 'dato' },
-          conSuNombre('Esta escena aún no está escrita. En «Escribir con IA» la puede escribir la IA.'),
+          conSuNombre('Esta escena está por escribir: hazlo tú en «Escribir» o pídeselo a la IA en «Escribir con IA».'),
         ),
     el(
       'div',
       { class: 'acciones' },
       prosa && !origen ? el('button', { onclick: () => editarTexto(escena) }, 'Editar texto') : null,
-      ...(argumenta() ? [] : losDeUnaEscena(prosa)),
+      ...(cuenta() ? losDeUnaEscena(prosa) : []),
       origen ? null : el('button', { onclick: organizar }, 'Organizar…'),
     ),
   ];
@@ -115,7 +115,7 @@ function prosaMarcada(texto, hechos) {
   const rojo = enChoque(),
     esElegido = (cita) => cita.hecho.linea === estado.linea,
     citas = hechos.map((hecho) => buscarCita(texto, hecho)).filter(Boolean),
-    prosa = el('div', { class: 'prosa' });
+    prosa = el('div', { class: versifica() ? 'prosa en-verso' : 'prosa' });
   citas.sort((una, otra) => una.desde - otra.desde || esElegido(otra) - esElegido(una) || otra.hasta - una.hasta);
   let puesto = 0;
   for (const cita of citas) {

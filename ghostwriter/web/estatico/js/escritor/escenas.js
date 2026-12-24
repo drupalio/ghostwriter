@@ -1,7 +1,7 @@
 /** Las escenas que ha escrito la IA y esperan tu aprobación: se leen, se corrigen ahí mismo o se piden de otra forma. */
 
 import { el, plural } from '../base/dom.js';
-import { argumenta, conSuNombre } from '../base/genero.js';
+import { conSuNombre, segunGenero } from '../base/genero.js';
 import { confirmarDescarte, crecer, decidirSobre, pieDeDecidir } from './decidir.js';
 
 /**
@@ -29,10 +29,33 @@ export function pintarPorAprobar(escenas, { textos = {} }, { hacer, corregir, fa
   ];
 }
 
+/** Lo que se dice de otra manera en cada género. */
+const DICHO = {
+  novela: {
+    ejemplo: 'Qué cambiarías: «más corta», «que Clara no llore», «con más diálogo»…',
+    avisos: 'Choca con el resto',
+    cuenta: 'El plan pide que cuente',
+    unidad: ['palabra', 'palabras'],
+    cuantas: (texto) => texto.split(/\s+/).filter(Boolean).length,
+  },
+  ensayo: {
+    ejemplo: 'Qué cambiarías: «más corta», «empieza por la cifra», «explícalo sin tecnicismos»…',
+    avisos: 'Le falta respaldo',
+    cuenta: 'El plan le pide',
+    unidad: ['palabra', 'palabras'],
+    cuantas: (texto) => texto.split(/\s+/).filter(Boolean).length,
+  },
+  poema: {
+    ejemplo: 'Qué cambiarías: «el final más alegre», «cambia el segundo verso», «más corto»…',
+    avisos: 'No cumple su forma',
+    cuenta: 'El plan le pide',
+    unidad: ['verso', 'versos'],
+    cuantas: (texto) => texto.split('\n').filter((linea) => linea.trim()).length,
+  },
+};
+
 const queHacerCon = ({ escena, hay_anterior }, hacer) => ({
-  ejemplo: argumenta()
-    ? 'Qué cambiarías: «más corta», «empieza por la cifra», «explícalo sin tecnicismos»…'
-    : 'Qué cambiarías: «más corta», «que Clara no llore», «con más diálogo»…',
+  ejemplo: segunGenero(DICHO).ejemplo,
   alPedir: (peticion) => hacer('cambiar', { escena, peticion }),
   otra: 'Otra versión',
   alOtra: () => hacer('rehacer', { escena }),
@@ -43,8 +66,8 @@ function unaEscena(parte, textos, { hacer, corregir }, varias) {
   const { escena, titulo, capitulo, que_pasa, texto, cuenta, avisos, ausentes, sin_nombrar, hallazgos, pruebas } =
       parte,
     cuantas = el('small', {}),
-    contar = () =>
-      (cuantas.textContent = plural(area.value.split(/\s+/).filter(Boolean).length, 'palabra', 'palabras')),
+    dicho = segunGenero(DICHO),
+    contar = () => (cuantas.textContent = plural(dicho.cuantas(area.value), ...dicho.unidad)),
     area = el('textarea', {
       class: 'es-prosa',
       'aria-label': conSuNombre(`Texto de la escena ${escena}`),
@@ -61,7 +84,7 @@ function unaEscena(parte, textos, { hacer, corregir }, varias) {
   return [
     el('h1', {}, `${escena}. ${titulo}`),
     el('p', { class: 'es-nota' }, [capitulo, que_pasa].filter(Boolean).join(' · ')),
-    ...lista(argumenta() ? 'Le falta respaldo' : 'Choca con el resto', avisos, 'mal'),
+    ...lista(dicho.avisos, avisos, 'mal'),
     ...lista('Quién está', [
       ...ausentes.map((quien) => [
         `${quien} sale en el texto y no está en el plan de esta escena. `,
@@ -72,7 +95,7 @@ function unaEscena(parte, textos, { hacer, corregir }, varias) {
     area,
     cuantas,
     ...lasPruebas(pruebas),
-    ...lista(argumenta() ? 'El plan le pide' : 'El plan pide que cuente', cuenta),
+    ...lista(dicho.cuenta, cuenta),
     ...lista(
       'Para mirar',
       hallazgos.map(({ motivo, cita }) => conSuNombre(motivo) + (cita ? `: «${cita}»` : '')),

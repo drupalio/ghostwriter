@@ -33,7 +33,7 @@ async function comprobar() {
     textos = textosDeAhora();
   $('ed-est').textContent = 'Comprobando…';
   try {
-    const { diagnosticos, pendiente, escenas, nombres, sugerencias } = await api('comprobar', textos);
+    const { diagnosticos, pendiente, escenas, nombres, sugerencias, poemas } = await api('comprobar', textos);
     if (esta !== comprobaciones || !estado.editor) return;
     Object.assign(estado.editor, {
       diagnosticos,
@@ -41,6 +41,7 @@ async function comprobar() {
       escenas,
       nombres: nombres || estado.editor.nombres,
       sugerencias: sugerencias || [],
+      poemas: poemas || [],
       comprobado: { ghost: textos.ghost, md: textos.md },
     });
     $('ed-est').textContent = resultado(diagnosticos);

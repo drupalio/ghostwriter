@@ -2,9 +2,11 @@
 
 import { $ } from '../base/dom.js';
 import { estado } from '../base/estado.js';
-import { argumenta } from '../base/genero.js';
+import { segunGenero } from '../base/genero.js';
 import { teclear } from './area.js';
 import { dondeEstaElCursor } from './lineas.js';
+
+const PARA_ANOTAR = 'Para anotar, escribe [[ pegado a una frase, o una línea que empiece por ::';
 
 /** Lo básico: con estas diez palabras se comprueba casi todo lo que suele fallar en una novela. */
 const BASICO = [
@@ -50,6 +52,24 @@ const DE_ENSAYO = [
   { palabra: 'propio', dice: 'lo dices tú, sin fuente', ejemplo: 'propio' },
 ];
 
+/** Lo de un poema. */
+const DE_POEMA = [
+  { palabra: 'forma', dice: 'la que tiene que cumplir el poema', ejemplo: 'forma soneto', esFicha: true },
+  { palabra: 'licencia', dice: 'este verso se sale de la forma a propósito', ejemplo: 'licencia' },
+];
+
+/** Qué palabras hay en cada género y qué se dice cuando no se está anotando nada. */
+const DE_CADA_GENERO = {
+  novela: { palabras: BASICO, enElTexto: PARA_ANOTAR, enLasFichas: 'Personajes, lugares, viajes y secretos' },
+  ensayo: { palabras: DE_ENSAYO, enElTexto: PARA_ANOTAR, enLasFichas: 'Tesis, fuentes, notas e ideas' },
+  poema: {
+    palabras: DE_POEMA,
+    enElTexto:
+      'Un verso en cada línea; una línea vacía empieza otra estrofa. A la derecha, «Rimas» busca con qué rima.',
+    enLasFichas: 'Poemas y formas',
+  },
+};
+
 let falta = null; // lo que mete el tabulador
 
 export function sugerir() {
@@ -67,10 +87,10 @@ export function completarPalabra() {
   return true;
 }
 
-const queSePuedeHacer = () =>
-  estado.editor.cual === 'md'
-    ? 'Para anotar, escribe [[ pegado a una frase, o una línea que empiece por ::'
-    : `${argumenta() ? 'Tesis, fuentes, notas e ideas' : 'Personajes, lugares, viajes y secretos'}. Empieza una línea con su palabra.`;
+function queSePuedeHacer() {
+  const { enElTexto, enLasFichas } = segunGenero(DE_CADA_GENERO);
+  return estado.editor.cual === 'md' ? enElTexto : `${enLasFichas}. Empieza una línea con su palabra.`;
+}
 
 /** Lo que se lleva escrito de la anotación en la que está el cursor, o null si no está en ninguna. */
 function loQueSeAnota() {
@@ -84,7 +104,8 @@ function loQueSeAnota() {
 
 /** La primera palabra dice qué se anota. */
 function sugerirPalabra(escrito) {
-  const sirven = (argumenta() ? DE_ENSAYO : BASICO).filter(({ esFicha }) => estado.editor.cual === 'ghost' || !esFicha),
+  const { palabras } = segunGenero(DE_CADA_GENERO),
+    sirven = palabras.filter(({ esFicha }) => estado.editor.cual === 'ghost' || !esFicha),
     empieza = escrito.toLowerCase();
   if (!empieza) return { ayuda: 'Puedes anotar: ' + sirven.map(({ palabra }) => palabra).join(' · ') };
   const entera = sirven.find(({ palabra }) => palabra === empieza),

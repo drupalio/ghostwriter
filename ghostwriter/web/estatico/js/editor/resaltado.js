@@ -6,6 +6,7 @@
 import { $ } from '../base/dom.js';
 import { estado } from '../base/estado.js';
 import { area } from './area.js';
+import { marcasAlMargen } from './medida.js';
 
 export const escaparTexto = (texto) =>
   texto.replace(/[&<>]/g, (letra) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[letra]);
@@ -18,13 +19,15 @@ export function pintarCapa() {
   const { cual, diagnosticos } = estado.editor,
     porLinea = {};
   for (const diagnostico of diagnosticos)
-    if (diagnostico.fichero === cual) (porLinea[diagnostico.linea] ??= []).push(diagnostico);
-  const lineas = estado.editor[cual].texto.split('\n').map((linea, i) => {
-    const suyos = porLinea[i + 1];
-    if (suyos) return conDiagnosticos(linea, suyos, cual);
-    return cual === 'md' ? deManuscrito(linea) : deFichas(linea);
-  });
-  $('ed-capa').innerHTML = lineas.join('\n') + '\n ';
+    if (diagnostico.fichero === cual && !diagnostico.de_todo) (porLinea[diagnostico.linea] ??= []).push(diagnostico);
+  const lineas = estado.editor[cual].texto.split('\n'),
+    alMargen = cual === 'md' ? marcasAlMargen(lineas) : () => '',
+    enColor = (linea, i) => {
+      const suyos = porLinea[i + 1];
+      if (suyos) return conDiagnosticos(linea, suyos, cual);
+      return cual === 'md' ? deManuscrito(linea) : deFichas(linea);
+    };
+  $('ed-capa').innerHTML = lineas.map((linea, i) => alMargen(i) + enColor(linea, i)).join('\n') + '\n ';
   $('ed-capa').scrollTop = area().scrollTop;
 }
 

@@ -59,19 +59,25 @@ function ultimaLineaDe(cual, id) {
   return ultima;
 }
 
-/** Mete una línea detrás de la número `tras`. El cursor se queda en la misma palabra. */
+/** Mete una línea detrás de la número `tras`. */
 function meterLinea(cual, tras, linea) {
+  cambiarLineas(cual, tras, 0, [linea]);
+  decirUnRato(`Anotado: ${linea.trim()}`, 3000);
+}
+
+/** Detrás de la línea número `tras` quita `cuantas` y pone otras. El cursor se queda en la misma palabra. */
+export function cambiarLineas(cual, tras, cuantas, nuevas) {
   const lineas = estado.editor[cual].texto.split('\n'),
     posicion = area().selectionStart,
-    corte = lineas.slice(0, tras).join('\n').length;
-  lineas.splice(tras, 0, linea);
+    corte = lineas.slice(0, tras).join('\n').length,
+    { length: antes } = estado.editor[cual].texto;
+  lineas.splice(tras, cuantas, ...nuevas);
   estado.editor[cual].texto = lineas.join('\n');
   if (estado.editor.cual === cual) {
     area().value = estado.editor[cual].texto;
-    seleccionar(posicion > corte ? posicion + linea.length + 1 : posicion);
+    seleccionar(posicion > corte ? posicion + area().value.length - antes : posicion);
   }
   textoCambiado();
-  decirUnRato(`Anotado: ${linea.trim()}`, 3000);
 }
 
 // Los formularios

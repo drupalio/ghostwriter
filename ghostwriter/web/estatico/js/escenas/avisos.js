@@ -3,7 +3,7 @@
 import { preguntar } from '../base/dialogos.js';
 import { $, el } from '../base/dom.js';
 import { estado } from '../base/estado.js';
-import { argumenta, conSuNombre } from '../base/genero.js';
+import { conSuNombre, cuenta, segunGenero } from '../base/genero.js';
 import { comillas, entrecomillar, porque } from '../formularios/opciones.js';
 import { abrirSaga } from '../historia/abrir.js';
 import { actuar, cambiar } from '../historia/cambios.js';
@@ -22,6 +22,7 @@ const NOMBRES = {
 const NADA_QUE_AVISAR = {
   novela: 'Nada que avisar. La historia es coherente con los hechos anotados.',
   ensayo: 'Nada que avisar. Cada cita está en su documento y cada dato lleva su fuente.',
+  poema: 'Nada que avisar. Cada verso mide y rima como pide su forma.',
 };
 /** Hechos que admiten un «porque». */
 const SE_EXPLICAN = ['vinculo', 'contradice', 'coge', 'usa', 'da', 'deja', 'muestra', 'ocurre'];
@@ -32,9 +33,7 @@ export function pintarAvisos() {
     avisos = [...estado.historia.avisos].sort((uno, otro) => tocaAqui(otro) - tocaAqui(uno));
   $('tavisos').textContent = `Avisos (${avisos.length})`;
   $('avisos').replaceChildren(
-    ...(avisos.length
-      ? avisos.map(tarjeta)
-      : [el('p', { class: 'dato' }, argumenta() ? NADA_QUE_AVISAR.ensayo : NADA_QUE_AVISAR.novela)]),
+    ...(avisos.length ? avisos.map(tarjeta) : [el('p', { class: 'dato' }, segunGenero(NADA_QUE_AVISAR))]),
   );
 }
 
@@ -61,13 +60,13 @@ const botonDeHecho = ({ escena, linea, frase, sitio }) =>
   el(
     'button',
     { onclick: () => (sitio ? irAlTexto(escena, sitio) : ir(escena, linea)) },
-    (escena ? conSuNombre(`Escena ${escena}: `) : argumenta() ? '' : 'Fichas: ') + frase,
+    (escena ? conSuNombre(`Escena ${escena}: `) : cuenta() ? 'Fichas: ' : '') + frase,
   );
 
 /** Lo que se puede hacer con el aviso, si se puede hacer algo. */
 function respuesta(aviso) {
   const boton = (texto, onclick, title) => el('button', { title, onclick }, texto);
-  if (argumenta()) return null; // se arregla en el texto o en «Fuentes»
+  if (!cuenta()) return null; // se arregla en el texto o en «Fuentes»
   if (aviso.va)
     return boton(`Ver en el libro ${aviso.va.numero}`, () => irAlLibro(aviso.va), `Abre «${aviso.va.titulo}» ahí`);
   if (aviso.clase === 'saga' && aviso.saga) {

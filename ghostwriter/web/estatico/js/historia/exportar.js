@@ -1,10 +1,10 @@
-/** Sacar la novela en Word o en EPUB desde el menú. */
+/** Sacar el texto en Word o en EPUB desde el menú. */
 
 import { api } from '../base/api.js';
 import { preguntar } from '../base/dialogos.js';
 import { $, decir, el } from '../base/dom.js';
 import { estado, libre } from '../base/estado.js';
-import { argumenta } from '../base/genero.js';
+import { segunGenero } from '../base/genero.js';
 
 const nombreDeArchivo = () => estado.historia.titulo.replace(/[\\/:*?"<>|]/g, '-');
 
@@ -45,7 +45,7 @@ export async function exportarEpub() {
   const exportar = await preguntar(
     'Exportar a EPUB',
     'Exportar',
-    el('p', { class: 'dato' }, `«${titulo}», con portada, índice y ${argumenta() ? CON_NOTAS : POR_CAPITULOS}`),
+    el('p', { class: 'dato' }, `«${titulo}», con portada, índice y ${segunGenero(QUE_LLEVA)}`),
     el('label', {}, 'Autor ', autor),
   );
   if (!exportar) return;
@@ -60,8 +60,11 @@ export async function exportarEpub() {
   decir(fuera ? avisoDeImagenes(fuera) : 'EPUB listo: está en tus Descargas.', true);
 }
 
-const POR_CAPITULOS = 'un capítulo por archivo. Sin anotaciones ni notas.';
-const CON_NOTAS = 'bibliografía. Cada cita enlaza con su nota.';
+const QUE_LLEVA = {
+  novela: 'un capítulo por archivo. Sin anotaciones ni notas.',
+  ensayo: 'bibliografía. Cada cita enlaza con su nota.',
+  poema: 'un poema detrás de otro. Cada verso, en su línea.',
+};
 
 const avisoDeImagenes = (cuantas) =>
   `EPUB listo. ${cuantas === 1 ? 'Una imagen se ha quedado fuera' : cuantas + ' imágenes se han quedado fuera'}: son de internet, ya no están en la carpeta «imagenes» o no son PNG, JPEG, GIF ni WebP (las fotos HEIC del iPhone, por ejemplo). En su lugar va su texto.`;

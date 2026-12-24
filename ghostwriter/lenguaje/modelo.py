@@ -7,6 +7,7 @@ from pathlib import PurePath
 from typing import NamedTuple
 
 from ghostwriter.lenguaje.generos import NOVELA, Genero
+from ghostwriter.verso.formas import Forma
 
 # Dónde guarda la Historia lo declarado de cada clase
 TABLAS = {
@@ -97,6 +98,7 @@ class Escena:
     narra: tuple | None = None  # (personaje, hecho): por los ojos de quién se cuenta
     temas: list = field(default_factory=list)  # (tema, hecho)
     fuera: bool = False  # un trasfondo: pasó, pero no está en el libro
+    forma: Forma | None = None  # la que tiene que cumplir un poema; sin ella, verso libre
 
 
 @dataclass
@@ -139,6 +141,7 @@ class Historia:
     fuentes: dict = field(default_factory=dict)  # nombre -> Fuente
     notas: dict = field(default_factory=dict)  # nombre -> Nota
     ideas: dict = field(default_factory=dict)  # nombre -> Idea
+    formas: dict = field(default_factory=dict)  # nombre -> Forma: las propias de un poemario
 
     def nombres_de(self, clase):
         """La tabla de lo declarado de una clase: «personaje», «lugar», «objeto», «secreto», «hilo» o «suceso»."""

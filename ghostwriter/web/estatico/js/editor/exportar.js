@@ -1,12 +1,12 @@
 /**
- * «Exportar como»: el manuscrito en otros formatos, sin anotaciones ni notas para ti (data-como en index.html). Un
- * ensayo sale con sus notas al pie y su bibliografía, que las pone el programa.
+ * «Exportar como»: el manuscrito en otros formatos, sin anotaciones ni notas para ti (data-como en index.html). Lo que
+ * lleva un ensayo (notas al pie, bibliografía) y un poemario (el título de cada poema) lo pone el programa.
  */
 
 import { api } from '../base/api.js';
 import { comoDireccion, decir, el } from '../base/dom.js';
 import { estado } from '../base/estado.js';
-import { argumenta } from '../base/genero.js';
+import { cuenta } from '../base/genero.js';
 import { aHtml, escaparHtml, sinAnotaciones } from './markdown.js';
 import { descargar, exportarEpub, exportarWord } from '../historia/exportar.js';
 
@@ -22,7 +22,7 @@ const FORMATOS = {
 /** El texto como está ahora en el editor, guardado o no. */
 async function loQueSePublica() {
   const { texto: md } = estado.editor.md;
-  return argumenta() ? (await api('publicable', { archivo: estado.historia.archivo, md })).texto : md;
+  return cuenta() ? md : (await api('publicable', { archivo: estado.historia.archivo, md })).texto;
 }
 
 const nombre = () => (estado.editor.md.nombre || estado.historia.archivo).replace(/\.[^.]+$/, '');
@@ -40,6 +40,7 @@ table { border-collapse: collapse }
 td, th { border: 1px solid #d3dcdc; padding: 4px 8px }
 hr { border: 0; text-align: center; margin: 2em 0 }
 hr::after { content: '* * *'; color: #566668 }
+.versos { margin: 0 0 1.4em; break-inside: avoid }
 .notas { margin-top: 3em; border-top: 1px solid #d3dcdc; font-size: 15px }
 .llamada a, .notas a { color: inherit; text-decoration: none }
 @media print { body { margin: 0 auto } }

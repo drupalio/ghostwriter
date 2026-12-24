@@ -2,8 +2,8 @@
 
 Tú escribes la historia. El fantasma vigila que no se contradiga.
 
-También sirve para un [ensayo o un informe](#ensayos-e-informes): le das tus documentos y vigila que cada cita y cada dato
-salgan de ellos.
+También sirve para un [ensayo o un informe](#ensayos-e-informes), donde vigila que cada cita y cada dato salgan de tus
+documentos, y para un [poema](#poemas), donde cuenta las sílabas y te busca rimas.
 
 ## Instalar en un Mac
 
@@ -149,6 +149,37 @@ si tus documentos dicen la verdad. Para leer un PDF fuera de un Mac hace falta `
 
 En un Mac con chip de Apple, el plan de un ensayo con tres documentos cortos tarda entre uno y cinco minutos: los lee, y si
 algo no cuadra lo vuelve a pensar. Con documentos largos tarda más.
+
+### Poemas
+
+En **Nueva…**, elige «Poema» y su forma: soneto, romance, haiku, décima, copla, lira… o verso libre. La forma se cambia cuando
+quieras. Quedan tres pestañas: **Escribir · Escribir con IA · Poemas**. Un libro de poemas es una historia con varios.
+
+- **La medida.** Al margen de cada verso salen sus sílabas y la letra de su rima; en rojo, el que no cumple su forma. A la
+  derecha, el verso partido en sílabas, con sus acentos y sus sinalefas, y con cuál tiene que rimar. Si te saltas la norma
+  a propósito, pulsa «Va así a propósito» y deja de avisar.
+- **Las rimas.** En el botón **Rimas**: las palabras que riman con lo que pide ese verso y que lo dejan en su medida, las más
+  corrientes primero, en consonante o en asonante. Pulsa una y se pone al final. También puedes buscar las de cualquier palabra.
+- **Tu propia forma.** En «Formas y plan»: `forma mia "7a 11B 7a 7b 11B"`. Cada verso, sus sílabas y la letra de su rima. Está
+  en [GENEROS.md](GENEROS.md#el-lenguaje-de-un-poema).
+- **Escribir con IA.** Cuentas de qué va, apruebas el plan con su forma y apruebas el poema. La IA propone los versos; las sílabas
+  y las rimas las cuenta Ghostwriter, que tira los que no cumplen.
+
+Contar sílabas y buscar rimas no usa IA ni internet. Lo que no sabe Ghostwriter es si el poema es bueno. Y un verso se puede decir de
+varias maneras: si el tuyo mide lo que toca con una pausa o una diéresis, lo da por bueno y te dice cómo hay que decirlo.
+
+En un Mac con chip de Apple, un poema en verso libre tarda menos de medio minuto; con medida y rima, unos cuarenta segundos por
+verso, así que un soneto se lleva entre diez y doce minutos. El verso libre es lo que mejor le sale. Con rima, la medida cuadra casi
+siempre, pero algunos versos salen forzados: cuenta con reescribirlos.
+
+### El análisis de la prosa
+
+En **Escribir**, el botón **Análisis** enseña en números la escena del cursor, al lado del texto entero: lo largas que son las
+frases y cuánto cambian, lo fácil que es de leer, cuánto diálogo hay, qué palabras repites y lo que tropieza o rima sin querer
+al leerlo en voz alta. Pulsa una frase y te lleva a ella. Debajo, las escenas en una tabla, para ver cuál se sale.
+
+No usa IA: es contar. Un número no dice si está bien, dice dónde mirar. Los tópicos, las muletillas y lo que opina la IA siguen en
+«Pulir la escena».
 
 ### Las vistas gráficas
 
@@ -609,7 +640,7 @@ Antes de las escenas:
 
 | Línea | Significado |
 |---|---|
-| `genero novela` | Qué clase de texto es. Va en la primera línea; sin ella, es una novela. Las órdenes de un ensayo están en [GENEROS.md](GENEROS.md#el-lenguaje-de-un-ensayo) |
+| `genero novela` | Qué clase de texto es. Va en la primera línea; sin ella, es una novela. Las órdenes de un ensayo y de un poema están en [GENEROS.md](GENEROS.md#el-lenguaje-de-un-ensayo) |
 | `historia "título"` · `manuscrito "valdemora.md"` | Título y texto donde se buscan las citas |
 | `personaje Marta [nace 1992-05-02]` | La fecha puede ser año, mes o día, o aproximada: `nace hacia 1992` |
 | `lugar Café [en Madrid]` | Un lugar puede estar dentro de otro |
@@ -796,4 +827,5 @@ A `coge`, `usa`, `da`, `deja`, `muestra`, `vinculo` y `contradice`, `porque "mot
 
 ## Licencia
 
-MIT. Ver [LICENSE](LICENSE).
+MIT. Ver [LICENSE](LICENSE). El diccionario de rimas sale del de LibreOffice y tiene la suya, MPL 2.0: está en
+[LICENCIA.md](ghostwriter/verso/palabras/LICENCIA.md).

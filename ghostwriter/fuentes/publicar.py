@@ -7,7 +7,7 @@ import re
 from ghostwriter.fuentes import documentos, literal
 from ghostwriter.lenguaje import sintaxis
 from ghostwriter.lenguaje.modelo import ErrorGhost
-from ghostwriter.manuscrito import anotaciones, notas_al_pie, paginas, partes
+from ghostwriter.manuscrito import anotaciones, con_titulos, notas_al_pie
 
 CITA = re.compile(r"\s*\[\[\s*cita\b([^\]]*)\]\]")
 
@@ -15,24 +15,12 @@ CITA = re.compile(r"\s*\[\[\s*cita\b([^\]]*)\]\]")
 def publicar(historia, md, carpeta):
     """El ensayo en Markdown, con las notas como [^1]. `carpeta`: donde está el .ghost."""
     notas = _Notas(historia, carpeta)
-    trozos, capitulos = [f"# {historia.titulo}"], partes.capitulos_de(md)
-    hay_capitulos, previo = any(capitulos), None
-    tramos = partes.tramos(md)
-    antes = md[: tramos[0][1]] if tramos else md
-    trozos += [notas.poner(prosa) for _, prosa, es_parte in paginas.en_orden(antes) if not es_parte]
-    for (ident, desde, hasta), capitulo in zip(tramos, capitulos):
-        if capitulo and capitulo != previo:
-            trozos.append(f"## {capitulo}")
-        previo = capitulo
-        titulo = historia.escenas[ident].titulo if ident in historia.escenas else ""
-        if titulo and titulo != capitulo:
-            trozos.append(f"{'###' if hay_capitulos else '##'} {titulo}")
-        trozos.append(notas.poner(md[desde:hasta]))
+    trozos = con_titulos.montar(historia, md, notas.poner)
     if notas.citadas:
         trozos.append("## Bibliografía")
         trozos.append("\n".join(f"- {referencia}" for referencia in notas.bibliografia()))
         trozos.append(notas_al_pie.montar(notas.dicen))
-    return "\n\n".join(trozo.strip() for trozo in trozos if trozo.strip()) + "\n"
+    return con_titulos.juntar(trozos)
 
 
 class _Notas:

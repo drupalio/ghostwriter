@@ -4,23 +4,18 @@ from __future__ import annotations
 
 import re
 import sys
-from collections import Counter
 from pathlib import Path
 
-from ghostwriter.fuentes import publicar, respaldo
 from ghostwriter.lenguaje import lectura
 from ghostwriter.lenguaje.modelo import ErrorGhost
 from ghostwriter.lenguaje.sintaxis import conocido
 from ghostwriter.lenguaje.vocabulario import MARCA
-from ghostwriter.manuscrito import anotaciones, citas, epub, escribir_word
+from ghostwriter.manuscrito import anotaciones, citas
 from ghostwriter.nucleo import cumplimiento, mentiras
 from ghostwriter.nucleo.nucleo import Nucleo
+from ghostwriter.textos import avisos, publicar
 
-DE_FUENTES = {
-    respaldo.FALSO: ("✗", "no está en la fuente"),
-    respaldo.SIN_FUENTE: ("?", "sin fuente"),
-    respaldo.SUELTO: ("…", "suelto"),
-}
+MARCAS = {"choque": "✗", "hueco": "?", "abierto": "…"}
 
 
 def anadir(ordenes):
@@ -78,7 +73,8 @@ def con_historia(opciones, hacer):
 def revisar(libro, _opciones):
     historia, nucleo = libro.historia, Nucleo(libro.historia)
     perdidas = citas.citas_perdidas(historia, libro.ruta.parent)
-    print(f"Ghostwriter · {historia.titulo} · {len(historia.escenas)} {historia.genero.parte[1]}\n")
+    cuantas = len(historia.escenas)
+    print(f"Ghostwriter · {historia.titulo} · {cuantas} {historia.genero.parte[cuantas != 1]}\n")
     for choque in nucleo.conflictos:
         regla = choque.regla
         print(f"✗ {libro.sitio(regla.hechos[-1].linea)} [{regla.tipo}] {regla.motivo}")
@@ -104,39 +100,39 @@ def revisar(libro, _opciones):
     for regla in nucleo.sin_resolver:
         print(f"! {libro.sitio(regla.hechos[-1].linea)} [sin resolver] Z3 no pudo decidir: {regla.motivo}\n")
     pendientes = len(historia.pendientes) + len(nucleo.abiertos) + len(nucleo.por_escribir)
+    if not historia.genero.cuenta:
+        return revisar_texto(libro)
     print(
         f"{len(nucleo.conflictos)} contradicciones · {len(nucleo.sin_explicar)} sin explicar · "
         f"{len(nucleo.intencionales)} intencionales · {pendientes} pendientes"
     )
-    if historia.genero.argumenta and revisar_fuentes(libro):
-        return 1
     if nucleo.conflictos:
         return 1
     if nucleo.sin_resolver:
         return 2
-    if not historia.genero.argumenta:
-        print("La historia es coherente con los hechos registrados.")
+    print("La historia es coherente con los hechos registrados.")
     return 0
 
 
-def revisar_fuentes(libro):
-    """Lo que un ensayo dice que sale de sus documentos. Devuelve cuántas cosas no están en ellos."""
-    historia, cuantos = libro.historia, Counter()
-    print()
-    for aviso in respaldo.comprobar(historia, libro.prosa() if libro.manuscrito else "", libro.ruta.parent):
-        marca, clase = DE_FUENTES[aviso.clase]
-        cuantos[aviso.clase] += 1
-        donde = ""
+def revisar_texto(libro):
+    """Lo que su género comprueba en el texto. Falla si algo está mal; lo que solo falta no cuenta."""
+    historia, mal = libro.historia, 0
+    for aviso in avisos.comprobar(historia, libro.prosa() if libro.manuscrito else "", libro.ruta.parent):
+        clase, donde = avisos.CLASES[aviso.clase], ""
+        mal += clase.como == "choque"
         if aviso.sitio:
             donde = f"{libro.manuscrito}:{aviso.sitio[0]} "
         elif aviso.hechos:
             donde = f"{libro.sitio(aviso.hechos[-1].linea)} "
         frase = f"        «{aviso.frase}»\n" if aviso.frase else ""
-        print(f"{marca} {donde}[{clase}] {historia.genero.decir(aviso.motivo)}\n{frase}")
-    print(f"{cuantos[respaldo.FALSO]} cosas que no están en la fuente · {cuantos[respaldo.SIN_FUENTE]} sin fuente")
-    if not cuantos[respaldo.FALSO]:
+        print(f"{MARCAS[clase.como]} {donde}[{clase.nombre.lower()}] {historia.genero.decir(aviso.motivo)}\n{frase}")
+    if mal:
+        print(f"{mal} por corregir")
+    elif historia.genero.argumenta:
         print("Todo lo que se cita está en los documentos. Que lo apoye de verdad, léelo tú.")
-    return cuantos[respaldo.FALSO]
+    else:
+        print("Cada verso cumple su forma. Que el poema sea bueno, léelo tú.")
+    return 1 if mal else 0
 
 
 def mostrar_hecho(libro, hecho):
@@ -171,14 +167,10 @@ def mostrar_estado(libro, opciones):
 def exportar(libro, opciones):
     if not libro.manuscrito:
         raise ErrorGhost("esta historia no tiene manuscrito")
-    en_word, titulo, texto = opciones.como == "word", libro.historia.titulo, libro.prosa()
-    a_word, a_epub = escribir_word.a_word, epub.a_epub
-    if libro.historia.genero.argumenta:
-        texto = publicar.publicar(libro.historia, texto, libro.ruta.parent)
-        a_word, a_epub = escribir_word.ensayo_a_word, epub.ensayo_a_epub
+    en_word, texto = opciones.como == "word", publicar.publicable(libro.historia, libro.prosa(), libro.ruta.parent)
     salida = Path(opciones.salida) if opciones.salida else libro.ruta.with_suffix(".docx" if en_word else ".epub")
     if en_word:
-        salida.write_bytes(a_word(texto, titulo))
+        salida.write_bytes(publicar.a_word(libro.historia, texto))
         print(f"Guardado en {salida}")
         return 0
 
@@ -190,7 +182,7 @@ def exportar(libro, opciones):
         return None
 
     try:
-        datos, faltan = a_epub(texto, titulo, opciones.autor, imagen)
+        datos, faltan = publicar.a_epub(libro.historia, texto, opciones.autor, imagen)
     except ValueError as e:
         raise ErrorGhost(str(e)) from None
     salida.write_bytes(datos)

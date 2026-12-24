@@ -1,0 +1,109 @@
+/* El análisis del texto, en el panel de la derecha del editor. */
+
+.an-frases {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 84px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--raya);
+  margin: 6px 0;
+}
+.an-frases button {
+  display: flex;
+  align-items: flex-end;
+  flex: 1 0 6px;
+  max-width: 18px;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+}
+.an-frases span {
+  display: block;
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+  background: var(--acento);
+}
+.an-frases .larga span {
+  background: var(--ambar);
+}
+.an-frases button:hover span {
+  background: var(--tinta);
+}
+.an-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.an-tabla th {
+  position: static; /* las del mapa se quedan fijas al desplazarlo; estas no */
+  min-width: 0;
+  background: none;
+  text-align: left;
+  font-weight: 400;
+}
+.an-tabla thead th {
+  color: var(--suave);
+  font-size: 12px;
+}
+.an-tabla td,
+.an-tabla thead th:not(:first-child) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.an-tabla th,
+.an-tabla td {
+  padding: 4px 0 4px 8px;
+  border-bottom: 1px solid var(--raya);
+  vertical-align: top;
+}
+.an-tabla th:first-child {
+  padding-left: 0;
+}
+.an-tabla small {
+  display: block;
+  color: var(--suave);
+}
+.an-tabla .esta {
+  background: var(--verdef);
+}
+.an-partes {
+  margin-top: 16px;
+}
+.an-partes summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.an-versos {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+}
+.an-versos li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.an-versos .otra-estrofa {
+  margin-top: 12px;
+}
+.an-versos .ir {
+  flex: 0 0 34px;
+  font-variant-numeric: tabular-nums;
+}
+.an-versos .mal {
+  color: var(--rojo);
+  font-weight: 700;
+}
+.an-versos .silabas {
+  flex: 1;
+  gap: 1px;
+  margin: 1px 0;
+}
+.an-versos .silabas > * {
+  padding: 0 2px;
+}
+.an-versos small {
+  color: var(--suave);
+}

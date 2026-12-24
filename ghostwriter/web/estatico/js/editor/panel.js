@@ -1,28 +1,43 @@
-/** El panel de la derecha: lo que hay donde está el cursor, qué se puede anotar y los avisos de toda la historia. */
+/**
+ * El panel de la derecha: lo que hay donde está el cursor, qué se puede anotar y los avisos de toda la historia. O, si se
+ * piden, las rimas o el análisis del texto.
+ */
 
 import { $, el, plural } from '../base/dom.js';
 import { estado } from '../base/estado.js';
-import { argumenta, conSuNombre } from '../base/genero.js';
+import { conSuNombre, cuenta, segunGenero, versifica } from '../base/genero.js';
+import { pintarAnalisis } from './analisis.js';
 import { anotarHecho, fichaNueva, quienEsta } from './anotar.js';
 import { area, finDeLinea, lineaDelCursor, posicionDeLinea, seleccionar, teclear } from './area.js';
 import { pintarEstadoDeEscena } from './escena.js';
 import { decirSitio, irAlSitio } from './ir.js';
+import { modoDelPanel, pintarModos } from './modos.js';
 import { pintarPaleta } from './paleta.js';
+import { pintarRimas } from './rimas.js';
 import { enManuscrito, escenaEn } from './textos.js';
+import { versoDelCursor } from './verso.js';
+
+const PANELES = { aqui: pintarAqui, rimas: pintarRimas, analisis: pintarAnalisis };
 
 export function pintarPanel() {
   if (!estado.editor) return;
+  pintarModos();
+  PANELES[modoDelPanel()]();
+}
+
+function pintarAqui() {
   pintarPaleta();
   const { cual, diagnosticos } = estado.editor,
     linea = lineaDelCursor(),
     escena = escenaEn(cual, linea),
-    deLaLinea = diagnosticos.filter((aviso) => aviso.fichero === cual && aviso.linea === linea);
+    deLaLinea = diagnosticos.filter((aviso) => aviso.fichero === cual && aviso.linea === linea && !aviso.de_todo);
   $('ed-tit').textContent = escena ? conSuNombre(`Aquí · escena ${escena}`) : 'Aquí';
-  $('ed-botones').replaceChildren(...(argumenta() ? [] : [...(escena ? botonesDeEscena() : []), botonDeFicha()]));
+  $('ed-botones').replaceChildren(...(cuenta() ? [...(escena ? botonesDeEscena() : []), botonDeFicha()] : []));
   $('ed-aqui').replaceChildren(...(deLaLinea.length || escena ? deLaLinea.map(tarjetaDeAviso) : [queHacerAqui(cual)]));
   $('ed-sugiere').replaceChildren(...sugerenciaDe(escena));
   pintarAvisosDeTodo();
-  pintarEstadoDeEscena(escena);
+  if (versifica()) $('ed-estado').replaceChildren(...(cual === 'md' ? versoDelCursor(linea) : []));
+  else pintarEstadoDeEscena(escena);
 }
 
 // Lo que se puede anotar
@@ -38,12 +53,14 @@ const botonesDeEscena = () => [
 
 const botonDeFicha = () => boton('Nueva ficha…', fichaNueva, 'Personaje, lugar, secreto, viaje, psique, vínculo…');
 
-function queHacerAqui(cual) {
-  const enFichas = argumenta()
-    ? 'Aquí están la tesis, las fuentes, las notas y las ideas. En «Fuentes» se cambian sin escribir la sintaxis.'
-    : 'Aquí declaras personajes, lugares y reglas.';
-  return el('p', { class: 'dato' }, cual === 'md' ? conSuNombre('Pon el cursor en una escena.') : enFichas);
-}
+const EN_LAS_FICHAS = {
+  novela: 'Aquí declaras personajes, lugares y reglas.',
+  ensayo: 'Aquí están la tesis, las fuentes, las notas y las ideas. En «Fuentes» se cambian sin escribir la sintaxis.',
+  poema: 'Aquí están tus poemas y la forma de cada uno. Las tuyas se declaran arriba: forma mia "7a 11B 7a 7b 11B".',
+};
+
+const queHacerAqui = (cual) =>
+  el('p', { class: 'dato' }, cual === 'md' ? conSuNombre('Pon el cursor en una escena.') : segunGenero(EN_LAS_FICHAS));
 
 // Los avisos
 
@@ -88,9 +105,13 @@ function escribirDetrasDe(linea, texto) {
 function pintarAvisosDeTodo() {
   const { diagnosticos, pendientes } = estado.editor,
     avisos = diagnosticos.filter((aviso) => aviso.principal !== false),
+    demuestra = cuenta() || pendientes.length > 0, // en un poema no hay nada que demostrar
     lista = (filas, siNoHay) => (filas.length ? el('ul', {}, ...filas) : el('p', { class: 'dato' }, siNoHay));
-  $('ed-tavisos').textContent =
-    `${argumenta() ? 'Todo el texto' : 'Toda la historia'} · ${plural(avisos.length, 'aviso', 'avisos')} · ${pendientes.length} por demostrar`;
+  $('ed-tavisos').textContent = [
+    cuenta() ? 'Toda la historia' : 'Todo el texto',
+    plural(avisos.length, 'aviso', 'avisos'),
+    ...(demuestra ? [`${pendientes.length} por demostrar`] : []),
+  ].join(' · ');
   $('ed-lista').replaceChildren(
     lista(
       avisos.map((aviso) =>
@@ -99,6 +120,7 @@ function pintarAvisosDeTodo() {
       'Todo cuadra.',
     ),
   );
+  $('ed-demostrar').hidden = !demuestra;
   $('ed-pend').replaceChildren(
     lista(
       pendientes.map((pendiente) =>

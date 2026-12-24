@@ -57,10 +57,12 @@ El código está en `ghostwriter/`, en capas. Cada una usa solo las de más abaj
 | `senales` | A qué libros de una saga avisar de un cambio | [senales.py](ghostwriter/senales/senales.py) |
 | `grafo` | La historia como grafo de grafos | [construccion.py](ghostwriter/grafo/construccion.py) |
 | `saga` | Varios libros como uno | [union.py](ghostwriter/saga/union.py) |
+| `textos` | Lo que cambia con el género del texto: sus avisos, sus rimas y cómo se publica | [avisos.py](ghostwriter/textos/avisos.py) |
 | `fuentes` | Los documentos de un ensayo: leerlos, comprobar citas y datos, poner las notas al pie | [respaldo.py](ghostwriter/fuentes/respaldo.py) |
 | `nucleo` | Comprueba con Z3 que todo puede ser verdad a la vez | [nucleo.py](ghostwriter/nucleo/nucleo.py) |
 | `manuscrito` | Partir el texto en escenas; Word y EPUB | [partes.py](ghostwriter/manuscrito/partes.py) |
 | `lenguaje` | Leer el `.ghost` y decirlo en español | [lectura.py](ghostwriter/lenguaje/lectura.py) |
+| `verso` | Contar sílabas, rimar y las formas de un poema. No sabe nada de historias | [medida.py](ghostwriter/verso/medida.py) |
 | `almacen` | Lo que se guarda en SQLite: evaluaciones, lo aprendido, el grafo de antes | [base.py](ghostwriter/almacen/base.py) |
 | `contratos` | Los mensajes entre motores, con versión | [contratos.py](ghostwriter/contratos/contratos.py) |
 | `disco` | Escribir archivos sin dejarlos a medias | [disco.py](ghostwriter/disco.py) |
@@ -138,6 +140,16 @@ para el siguiente está en [GENEROS.md](GENEROS.md).
 
 **Una comprobación de un ensayo**: en [respaldo.py](ghostwriter/fuentes/respaldo.py), si no necesita IA; si la necesita, solo puede ser un
 aviso, y va en [auditor_de_fuentes.py](ghostwriter/revision/auditor_de_fuentes.py).
+
+**Una forma de poema** (como la lira): una línea en `FORMAS` de [formas.py](ghostwriter/verso/formas.py). Sale sola en todas partes.
+Si lo normal es escribir una sola estrofa, como en el haiku, lleva `una_basta=True`.
+
+**Una medida del análisis**: en [analisis.py](ghostwriter/revision/analisis.py), y cómo se enseña, en
+[analisis.js](ghostwriter/web/estatico/js/editor/analisis.js).
+
+**Palabras que deben salir primero al rimar**: en [comunes.txt](ghostwriter/verso/palabras/comunes.txt). Después hay que volver a hacer el
+diccionario con `python ghostwriter/verso/palabras/hacer.py`, que lee el de ortografía de LibreOffice. Ese diccionario tiene su propia
+licencia: está en [LICENCIA.md](ghostwriter/verso/palabras/LICENCIA.md).
 
 **Algo que el autor pueda pedirle al escritor**: un método y su línea en `ACCIONES` de
 [por_pasos.py](ghostwriter/escritor/por_pasos.py), y su botón en `js/escritor/`.

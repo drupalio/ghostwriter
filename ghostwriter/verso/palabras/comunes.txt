@@ -1,0 +1,112 @@
+# Las palabras que salen primero al pedir una rima: las que cualquiera usa y las que más se ven en un poema.
+# Escritas a mano. Basta la forma del diccionario (el infinitivo, el masculino singular): las demás salen de ella.
+# Después de cambiarlas: python ghostwriter/verso/palabras/hacer.py
+
+# Verbos
+abandonar abrazar abrigar abrir acabar acariciar aceptar acercar acoger acompañar acordar acostar adivinar adorar advertir
+agitar aguantar aguardar ahogar alargar alcanzar alejar alentar aliviar alumbrar alzar amanecer amar amargar amenazar andar
+anhelar anochecer anunciar añorar apagar aparecer apartar apostar apoyar aprender apretar apurar arañar arder armar arrancar
+arrastrar arrojar arropar arrullar asomar asombrar atar atender atrapar atravesar avanzar avisar ayudar azotar bailar bajar
+bañar barrer bastar batir beber bendecir besar bordar borrar brillar brindar brotar buscar cabalgar caber caer callar calmar
+cambiar caminar cansar cantar cargar castigar causar cavar cazar ceder cegar celebrar cenar ceñir cerrar clamar clavar cobrar
+cocer cocinar coger colgar comer comenzar comprar comprender conceder condenar confesar confiar conocer conseguir consolar
+contar contemplar contestar convertir correr cortar coser crear crecer creer cruzar cubrir cuidar cumplir curar dañar dar
+deber decidir decir declarar dejar derramar derretir derribar desandar desatar descansar descender descubrir desear
+desgarrar desgranar deslizar desnudar despedir desperdiciar despertar desplegar destrozar destruir desvelar detener devolver
+devorar dibujar disfrazar doblar doler dominar dormir dudar durar echar elegir embarcar embriagar empapar empezar empujar
+enamorar encender encerrar encontrar enfriar engañar enloquecer enmudecer enredar enseñar entender enterrar entrar entregar
+envejecer envolver errar escapar esconder escribir escuchar esculpir esparcir esperar estallar estar estrechar estrenar
+estudiar evitar explicar faltar festejar fiar fingir firmar flotar florecer fluir formar forjar frenar fundir ganar gastar
+gemir girar gobernar golpear gozar gritar guardar guiar gustar haber habitar hablar hacer hallar helar heredar herir hervir
+hilar huir hundir iluminar imaginar implorar inclinar intentar inundar inventar invitar ir jugar juntar jurar juzgar labrar
+ladrar lamentar lanzar latir lavar leer levantar librar llamar llegar llenar llevar llorar llover lograr luchar lucir madrugar
+maldecir mandar manchar marchar marchitar matar mecer medir mentir merecer mezclar mirar moler morder morir mostrar mover mudar
+murmurar nacer nadar navegar necesitar negar nevar nombrar ocultar ocupar ofrecer oír oler olvidar oponer orar ordenar osar
+padecer pagar palpitar parar parecer partir pasar pasear pedir pegar pelear penar pensar perder perdonar perfumar permitir
+perseguir pesar pescar pintar pisar plantar poder podar poner posar preguntar prender preparar presentir probar prometer
+quebrar quedar quejar quemar querer quitar rasgar recibir recoger recordar recorrer regalar regar regresar reinar reír
+relucir remar renacer rendir reñir repetir resbalar resistir respirar responder resucitar retener retornar retumbar rezar robar
+rodar rodear rogar romper rozar rugir saber sacar saciar saltar saludar salvar sanar sangrar secar seguir segar sembrar sentar
+sentir señalar separar ser servir soltar sollozar sonar sonreír soñar soplar soportar sorprender sostener subir sudar sufrir
+sujetar surcar surgir suspirar susurrar tapar tardar tejer temblar temer tender tener tentar terminar tirar tocar tomar torcer
+trabajar traer tragar traicionar trazar trepar trinar triunfar tronar tropezar unir usar vaciar vagar valer vencer vender venir
+ver verter vestir viajar vibrar vigilar visitar vivir volar volver zarpar zumbar
+
+# Nombres
+abandono abeja abismo abrazo abrigo abril abuela abuelo acantilado aceite acento acera acero adiós agonía agosto agua aguacero
+águila aguja ahora aire ala alba alegría alero alfiler algodón aliento alivio alma almendro almohada alondra altar altura amada
+amado amanecer amante amapola amargura amigo amistad amo amor amparo ancla andén anhelo anillo ansia anzuelo año aparición
+árbol arcilla arcángel arco ardor arena armonía aroma arpa arrecife arrullo arroyo arroz arte aspa astro atardecer atajo ausencia
+ave avenida azahar azar azote azotea azúcar azucena bahía baile bala balada balcón balsa bandada bandera barca barco barranco
+barrio barro batalla baúl belleza bendición beso boca bocado boda bolsillo bondad borde borrasca bosque botella brasa brazo brío
+brisa broma bronce brote bruma brújula bufanda buitre buque burla caballo cabaña cabello cabeza cadena caída café caja cal cala
+calavera calma calor calle callejón cama camino camisa campana campo canción candado candela candil cansancio cántaro canto cántico
+cantar caña capa capitán cara caracol cárcel caricia cariño carne carretera carta casa castigo castillo catedral cauce causa ceguera
+ceja celda celo cementerio cena cenit ceniza centella centro cera cerca cerro certeza cesto cicatriz ciego cielo ciénaga cieno
+ciervo cima cimiento cintura ciprés círculo cita ciudad claridad clavel clavo clima cobardía cobre cocina coche codicia cojín cola
+colina collar color columna comedor cometa compás compañía compañero concha condena confín consejo consuelo copa copla coral
+corazón cordel cordillera cordura coro corona corriente cortejo corteza cortina cosa cosecha costa costado costumbre cresta creación
+criatura cristal cruz cuaderno cuadra cuarto cubierta cuchillo cuello cuento cuerda cuerno cuero cuerpo cuerda cuesta cueva cuidado
+culpa cumbre cuna cura curva dama danza daño dardo deber dedo delirio demora derecho derrota desatino desaliento descanso desdén
+deseo desgracia desierto desnudez desorden despedida desprecio destello destierro destino desvelo desventura deuda día diamante dicha
+diente dios distancia doctrina dolor domingo don doncella dueña dueño duda duelo duende dulzura duna eco edad embrujo empeño encanto
+encina encuentro enemigo enero engaño enigma enjambre ensueño entraña entrada época equipaje error escalera escalofrío escama
+escarcha escena esclavo escombro escondite escuela escudo esfera esfuerzo esmeralda espacio espada espalda espanto espejo espejismo
+espera esperanza espiga espina espíritu espuma esquina estación estampa estanque estatua estela estrella estribillo estío estrecho
+estruendo eternidad extraño fábula fachada falda falta fama fantasma farol faro fatiga favor fe febrero fecha felicidad fiebre fiel
+fiera fiesta figura fila filo fin firmamento flama flauta flecha flor fogata follaje fondo fortuna fragancia fragua frente fresa frío
+frontera fruta fruto fuego fuente fuerza fuga fulgor furia fusil futuro gallo gana garganta garra garza gato gaviota gemido gente
+gesto girasol gitana gitano gloria golondrina golpe gorrión gota gozo gracia grana granada granizo grano grieta grillo grito gruta
+guante guerra guerrero guía guitarra gusano gusto hacha hada halcón hambre harina hastío hazaña hebra helada herencia herida hermana
+hermano hermosura hechizo hielo hiedra hierba hierro hija hijo hilo historia hogar hoguera hoja hombre hombro hondura honor hora
+horizonte horma hormiga horno hoyo hueco huella huérfano huerta huerto hueso huésped huida humildad humo hundimiento huracán idioma
+iglesia ilusión imagen infancia infierno infinito inocencia insomnio instante invierno ira isla jardín jarra jaula jazmín jinete
+jornada joya jueves juego juez jugo juguete julio junio juramento justicia juventud laberinto labio labor lado ladrón lágrima lago
+laguna lamento lámpara lana lanza latido látigo laurel lazo leche lecho lector lengua lentitud león letra levante ley leyenda libertad
+libro licor lienzo ligereza limón límite linaje línea linterna lira lirio lista llaga llama llamada llanto llanura llave llegada
+llovizna lluvia lobo locura lodo lomo loma lucero lucha luciérnaga lugar lujo lumbre luna lunar luto luz madera madre madreselva
+madrugada maestro magia maíz mal maldad maleta manantial mancha mandato manera manjar mano manta manto mantel mañana mapa máquina mar
+maravilla marea marfil margarita marinero mariposa mármol marzo máscara mástil mayo mazo medida mejilla melancolía melena melodía
+memoria mendigo mensaje mente mentira mercado mes mesa metal miedo miel milagro mina minuto mirada mirlo misa miseria misterio mitad
+molino momento monte montaña morada mordaza morena mortaja motivo mudanza muelle muerte muerto muchacha muchacho mujer muñeca mundo
+muralla murmullo muro musa música musgo nácar nada naranja naranjo nardo naufragio nave navaja neblina nervio nevada nido nido niebla
+nieta nieto nieve niña niñez niño nivel noche nombre noria norte nostalgia noticia novia noviembre novio nube nudo nuca océano ocaso
+octubre odio oficio ofrenda oído ojo ola oleaje olivar olivo olor olvido onda oración orden oreja orgullo oriente origen orilla oro
+orquídea oscuridad otoño oveja paciencia padre página paisaje paja pájaro palabra palacio palma paloma pálpito pan pañuelo papel
+paraíso pared pariente párpado parra parte pasado pasajero pasillo pasión paso pastor patio patria pausa paz pecado pecho pedazo
+pedernal pena penumbra pensamiento perdón perfil perfume perla perro persona pesadilla pesar pescador peso pestaña pétalo pez pie
+piedad piedra piel pino pirata piso placer planeta plata playa plaza plazo plegaria pluma pobre pobreza poder poema poesía poeta polen
+polvo pozo pradera prado precio pregunta premio presagio presencia prisa prisión prodigio promesa pudor pueblo puente puerta puerto
+pulso puñal puño quebranto quebrada queja quietud quimera rabia raíz rama ramaje ramo rapto rastro rato raya rayo razón rebaño recinto
+reclamo recuerdo red reflejo refugio regalo regazo región regreso reino reja relámpago reliquia reloj remanso remo remolino rencor
+reproche resplandor respuesta retama retorno retrato rey rezo ribera rienda rima rincón río risa ritmo rito roble roca rocío rodilla
+rosa rosal rosario rostro rueda ruego ruido ruina ruiseñor rumbo rumor ruta sábana saber sabor sal sala saliva salto salud sangre
+santo sauce savia secreto sed seda selva semana semilla sendero seno sentido señal señor señora sepultura ser serpiente serenidad
+servicio siembra sien sierra siesta siglo silencio silla simiente sino sirena sitio sobra sol soldado soledad sombra sombrero sonrisa
+son sonido soplo sorbo sordera sorpresa sosiego suelo sueño suerte sur surco suspiro susurro talle tallo tambor tarde tarea techo
+tejado tela telar temblor temor tempestad templo temporal tentación ternura terciopelo tesoro testigo tiempo tierra tigre tinta
+tiniebla tormenta tormento toro torre tortura traición traje tregua tren trenza trigal trigo trino tristeza triunfo tronco trono
+trueno tumba tumulto túnel uva umbral universo uña vacío valle valor vaso vecino vega vejez vela velero velo vena vencejo veneno
+ventana ventura verano verdad verdugo vereda vergel vergüenza verso vestido vez viaje viajero víctima vida vidrio viento vientre
+viernes viga vigilia villa vino viña violeta violín virtud visita víspera vista viuda voluntad voz vuelo vuelta yegua yelmo yerba
+yugo yunque zafiro zapato zarza zorro zozobra zumo
+
+# Cómo es
+abierto absurdo ajeno alegre alto amable amargo amarillo ancho anciano ardiente áspero ausente ávido azul bajo bello blanco blando
+bravo breve bueno callado cálido cansado capaz celeste cercano certero claro cobarde común crudo cruel débil delgado denso derecho
+descalzo desierto desnudo despierto diáfano dichoso diestro difícil distante distinto dorado dormido dulce duro ebrio entero enorme
+errante eterno exacto extraño fácil falso feliz feroz fiel fiero fijo fino firme flaco fresco frío fuerte fugaz gastado gentil gigante
+grande grato grave gris grueso helado herido hermoso hondo honrado huérfano humano humilde impuro infame infeliz ingrato inmenso
+inmortal inquieto íntimo inútil invisible joven justo largo lejano lento leve libre ligero limpio lindo liso llano lleno loco luminoso
+maduro maldito malo manso marchito mejor menor mayor mortal moreno mudo muerto negro noble nuevo ocioso oculto oscuro pálido parco
+pardo pasajero peor pequeño perdido perfecto perpetuo pesado plateado pleno pobre postrero preso primero profundo prohibido pronto
+propio puro quebrado querido quieto raro real recio redondo remoto rendido rico rojo ronco rosado roto rubio sabio sagrado salado salvaje
+sano santo seco secreto sencillo sereno seguro severo silencioso silvestre sincero solo solitario sombrío sonoro sordo suave sublime
+sucio suelto temprano tenaz tenue tibio tierno tímido torpe torcido traidor tranquilo triste turbio último único vacío valiente vano
+vasto veloz vencido verdadero verde viejo violento viudo vivo yerto
+
+# Las demás
+acaso adentro afuera ahí ahora alguien allá allí amén antaño anoche antes apenas aquí arriba así atrás aún ayer bien casi cerca
+contigo conmigo después debajo delante dentro detrás encima enfrente entonces hoy jamás jamás lejos luego mal más mejor menos mientras
+mucho nadie nunca otra otro poco quizá quizás siempre también tampoco tanto tarde temprano todavía todo usted yo tú él mí ti sí no
+uno dos tres diez cien mil

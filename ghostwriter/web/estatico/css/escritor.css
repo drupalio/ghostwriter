@@ -246,3 +246,10 @@ p.es-aviso {
 .es-pruebas .sin-citar {
   color: var(--suave);
 }
+.es-forma {
+  display: block;
+  margin-top: 8px;
+}
+.es-forma select {
+  width: 100%;
+}

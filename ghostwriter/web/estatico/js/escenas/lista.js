@@ -2,23 +2,23 @@
 
 import { $, decir, el, icono, plural } from '../base/dom.js';
 import { estado } from '../base/estado.js';
-import { argumenta, conSuNombre } from '../base/genero.js';
+import { conSuNombre, cuenta, segunGenero } from '../base/genero.js';
 import { pintar } from '../base/pantalla.js';
 import { capituloNuevo, escenaNueva, renombrarCapitulo } from './organizar.js';
 import { cambiar } from '../historia/cambios.js';
-import { deEscena, escenaDe, ideasDe } from '../historia/datos.js';
+import { deEscena, escenaDe, ideasDe, poemaDe } from '../historia/datos.js';
 import { ir } from '../historia/ir.js';
 
 export function pintarEscenas() {
   const { escenas, origen } = estado.historia,
     sePuedenMover = !origen && escenas.length > 1,
-    lista = argumenta() ? [] : [botonDeEscena(null, 'Fichas', 'Personajes, secretos, hilos…')];
+    lista = cuenta() ? [botonDeEscena(null, 'Fichas', 'Personajes, secretos, hilos…')] : [];
   if (!origen) lista.push(botonesDeNueva());
   let capitulo = null;
   for (const escena of escenas) {
     if (escena.capitulo && escena.capitulo !== capitulo) lista.push(botonDeCapitulo(escena.capitulo, sePuedenMover));
     capitulo = escena.capitulo;
-    const boton = botonDeEscena(escena.id, `${escena.id}. ${escena.titulo}`, loDeLa(escena));
+    const boton = botonDeEscena(escena.id, `${escena.id}. ${escena.titulo}`, segunGenero(LO_SUYO)(escena));
     if (escena.capitulo) boton.classList.add('encap');
     if (sePuedenMover) hacerArrastrable(boton, escena);
     lista.push(boton);
@@ -27,8 +27,17 @@ export function pintarEscenas() {
   $('escenas').replaceChildren(...lista);
 }
 
-const loDeLa = ({ id, lugar }) =>
-  argumenta() ? plural(ideasDe(id).length, 'idea', 'ideas') : lugar || 'Lugar sin indicar';
+/** Lo que se dice de cada una debajo de su título. */
+const LO_SUYO = {
+  novela: ({ lugar }) => lugar || 'Lugar sin indicar',
+  ensayo: ({ id }) => plural(ideasDe(id).length, 'idea', 'ideas'),
+  poema: ({ id }) => {
+    const poema = poemaDe(id);
+    return poema
+      ? `${poema.forma?.nombre ?? 'Verso libre'}, ${plural(poema.versos.length, 'verso', 'versos')}`
+      : 'Por escribir';
+  },
+};
 
 const botonesDeNueva = () =>
   el(
@@ -52,7 +61,9 @@ function botonDeEscena(id, titulo, subtitulo) {
       ? el(
           'small',
           {},
-          choques ? el('b', {}, plural(choques, 'choque', 'choques')) : '',
+          choques
+            ? el('b', {}, cuenta() ? plural(choques, 'choque', 'choques') : plural(choques, 'aviso', 'avisos'))
+            : '',
           choques && dudas ? ', ' : '',
           dudas ? el('i', {}, `${dudas} por aprobar`) : '',
         )
@@ -85,7 +96,7 @@ function botonDeCapitulo(capitulo, sePuedenMover) {
 }
 
 function sitioDelFinal(ultima) {
-  const final = el('div', { id: 'alfinal', hidden: true }, 'Suelta aquí para ponerla al final');
+  const final = el('div', { id: 'alfinal', hidden: true }, 'Suelta aquí para poner al final');
   recibirEscenas(final, () => ({ antesDe: null, capitulo: ultima.capitulo || '' }));
   return final;
 }
@@ -95,7 +106,7 @@ function sitioDelFinal(ultima) {
 function hacerArrastrable(boton, escena) {
   boton.draggable = true;
   boton.prepend(icono('agarre', 'ico agarre'));
-  boton.title = 'Arrástrala para cambiarla de sitio o de capítulo';
+  boton.title = 'Arrastra para cambiar de sitio o de capítulo';
   boton.ondragstart = (evento) => {
     estado.arrastrada = escena.id;
     evento.dataTransfer.setData('text/plain', escena.titulo);
@@ -142,7 +153,7 @@ async function mover(id, { antesDe, capitulo }) {
     pintar();
   }
   decir(
-    `«${escena.titulo}» movida. ${conSuNombre('Las escenas se han renumerado; «Deshacer» la devuelve a su sitio.')}`,
+    `«${escena.titulo}» está en su sitio nuevo. ${conSuNombre('Los números de las escenas han cambiado; «Deshacer» lo devuelve todo.')}`,
     true,
   );
 }

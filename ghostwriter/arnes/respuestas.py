@@ -5,8 +5,8 @@ from __future__ import annotations
 import re
 
 from ghostwriter.arnes import texto
-from ghostwriter.fuentes import respaldo
 from ghostwriter.manuscrito import anotaciones, citas, partes
+from ghostwriter.textos.avisos import CLASES
 
 
 def donde(mensaje, ghost, md, origen):
@@ -44,9 +44,9 @@ def _hecho(hecho, origen):
     return salida
 
 
-def avisos(carpeta, nucleo, origen, resueltos=(), de_fuentes=()):
-    """Lo que no cuadra. `resueltos`: lo que a solas no se explica y otro libro de la saga sí. `de_fuentes`: lo que un
-    ensayo no tiene respaldado por sus documentos."""
+def avisos(carpeta, nucleo, origen, resueltos=(), del_texto=()):
+    """Lo que no cuadra. `resueltos`: lo que a solas no se explica y otro libro de la saga sí. `del_texto`: lo que
+    dice la comprobación de su género (textos/avisos.py)."""
 
     def aviso(clase, motivo, hechos, **mas):
         return {"clase": clase, **mas, "motivo": motivo, "hechos": [_hecho(hecho, origen) for hecho in hechos]}
@@ -66,15 +66,15 @@ def avisos(carpeta, nucleo, origen, resueltos=(), de_fuentes=()):
             if hecho.linea not in origen:
                 salida.append(aviso("cita", "esta cita no está en el texto", [hecho]))
     decir = nucleo.historia.genero.decir
-    for uno in de_fuentes:
-        if uno.clase != respaldo.SUELTO:
+    for uno in del_texto:
+        if not CLASES[uno.clase].falta:
             sitio = {"escena": uno.parte, **({"cita": uno.frase} if uno.frase else {})}
             hechos = [_hecho(hecho, origen) for hecho in uno.hechos] or [sitio]
             salida.append({"clase": uno.clase, "motivo": decir(uno.motivo), "hechos": hechos})
     return salida
 
 
-def pendiente(nucleo, resueltos=(), de_fuentes=()):
+def pendiente(nucleo, resueltos=(), del_texto=()):
     """Lo que falta para que el libro esté completo."""
     del_plan = [{"clase": "plan", "escena": escena, "falta": falta} for escena, falta, _ in nucleo.por_escribir]
     abierto = [
@@ -84,7 +84,7 @@ def pendiente(nucleo, resueltos=(), de_fuentes=()):
     ]
     apuntado = [{"clase": "pendiente", "motivo": motivo} for motivo, _ in nucleo.historia.pendientes]
     decir = nucleo.historia.genero.decir
-    sueltos = [{"clase": "suelto", "motivo": decir(uno.motivo)} for uno in de_fuentes if uno.clase == respaldo.SUELTO]
+    sueltos = [{"clase": "suelto", "motivo": decir(uno.motivo)} for uno in del_texto if CLASES[uno.clase].falta]
     return del_plan + abierto + sueltos + apuntado
 
 

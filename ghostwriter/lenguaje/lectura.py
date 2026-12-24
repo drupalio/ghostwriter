@@ -9,7 +9,18 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from ghostwriter.lenguaje import argumentos, datos, declaraciones, escena, generos, interior, leyes, sintaxis, sucesos
+from ghostwriter.lenguaje import (
+    argumentos,
+    datos,
+    declaraciones,
+    escena,
+    generos,
+    interior,
+    leyes,
+    sintaxis,
+    sucesos,
+    versos,
+)
 from ghostwriter.lenguaje.modelo import SIN_RESOLVER, ErrorGhost, Escena, Hecho, Historia
 from ghostwriter.lenguaje.vocabulario import (
     ARGUMENTOS,
@@ -19,6 +30,7 @@ from ghostwriter.lenguaje.vocabulario import (
     NOMBRES_DEBE,
     RESERVADAS,
     SUCESOS,
+    VERSOS,
 )
 
 PRIMERA = re.compile(r"(?:\s*#.*\n|\s*\n)*[ \t]*genero[ \t]+(\S+)")  # la primera línea, sin contar los comentarios
@@ -99,6 +111,8 @@ class _Lector:
         historia, actual = self.historia, self.escena
         if verbo in ARGUMENTOS and historia.genero.admite(verbo):
             argumentos.leer(historia, actual, verbo, args, hecho)
+        elif verbo in VERSOS and historia.genero.admite(verbo):
+            versos.leer(historia, actual, verbo, args)
         elif verbo in declaraciones.EN_CUALQUIER_SITIO:
             declaraciones.EN_CUALQUIER_SITIO[verbo](historia, args, hecho)
         elif verbo in interior.VERBOS:

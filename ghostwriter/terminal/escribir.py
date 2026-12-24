@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 from ghostwriter.arnes.arnes import Arnes
-from ghostwriter.escritor.escritor import Escritor
+from ghostwriter.escritor.escritor import VERSOS, Escritor
 from ghostwriter.escritor.modelo import Modelo
 from ghostwriter.escritor.planificador import Idea
 from ghostwriter.ia import ollama
@@ -22,6 +22,7 @@ def anadir(ordenes):
     p.add_argument("--idea", help="de qué va el libro (para un proyecto nuevo o sin plan)")
     p.add_argument("--escenas", type=int, default=6)
     p.add_argument("--palabras", type=int, default=500, help="palabras por escena, más o menos")
+    p.add_argument("--versos", type=int, default=VERSOS, help="versos por poema, si no lo dice su forma")
     p.add_argument("--modelo", default=MODELO)
     p.add_argument("--sin-revision", action="store_true", help="sin auditor ni crítico (más rápido)")
     p.add_argument("--rondas", type=int, default=2, help="arreglos por escena tras cada comprobación")
@@ -41,7 +42,7 @@ def escribir(a):
     ghost = arnes.abrir(a.proyecto).ghost if arnes.existe(a.proyecto) else ""
     escritor = Escritor(
         arnes, a.proyecto, Modelo(a.modelo), a.palabras, max(0, a.rondas), not a.sin_revision, decir,
-        lectura.genero_de(ghost),
+        lectura.genero_de(ghost), a.versos,
     )  # fmt: skip
     try:
         if not escritor.tiene_plan():

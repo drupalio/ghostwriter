@@ -64,6 +64,27 @@ def importar(texto):
     return repartir(capitulos)
 
 
+TITULO_DE_POEMA = re.compile(r"^#+\s+(.+?)\s*#*$")
+
+
+def poemas(texto):
+    """De unos versos a [("", título, poema)], sin mover ni uno de su línea. Un título (#) o un separador (***) empieza
+    otro poema; el que no tiene título se llama como su primer verso."""
+    sueltos = [["", []]]
+    for linea in texto.replace("\r\n", "\n").lstrip("\ufeff").split("\n"):
+        titulo = TITULO_DE_POEMA.match(linea)
+        if titulo or SEPARADOR.fullmatch(linea.strip()) or re.fullmatch(r"-{3,}\s*", linea):
+            sueltos.append([titulo[1] if titulo else "", []])
+        else:
+            sueltos[-1][1].append(linea.rstrip())
+    salida = []
+    for titulo, lineas in sueltos:
+        poema = re.sub(r"(?m)^(\*\*\d)", r" \1", "\n".join(lineas).strip("\n"))  # que no parezca un número de poema
+        if poema.strip():
+            salida.append(("", titulo or poema.strip().split("\n")[0].strip(" .,;:")[:80], poema))
+    return salida
+
+
 def desde_word(ruta):
     """(título, [(capítulo, título, prosa)]) de un .docx, con las escenas muy largas en varias partes."""
     titulo, capitulos, con_titulos = leer_word.leer(ruta)

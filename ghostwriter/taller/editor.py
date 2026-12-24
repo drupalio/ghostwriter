@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import re
 
-from ghostwriter.fuentes import respaldo
 from ghostwriter.lenguaje import lectura, sintaxis
 from ghostwriter.lenguaje.modelo import ErrorGhost
 from ghostwriter.manuscrito import citas, partes
 from ghostwriter.nucleo import cumplimiento, mentiras
-from ghostwriter.taller import ficha, lista_de_avisos, sumar
+from ghostwriter.taller import ficha, sumar
+from ghostwriter.textos import avisos, metrica
 
 PRINCIPIO = {"fichero": "ghost", "linea": 1, "desde": 0, "hasta": 0}
 
@@ -42,7 +42,7 @@ class Editor:
             "md": [{"id": ident, "linea": md.count("\n", 0, desde) + 1} for ident, desde, _ in tramos],
             "ghost": [
                 {"id": m[1], "linea": ghost.count("\n", 0, m.start()) + 1}
-                for m in re.finditer(r'(?m)^\s*escena\s+"?([^"\s]+)', ghost)
+                for m in re.finditer(r'(?m)^[ \t]*escena\s+"?([^"\s]+)', ghost)
             ],
         }
         try:
@@ -54,7 +54,7 @@ class Editor:
         perdidas = [hecho for hecho in perdidas if hecho.linea not in origen]
         decir = historia.genero.decir
         diagnosticos = [
-            *_de_fuentes(sitios, historia, md, ruta.parent),
+            *_del_texto(sitios, historia, md, ruta.parent),
             *_diagnosticos(sitios, nucleo, resueltos, perdidas),
         ]
         return {
@@ -76,6 +76,7 @@ class Editor:
                 }
             ),
             "sugerencias": sumar.sugerir_presentes(historia, md, tramos),
+            "poemas": metrica.verso_a_verso(historia, md) if historia.genero.versifica else [],
         }
 
     def estado_en(self, pide):
@@ -179,16 +180,26 @@ def _diagnosticos(sitios, nucleo, resueltos, perdidas):
     return salida
 
 
-def _de_fuentes(sitios, historia, md, carpeta):
-    """Lo que un ensayo no tiene respaldado por sus documentos, en la línea que lo dice."""
+def _del_texto(sitios, historia, md, carpeta):
+    """Lo que no cuadra según el género (un dato sin fuente, un verso que no mide), en la línea que lo dice."""
     salida = []
-    for aviso in respaldo.comprobar(historia, md, carpeta):
+    for aviso in avisos.comprobar(historia, md, carpeta):
         if aviso.sitio:
             sitio = dict(zip(("fichero", "linea", "desde", "hasta"), ("md", *aviso.sitio)))
         else:
             sitio = (sitios.de(aviso.hechos[-1].linea) if aviso.hechos else None) or PRINCIPIO
-        clase, nombre = lista_de_avisos.DE_FUENTES[aviso.clase]
-        salida.append({**sitio, "clase": clase, "nombre": nombre, "texto": aviso.motivo, "con": [], "principal": True})
+        clase = avisos.CLASES[aviso.clase]
+        salida.append(
+            {
+                **sitio,
+                "clase": clase.como,
+                "nombre": clase.nombre,
+                "texto": aviso.motivo,
+                "con": [],
+                "principal": True,
+                "de_todo": bool(aviso.sitio and not aviso.frase),  # no es de esa línea: es del poema entero
+            }
+        )
     return salida
 
 

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from ghostwriter.ia import esquemas, ollama
 from ghostwriter.ia.esquemas import TXT
 from ghostwriter.ia.lectura import citas
@@ -48,6 +50,22 @@ TIPOS_DE_ENSAYO = ["no se sigue", "dato sin explicar", "vago", "repite", "se con
 
 def criticar_ensayo(texto, modelo=MODELO):
     return criticar(texto, modelo, 0.6, CRITICO_DE_ENSAYOS, TIPOS_DE_ENSAYO, segunda_opinion.JUZGA_UN_ENSAYO)
+
+
+FIN_DE_FRASE = re.compile(r"(?<=[.?!…;:])\s+|\n\s*\n")
+RARO = "Puede que no se entienda, o que algo no concuerde. Si es a propósito, déjalo."
+
+
+def criticar_poema(texto, modelo=MODELO):
+    """Las frases de un poema que no parecen español. Frase a frase, y no verso a verso: un verso puede acabar a medias."""
+    hallazgos = []
+    for frase in FIN_DE_FRASE.split(anotaciones.limpiar(texto).strip()):
+        dicha = " ".join(frase.split())
+        if len(dicha.split()) > 2 and not segunda_opinion.encaja(dicha, modelo):
+            hallazgos.append(
+                {"tipo": "raro", "cita": " / ".join(map(str.strip, frase.strip().split("\n"))), "motivo": RARO}
+            )
+    return hallazgos
 
 
 def criticar(texto, modelo=MODELO, umbral=0.6, critico=CRITICO, tipos=TIPOS_CRITICA, juez=segunda_opinion.JUZGA):

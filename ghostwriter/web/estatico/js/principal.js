@@ -18,6 +18,7 @@ import * as escribir from './editor/escribir.js';
 import * as exportarDelEditor from './editor/exportar.js';
 import * as formato from './editor/formato.js';
 import * as guardar from './editor/guardar.js';
+import * as modos from './editor/modos.js';
 import * as previa from './editor/previa.js';
 import * as teclas from './editor/teclas.js';
 import * as zen from './editor/zen.js';
@@ -99,6 +100,7 @@ const CON_BOTONES = [
   teclas,
   guardar,
   cinta,
+  modos,
   previa,
   ajustes,
   zen,

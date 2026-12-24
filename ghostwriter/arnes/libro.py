@@ -7,14 +7,14 @@ from collections import Counter
 from functools import cached_property
 
 from ghostwriter.arnes import respuestas, texto
-from ghostwriter.fuentes import respaldo
 from ghostwriter.lenguaje.modelo import ErrorGhost
 from ghostwriter.manuscrito import anotaciones
 from ghostwriter.nucleo import cumplimiento
 from ghostwriter.revision.cuaderno import Cuaderno
+from ghostwriter.textos import avisos as avisos_del_texto
 
 # los avisos con los que el libro no compila
-BLOQUEAN = ("contradiccion", "sin_explicar", "sin_resolver", "cita", respaldo.FALSO, respaldo.SIN_FUENTE)
+BLOQUEAN = ("contradiccion", "sin_explicar", "sin_resolver", "cita", *avisos_del_texto.BLOQUEAN)
 
 
 class NoSeLee(ErrorGhost):
@@ -48,14 +48,14 @@ class Libro:
         return (self.taller.carpeta.raiz / self.proyecto.archivo).parent
 
     @cached_property
-    def de_fuentes(self):
-        """Si es un ensayo, lo que no tiene respaldado por sus documentos."""
-        return respaldo.comprobar(self.historia, self.proyecto.md, self.carpeta)
+    def del_texto(self):
+        """Lo que no cuadra según su género: datos sin fuente, versos que no miden."""
+        return avisos_del_texto.comprobar(self.historia, self.proyecto.md, self.carpeta)
 
     @cached_property
     def avisos(self):
         return respuestas.avisos(
-            self.proyecto.ruta_ghost.parent, self.nucleo, self.origen, self.resueltos, self.de_fuentes
+            self.proyecto.ruta_ghost.parent, self.nucleo, self.origen, self.resueltos, self.del_texto
         )
 
     def avisos_de(self, escena):
@@ -63,7 +63,7 @@ class Libro:
 
     @cached_property
     def pendiente(self):
-        return respuestas.pendiente(self.nucleo, self.resueltos, self.de_fuentes)
+        return respuestas.pendiente(self.nucleo, self.resueltos, self.del_texto)
 
     @property
     def compila(self):

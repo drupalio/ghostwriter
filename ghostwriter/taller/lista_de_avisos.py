@@ -2,26 +2,19 @@
 
 from __future__ import annotations
 
-from ghostwriter.fuentes import respaldo
 from ghostwriter.nucleo import cumplimiento
 from ghostwriter.saga import referencias
-
-# Lo que dice la comprobación de las fuentes: cómo se pinta y cómo se llama en la pantalla
-DE_FUENTES = {
-    respaldo.FALSO: ("choque", "No está en la fuente"),
-    respaldo.SIN_FUENTE: ("hueco", "Sin fuente"),
-    respaldo.SUELTO: ("abierto", "Suelto"),
-}
+from ghostwriter.textos.avisos import CLASES
 
 
-def avisos(nucleo, frases_de, resueltos, citas_perdidas, de_fuentes=()):
+def avisos(nucleo, frases_de, resueltos, citas_perdidas, del_texto=()):
     """`frases_de`: {línea: su hecho, en español}. `resueltos`: lo que explican otros libros de la saga, que no se
-    avisa. `citas_perdidas`: los hechos cuya cita ya no está en el texto. `de_fuentes`: lo que un ensayo no tiene
-    respaldado."""
+    avisa. `citas_perdidas`: los hechos cuya cita ya no está en el texto. `del_texto`: lo que dice
+    la comprobación de su género (textos/avisos.py)."""
     redaccion = _Redaccion(nucleo, frases_de)
     pendientes = nucleo.libro.pendientes
     return [
-        *(redaccion.de_fuente(aviso) for aviso in de_fuentes),
+        *(redaccion.del_texto(aviso) for aviso in del_texto),
         *(
             redaccion.aviso(
                 "choque", choque.regla.tipo, choque.regla.motivo, choque.hechos, choque.regla.pista, _primera(choque)
@@ -90,11 +83,12 @@ class _Redaccion:
             "escena": escena or next((hecho.escena for hecho in reversed(hechos) if hecho.escena), None),
         }
 
-    def de_fuente(self, aviso):
-        clase, nombre = DE_FUENTES[aviso.clase]
-        dicho = self.aviso(clase, "fuente", aviso.motivo, aviso.hechos, escena=aviso.parte)
-        if aviso.frase:  # lo que no está anotado no tiene hecho: se enseña la frase, y dónde está
+    def del_texto(self, aviso):
+        clase = CLASES[aviso.clase]
+        dicho = self.aviso(clase.como, "texto", aviso.motivo, aviso.hechos, escena=aviso.parte)
+        if aviso.sitio:  # lo que no está anotado no tiene hecho: se enseña la frase, y dónde está
+            frase = f"«{aviso.frase}»" if aviso.frase else "al final"
             dicho["hechos"] = [
-                {"linea": None, "escena": aviso.parte, "cita": None, "frase": f"«{aviso.frase}»", "sitio": aviso.sitio}
+                {"linea": None, "escena": aviso.parte, "cita": None, "frase": frase, "sitio": aviso.sitio}
             ]
-        return {**dicho, "nombre": nombre}
+        return {**dicho, "nombre": clase.nombre}

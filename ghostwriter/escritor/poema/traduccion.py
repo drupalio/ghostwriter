@@ -1,0 +1,88 @@
+"""El plan de un libro de poemas (un JSON), llevado al lenguaje .ghost."""
+
+from __future__ import annotations
+
+import re
+
+from ghostwriter.lenguaje import lectura, sintaxis, versos
+from ghostwriter.lenguaje.modelo import ErrorGhost
+from ghostwriter.verso import formas
+
+POCO = 8  # palabras: menos, y no dice de qué va
+DE_LA_FORMA = re.compile(
+    rf"\b(?:formas?\b|rima|metric|silaba|estrofa|verso libre|{'|'.join(map(sintaxis.llano, formas.FORMAS))})"
+)
+
+
+def asentar(plan, idea, desde=None):
+    """El plan que da el modelo, con lo que decide el autor y no él: cómo se llama su poema y qué forma lleva. La forma
+    solo la elige el modelo si el autor ha hablado de ella."""
+    poemas = plan.get("poemas") or []
+    if idea.titulo and len(poemas) == 1:
+        poemas[0]["titulo"] = idea.titulo
+    if desde and _habla_de_la_forma(idea.peticiones[-1:]):
+        return plan
+    if desde:
+        ya = [poema.get("forma") for poema in desde.get("poemas") or []]
+    else:
+        ya = [escena.forma.clave if escena.forma else None for escena in _lo_suyo(idea).escenas.values()]
+    habla = _habla_de_la_forma([idea.texto, *idea.peticiones])
+    for poema, elegida in zip(poemas, [*ya, *[None] * len(poemas)]):
+        poema["forma"] = elegida or (poema.get("forma") if habla else versos.LIBRE)
+    return plan
+
+
+def _habla_de_la_forma(dichos):
+    return bool(DE_LA_FORMA.search(sintaxis.llano(" ".join(dichos))))
+
+
+def _lo_suyo(idea):
+    return lectura.leer(idea.ghost or 'genero poema\nhistoria "?"')
+
+
+def _linea(texto, tope=600):
+    return sintaxis.limpio(str(texto or ""))[:tope]
+
+
+class Traduccion:
+    """El plan en lenguaje .ghost, con lo que está mal en él dicho de forma que el modelo lo pueda corregir."""
+
+    def __init__(self, plan, idea, modelo, pedidas=None):
+        """`pedidas`: cuántos poemas se pidieron, si se pidió un número."""
+        plan = plan if isinstance(plan, dict) else {}
+        self.suyo, self.errores = _lo_suyo(idea), []
+        poemas = plan.get("poemas") or []
+        if not poemas:
+            self.errores.append("El plan no tiene poemas.")
+        if pedidas and poemas and len(poemas) != pedidas:
+            self.errores.append(f"El plan tiene {len(poemas)} poemas y tienen que ser {pedidas}.")
+        titulo = _linea(plan.get("titulo"), 120) or self.suyo.titulo
+        propias = [linea.strip() for linea in idea.ghost.splitlines() if linea.startswith("forma ")]  # las que inventó
+        lineas = [
+            "genero poema",
+            f"# Plan del escritor local ({modelo}). Es tuyo: cámbialo cuando quieras y el escritor seguirá.",
+            f"# idea: {_linea(idea.texto, 1000)}",
+            f'historia "{titulo}"',
+            *propias,
+        ]
+        titulos = set()
+        for n, poema in enumerate(poemas, 1):
+            suyo = _linea(poema.get("titulo"), 120) or f"Poema {n}"
+            if sintaxis.llano(suyo) in titulos:
+                self.errores.append(f"Hay dos poemas que se titulan «{suyo}»: cámbiale el título a uno.")
+            titulos.add(sintaxis.llano(suyo))
+            lineas += ["", f'escena {n} "{suyo}"', *self._forma(suyo, poema.get("forma"))]
+            de_que_va = _linea(poema.get("de_que_va"))
+            if len(de_que_va.split()) < POCO:
+                self.errores.append(f"El poema «{suyo}» no dice de qué va: cuéntalo en dos o tres frases.")
+            lineas.append(f"  # qué pasa: {de_que_va or '?'}")
+        self.ghost = "\n".join(lineas) + "\n"
+
+    def _forma(self, titulo, nombre):
+        """La línea con su forma; ninguna si va en verso libre."""
+        try:
+            forma = versos.buscar(self.suyo, str(nombre or versos.LIBRE))
+        except ErrorGhost as e:
+            self.errores.append(f"La forma del poema «{titulo}» no existe: {e}.")
+            return []
+        return [f"  forma {sintaxis.entrecomillar(forma.clave)}"] if forma else []

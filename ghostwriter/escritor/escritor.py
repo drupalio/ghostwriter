@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from ghostwriter.arnes import texto
 from ghostwriter.escritor import encargo, oficios, retoques
 from ghostwriter.escritor.corrector import Corrector, Problema
+from ghostwriter.escritor.oficio import Parte
 from ghostwriter.escritor.planificador import Planificador
 from ghostwriter.fuentes import respaldo
 from ghostwriter.lenguaje import generos, lectura
@@ -15,6 +16,8 @@ from ghostwriter.manuscrito import anotaciones
 
 DE_FUENTES = (respaldo.FALSO, respaldo.SIN_FUENTE)  # avisos que dicen en qué frase está el problema
 MUY_CORTA = 40  # palabras: el modelo se ha quedado a medias
+VERSOS = 16  # los de un poema, si no lo dice su forma
+SIN_CAMBIOS = "la IA no ha cambiado nada: prueba a pedirlo de otra manera, más concreta"
 
 
 @dataclass
@@ -34,12 +37,22 @@ def _igual(una, otra):
 
 class Escritor:
     def __init__(
-        self, arnes, proyecto, modelo, palabras=500, rondas=2, revisar=True, decir=print, genero=generos.NOVELA
+        self,
+        arnes,
+        proyecto,
+        modelo,
+        palabras=500,
+        rondas=2,
+        revisar=True,
+        decir=print,
+        genero=generos.NOVELA,
+        versos=VERSOS,
     ):
         self.arnes, self.proyecto, self.modelo, self.genero = arnes, proyecto, modelo, genero
         self.decir = lambda dicho: decir(genero.decir(dicho))
-        self.palabras, self.rondas, self.con_revision = palabras, rondas, revisar
+        self.palabras, self.rondas, self.versos = palabras, rondas, versos
         self.oficio = oficios.de(genero)
+        self.con_revision = revisar
         modelo.temperatura = self.oficio.temperatura
         self.planificador = Planificador(arnes, proyecto, modelo, self.decir, self.oficio)
         self.corrector = Corrector(modelo, palabras, self.oficio)
@@ -56,7 +69,7 @@ class Escritor:
 
     def tiene_plan(self):
         try:
-            return bool(lectura.leer(self.ghost()).escenas)
+            return bool(self.prosas()) or oficios.tiene_plan(self._historia(), self.ghost())
         except ErrorGhost:
             return False
 
@@ -70,7 +83,7 @@ class Escritor:
                 borrador = self.escribir_escena(escena)
                 if self.con_revision:
                     self.revisar(borrador)
-            elif self.con_revision and self.arnes.libro(self.proyecto).hallazgos(escena)[1]:
+            elif self.con_revision and not self.oficio.autor and self.arnes.libro(self.proyecto).hallazgos(escena)[1]:
                 self.decir(f"{cual}, ya escrita; la reviso.")
                 self.revisar(self._borrador(escena, self.prosas()[escena]))
 
@@ -88,6 +101,8 @@ class Escritor:
 
     def escribir_escena(self, escena, semilla=0):
         """Con otra `semilla`, sale otra versión."""
+        if self.oficio.autor:
+            return self._con_su_autor(escena, self._autor(escena, semilla).escribir())
         borrador = self._borrador(escena)
         prosa = self._prosa(borrador.mensajes, semilla + 1)
         if len(prosa.split()) < MUY_CORTA:
@@ -106,6 +121,22 @@ class Escritor:
             self.problemas.append(f"La escena {escena} no compila: {motivos}")
         return borrador
 
+    def _autor(self, escena, semilla):
+        ghost = self.ghost()
+        parte = Parte(lectura.leer(ghost), ghost, escena, self.versos)
+        return self.oficio.autor(self.modelo, parte, lambda dicho: self.decir(f"  {dicho}"), semilla)
+
+    def _con_su_autor(self, escena, texto):
+        """Lo que escribe un oficio a su manera ya viene comprobado: se pone, y lo que no cuadre lo decide el autor."""
+        if not texto.strip():
+            raise ErrorGhost(f"el modelo no escribió nada para la escena {escena}")
+        borrador = Borrador(escena, [], texto, [])
+        respuesta, _ = self.poner(borrador, texto)
+        fallan = len(respuesta.get("en_esta_escena", []))
+        con_forma = lectura.leer(self.ghost()).escenas[escena].forma
+        self.decir(f"  Hecho{f': {fallan} por mirar' if fallan else ': cumple su forma' if con_forma else ''}.")
+        return borrador
+
     @staticmethod
     def _como_queda(respuesta):
         avisos = respuesta.get("en_esta_escena", [])
@@ -115,6 +146,11 @@ class Escritor:
 
     def cambiar(self, escena, anotado, peticion, semilla=0):
         """La escena, reescrita como pide el autor. No se le corrige nada más: se perdería lo que ha pedido."""
+        if self.oficio.autor:
+            nueva = self._autor(escena, semilla).cambiar(anotado, peticion)
+            if _igual(nueva, anotado):
+                raise ErrorGhost(SIN_CAMBIOS)
+            return self._con_su_autor(escena, nueva)
         borrador = self._borrador(escena, anotado)
         mensajes = [
             *borrador.mensajes,
@@ -126,7 +162,7 @@ class Escritor:
             insiste = f"Has devuelto el mismo texto. Esta vez tiene que notarse el cambio: {peticion}"
             nueva = self._prosa([*mensajes, {"role": "user", "content": insiste}], semilla + 101)
         if not nueva.strip() or _igual(nueva, borrador.prosa):
-            raise ErrorGhost("la IA no ha cambiado nada: prueba a pedirlo de otra manera, más concreta")
+            raise ErrorGhost(SIN_CAMBIOS)
         borrador.prosa = nueva
         self.poner(borrador, nueva)
         return borrador
@@ -187,6 +223,9 @@ class Escritor:
 
     def revisar(self, borrador):
         """Pasa la escena, ya escrita, por la revisión, y arregla lo que diga mientras mejore."""
+        if self.oficio.autor:
+            self._hallazgos(borrador.escena)  # queda apuntado para el autor: aquí no hay nada que reescribir
+            return
         abiertos = self._hallazgos(borrador.escena)
         if abiertos is None:
             return
@@ -233,8 +272,9 @@ class Escritor:
         informe = self.arnes.comprobar(self.proyecto)
         si_o_no = {clave: "sí" if informe[clave] else "no" for clave in ("compila", "completa", "terminado")}
         self.decir("")
+        cuantas = informe["escenas_en_plan"]
         self.decir(
-            f"«{informe['titulo']}»: {informe['escritas']} de {informe['escenas_en_plan']} escenas, "
+            f"«{informe['titulo']}»: {informe['escritas']} de {cuantas} escena{'s' if cuantas != 1 else ''}, "
             f"{informe['palabras']} palabras."
         )
         self.decir(

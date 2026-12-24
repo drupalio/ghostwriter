@@ -2,7 +2,7 @@
 
 import { $ } from '../base/dom.js';
 import { estado } from '../base/estado.js';
-import { argumenta } from '../base/genero.js';
+import { cuenta } from '../base/genero.js';
 import { pintarCentro } from './texto.js';
 import { actuar, cambiar } from '../historia/cambios.js';
 import { deEscena } from '../historia/datos.js';
@@ -15,7 +15,7 @@ function alPulsar(evento) {
   const hechos = deEscena(estado.escena),
     i = hechos.findIndex((hecho) => hecho.linea === estado.linea),
     hecho = hechos[i];
-  if (argumenta() && evento.key.toLowerCase() !== 'z') return; // sus secciones no enseñan los hechos
+  if (!cuenta() && evento.key.toLowerCase() !== 'z') return; // los demás géneros no enseñan los hechos
   switch (evento.key.toLowerCase()) {
     case 'arrowdown':
       evento.preventDefault();

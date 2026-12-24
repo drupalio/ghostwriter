@@ -104,12 +104,14 @@ class _LibroAparte(Libro):
 
 # Lo que puede haber antes del plan: el encargo, y en un ensayo los documentos y lo que el autor ya sabe que quiere decir
 DEL_ENCARGO = ("#", "genero", "historia", "manuscrito", "fuente", "nota", "tesis", "idea")
+DE_UN_POEMA = ("escena", "forma")  # y en uno recién creado, su título y su forma
 
 
 def exigir_en_blanco(proyecto):
     """El plan pone las fichas y las escenas: no puede pisar las del autor."""
     lineas = (linea.strip() for linea in proyecto.ghost.splitlines())
-    if texto.partir(proyecto.md) or any(linea and not linea.startswith(DEL_ENCARGO) for linea in lineas):
+    puede_haber = DEL_ENCARGO + (DE_UN_POEMA if lectura.genero_de(proyecto.ghost).versifica else ())
+    if texto.partir(proyecto.md) or any(linea and not linea.startswith(puede_haber) for linea in lineas):
         raise ErrorGhost(
             "esta historia ya tiene fichas o texto, y el plan de la IA las pisaría: empieza una historia nueva, o "
             "añade tú las escenas que faltan y la IA las escribe"

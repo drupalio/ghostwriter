@@ -44,6 +44,21 @@ class Modelo:
             return {}
         return datos if isinstance(datos, dict) else {}
 
+    def texto(self, mensajes, tope, temperatura=0.9, semilla=1):
+        """Lo que contesta, tal cual."""
+        respuesta = self._charlar(mensajes, tope, temperatura=temperatura, semilla=semilla)
+        return (respuesta.get("message") or {}).get("content") or ""
+
+    def cual(self, pregunta, contexto, opciones, instrucciones):
+        """Cuál de las opciones prefiere: su puesto en la lista."""
+        self.antes()
+        pesos = ollama.pesar(ollama.sondear(pregunta, contexto, opciones, self.nombre, instrucciones), 1)
+        return pesos.index(max(pesos))
+
+    def bien_dicho(self, verso):
+        self.antes()
+        return segunda_opinion.esta_bien_dicho(verso, self.nombre)
+
     def lo_apoya(self, frase, pruebas):
         """Probabilidad de que unas citas demuestren lo que se dice con ellas."""
         self.antes()

@@ -1,6 +1,6 @@
 /**
- * El diálogo «Nuevo texto»: qué se va a escribir y con qué se empieza. Una novela puede seguir un Word de la carpeta o
- * copiar un texto; un ensayo empieza por sus documentos.
+ * El diálogo «Nuevo texto»: qué se va a escribir y con qué se empieza. Una novela puede seguir un Word de la carpeta;
+ * un ensayo empieza por sus documentos, y un poema, por su forma.
  */
 
 import { api } from '../base/api.js';
@@ -22,8 +22,6 @@ const tituloDe = (fichero) =>
     .replace(/\.[^.]+$/, '')
     .replace(/[-_]+/g, ' ');
 
-const ENSAYO = 'ensayo';
-
 /** Las tarjetas para elegir qué se escribe. */
 function elegirGenero(generos, alElegir) {
   const opciones = generos.map(({ clave, nombre, para }, i) => {
@@ -43,42 +41,27 @@ function elegirGenero(generos, alElegir) {
 
 async function nuevoTexto() {
   if (!libre()) return;
-  const { words, generos } = await archivos(),
+  const { words, generos, formas } = await archivos(),
     titulo = el('input', { required: true }),
-    texto = el('input', { type: 'file', accept: '.txt,.md,text/plain' }),
-    word = el(
-      'select',
-      {},
-      el('option', { value: '' }, words.length ? 'Ninguno' : 'No hay ningún Word en la carpeta'),
-      ...words.map((fichero) => el('option', { value: fichero }, fichero)),
-    );
-  const proponerTitulo = (fichero) => {
-    if (!titulo.value && fichero) titulo.value = tituloDe(fichero);
-  };
-  texto.onchange = () => proponerTitulo(texto.files[0]?.name);
-  word.onchange = () => proponerTitulo(word.value);
-  const conIA = el('input', { type: 'checkbox' }),
-    documentos = el('input', { type: 'file', multiple: true, accept: ADMITE }),
-    nota = (...dicho) => el('p', { class: 'dato', style: 'margin:0' }, ...dicho),
-    deNovela = el(
-      'div',
-      {},
-      el('label', {}, 'Seguir un Word (recomendado si escribes en Word)', word),
-      nota(
-        'Guarda tu .docx en la carpeta de tus historias y elígelo aquí. Sigues escribiendo en Word: cada vez que vuelvas a Ghostwriter, lee los cambios y cada hecho sigue a su escena.',
-      ),
-    ),
-    deEnsayo = el(
-      'div',
-      {},
-      el('label', {}, 'Tus documentos (puedes añadir más después)', documentos),
-      nota('Word, PDF o texto. Es lo único que se puede citar. Se copian junto a tu ensayo y no salen de este equipo.'),
-    ),
+    proponerTitulo = (fichero) => {
+      if (!titulo.value && fichero) titulo.value = tituloDe(fichero);
+    },
+    texto = el('input', {
+      type: 'file',
+      accept: '.txt,.md,text/plain',
+      onchange: () => proponerTitulo(texto.files[0]?.name),
+    }),
+    conIA = el('input', { type: 'checkbox' }),
+    comoSeParte = nota(),
+    deCadaGenero = {
+      novela: deNovela(words, proponerTitulo),
+      ensayo: deEnsayo(),
+      poema: dePoema(formas),
+    },
     genero = elegirGenero(generos, () => ajustar()),
     ajustar = () => {
-      const esEnsayo = genero.elegido() === ENSAYO;
-      deNovela.hidden = esEnsayo;
-      deEnsayo.hidden = !esEnsayo;
+      for (const [clave, { campo }] of Object.entries(deCadaGenero)) campo.hidden = clave !== genero.elegido();
+      comoSeParte.textContent = deCadaGenero[genero.elegido()].comoSeParte ?? POR_CAPITULOS;
     };
   ajustar();
   const crear = await preguntar(
@@ -86,27 +69,90 @@ async function nuevoTexto() {
     'Crear',
     genero.campo,
     el('label', {}, 'Título', titulo),
-    deNovela,
-    deEnsayo,
+    ...Object.values(deCadaGenero).map(({ campo }) => campo),
     el('label', {}, 'Empezar con un texto que ya tienes (opcional)', texto),
-    nota('Un .txt o .md. Se copia y se divide por capítulos; los muy largos, en varias partes.'),
+    comoSeParte,
     el('label', { class: 'casilla' }, conIA, ' Escribirlo con la IA: cuento la idea y apruebo cada parte'),
   );
   if (!crear) return;
-  const esEnsayo = genero.elegido() === ENSAYO,
-    sigueUnWord = !esEnsayo && word.value;
+  const { datos = {}, vista = 'editor', alCrear } = deCadaGenero[genero.elegido()].elegido();
   try {
     const { archivo } = await api('crear', {
       titulo: titulo.value,
       genero: genero.elegido(),
-      word: sigueUnWord || undefined,
-      texto: !sigueUnWord && texto.files[0] ? await texto.files[0].text() : '',
+      texto: !datos.word && texto.files[0] ? await texto.files[0].text() : '',
+      ...datos,
     });
     await archivos();
-    estado.vista = conIA.checked ? 'escritor' : esEnsayo ? 'fuentes' : 'editor';
+    estado.vista = conIA.checked ? 'escritor' : vista;
     await abrir(archivo);
-    if (esEnsayo && documentos.files.length) await anadirDocumentos(documentos.files);
+    await alCrear?.();
   } catch (error) {
     decir(error.message);
   }
+}
+
+// Lo que se pregunta en cada género: { campo, comoSeParte, elegido() → { datos, vista, alCrear() } }
+
+const POR_CAPITULOS = 'Un .txt o .md. Se copia y se divide por capítulos; los muy largos, en varias partes.';
+
+const nota = (...dicho) => el('p', { class: 'dato', style: 'margin:0' }, ...dicho);
+
+const elegirDeLista = (opciones, alElegir) => {
+  const lista = el(
+    'select',
+    { onchange: () => alElegir?.(lista.value) },
+    ...opciones.map(([valor, dice]) => el('option', { value: valor }, dice)),
+  );
+  return lista;
+};
+
+function deNovela(words, proponerTitulo) {
+  const word = elegirDeLista(
+    [
+      ['', words.length ? 'Ninguno' : 'No hay ningún Word en la carpeta'],
+      ...words.map((fichero) => [fichero, fichero]),
+    ],
+    proponerTitulo,
+  );
+  return {
+    campo: el(
+      'div',
+      {},
+      el('label', {}, 'Seguir un Word (recomendado si escribes en Word)', word),
+      nota(
+        'Guarda tu .docx en la carpeta de tus historias y elígelo aquí. Sigues escribiendo en Word: cada vez que vuelvas a Ghostwriter, lee los cambios y cada hecho sigue a su escena.',
+      ),
+    ),
+    elegido: () => ({ datos: { word: word.value || undefined } }),
+  };
+}
+
+function deEnsayo() {
+  const documentos = el('input', { type: 'file', multiple: true, accept: ADMITE });
+  return {
+    campo: el(
+      'div',
+      {},
+      el('label', {}, 'Tus documentos (puedes añadir más después)', documentos),
+      nota('Word, PDF o texto. Es lo único que se puede citar. Se copian junto a tu ensayo y no salen de este equipo.'),
+    ),
+    elegido: () => ({
+      vista: 'fuentes',
+      alCrear: () => (documentos.files.length ? anadirDocumentos(documentos.files) : null),
+    }),
+  };
+}
+
+function dePoema(formas) {
+  const forma = elegirDeLista([
+    ['', 'Verso libre'],
+    ...formas.map(({ clave, nombre, dice }) => [clave, `${nombre}: ${dice[0].toLowerCase()}${dice.slice(1)}`]),
+  ]);
+  return {
+    campo: el('div', {}, el('label', {}, 'Forma (se cambia cuando quieras)', forma)),
+    comoSeParte:
+      'Un .txt o .md, con cada verso en su línea. Una línea con # y un título, o con ***, empieza otro poema.',
+    elegido: () => ({ datos: { forma: forma.value } }),
+  };
 }

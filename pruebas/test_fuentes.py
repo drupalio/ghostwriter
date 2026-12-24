@@ -343,7 +343,7 @@ def test_un_ensayo_entero_por_donde_lo_pide_la_pagina(tmp_path):
         return dicho
 
     try:
-        assert [genero["clave"] for genero in pedir("/api/archivos")["generos"]] == ["novela", "ensayo"]
+        assert [genero["clave"] for genero in pedir("/api/archivos")["generos"]] == ["novela", "ensayo", "poema"]
         pedir("/api/crear", titulo="Agua", genero="ensayo", texto="La red tiene 1.240 kilómetros.")
         datos = base64.b64encode(PLAN.encode()).decode()
         pedir("/api/fuente_nueva", nombre="Plan del agua 2019.txt", datos=datos)
@@ -437,7 +437,7 @@ def test_un_documento_malo_no_se_queda(taller, tmp_path):
 
 
 def test_los_avisos_dicen_seccion_y_llevan_a_la_frase(taller):
-    aviso = next(a for a in taller.historias.ver("agua.ghost")["avisos"] if a["tipo"] == "fuente")
+    aviso = next(a for a in taller.historias.ver("agua.ghost")["avisos"] if a["tipo"] == "texto")
     assert (aviso["clase"], aviso["nombre"]) == ("hueco", "Sin fuente")
     assert aviso["hechos"] == [
         {
@@ -539,7 +539,7 @@ def test_con_capitulos_las_secciones_van_debajo(tmp_path):
 
 def test_word_lleva_notas_al_pie_de_verdad(tmp_path):
     ruta = tmp_path / "e.docx"
-    ruta.write_bytes(escribir_word.ensayo_a_word(_publicado(tmp_path), "El agua"))
+    ruta.write_bytes(escribir_word.publicado_a_word(_publicado(tmp_path), "El agua"))
     with zipfile.ZipFile(ruta) as z:
         documento, notas = z.read("word/document.xml").decode(), z.read("word/footnotes.xml").decode()
         for archivo in z.namelist():
@@ -553,7 +553,7 @@ def test_word_lleva_notas_al_pie_de_verdad(tmp_path):
 
 
 def test_el_epub_enlaza_cada_nota(tmp_path):
-    datos, _ = epub.ensayo_a_epub(_publicado(tmp_path), "El agua", "Yo")
+    datos, _ = epub.publicado_a_epub(_publicado(tmp_path), "El agua", "Yo")
     with zipfile.ZipFile(io.BytesIO(datos)) as z:
         uno = z.read("OEBPS/capitulo-001.xhtml").decode()
         for archivo in z.namelist():

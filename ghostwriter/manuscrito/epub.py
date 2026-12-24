@@ -29,6 +29,7 @@ h1{font-size:1.5em;text-align:center;margin:2.5em 0 1.5em;font-weight:bold;page-
 h2,h3,h4{font-size:1.1em;margin:1.5em 0 .8em}
 p{margin:0;text-indent:1.3em;text-align:justify}
 h1+p,h2+p,h3+p,.separador+p,figure+p,blockquote+p,ul+p,ol+p,pre+p,p.primero{text-indent:0}
+.versos{text-indent:0;text-align:left;margin:0 0 1.2em}
 .separador{text-align:center;text-indent:0;margin:1.2em 0}
 blockquote{margin:1em 1.5em;font-style:italic}
 figure{margin:1em 0;text-align:center}
@@ -62,10 +63,10 @@ def a_epub(texto, titulo, autor="", leer_imagen=lambda direccion: None, idioma="
     return _montar(libro, lambda imagenes: _capitulos(libro, anotaciones.limpiar(texto), imagenes), leer_imagen)
 
 
-def ensayo_a_epub(texto, titulo, autor="", leer_imagen=lambda direccion: None, idioma="es", ahora=None, ident=None):
-    """Un texto ya listo para publicar (fuentes/publicar.py): cada título ## es un capítulo y las notas, enlaces."""
-    libro = _libro(titulo, autor, idioma, ahora, ident)
-    return _montar(libro, lambda imagenes: _secciones(libro, texto, imagenes), leer_imagen)
+def publicado_a_epub(texto, titulo, autor="", leer_imagen=lambda direccion: None, en_verso=False):
+    """Un texto ya listo para el lector (textos/publicar.py): cada título ## es un capítulo y las notas, enlaces."""
+    libro = _libro(titulo, autor, "es", None, None)
+    return _montar(libro, lambda imagenes: _secciones(libro, texto, imagenes, en_verso), leer_imagen)
 
 
 def _libro(titulo, autor, idioma, ahora, ident):
@@ -129,7 +130,7 @@ def _capitulos(libro, texto, imagenes):
     return salida
 
 
-def _secciones(libro, texto, imagenes):
+def _secciones(libro, texto, imagenes, en_verso):
     """Cada título ## empieza una página, con sus notas al final de ella."""
     texto, notas = notas_al_pie.separar(texto)
     trozos = re.split(r"(?m)^(?=## )", re.sub(r"\A\s*# .*", "", texto))
@@ -140,6 +141,8 @@ def _secciones(libro, texto, imagenes):
         cabeza = f"<h1>{xhtml.en_linea(titulo, imagenes)}</h1>\n" if m else ""
         suyas = [_nota(n, notas[n], imagenes) for n in notas_al_pie.LLAMADA.findall(prosa) if n in notas]
         cuerpo = notas_al_pie.LLAMADA.sub(_llamada, xhtml.bloques(prosa, imagenes))
+        if en_verso:  # también las estrofas de un verso solo
+            cuerpo = cuerpo.replace("<p>", '<p class="versos">')
         html = _pagina(libro, titulo, cabeza + "\n".join([cuerpo, *suyas]), "chapter")
         salida.append(Pagina(f"capitulo-{len(salida) + 1:03}.xhtml", titulo, html))
     if not salida:

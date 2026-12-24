@@ -28,6 +28,7 @@ class Cuaderno:
         self.prosas = prosas
         self.nombres = [*historia.personajes, *historia.lugares, *historia.objetos, *_del_tema(historia)]
         self.decir = historia.genero.decir
+        self.en_verso = historia.genero.versifica  # las manías de la prosa (frases, repeticiones) ahí no lo son
 
     def _leer(self):
         datos = json.loads(self.ruta.read_text(encoding="utf-8")) if self.ruta.is_file() else {}
@@ -46,13 +47,13 @@ class Cuaderno:
         hallazgos, sin_revisar = [], []
         for ident in self.prosas if escena is None else [escena] if escena in self.prosas else []:
             prosa, dicho = self.prosas[ident], datos["ia"].get(ident)
-            de_la_escena, _ = estilo.revisar(prosa, self.nombres, libro)
+            de_la_escena = [] if self.en_verso else estilo.revisar(prosa, self.nombres, libro)[0]
             if dicho and dicho.get("huella") == _huella(prosa):
                 de_la_escena = [*de_la_escena, *dicho["hallazgos"]]
             else:
                 sin_revisar.append(ident)
             hallazgos += [_con_id(hallazgo, ident) for hallazgo in de_la_escena]
-        if escena is None:
+        if escena is None and not self.en_verso:
             for eco in estilo.ecos(self.prosas, self.nombres):
                 hallazgos.append({"id": f"libro-{_huella(eco['motivo'])}", "escena": None, **eco})
         hallazgos = [hallazgo for hallazgo in hallazgos if hallazgo["id"] not in datos["descartadas"]]
@@ -64,6 +65,8 @@ class Cuaderno:
         núcleo, si lo hay que compartir; la IA tarda, y no se le guarda el sitio."""
         modelo, prosa, historia = modelo or REVISOR, self.prosas[escena], nucleo.historia
         ollama.comprobar_ia(modelo)
+        if self.en_verso:
+            return self._leer_con((("crítico", lambda: critico.criticar_poema(prosa, modelo)),), escena)
         if historia.genero.argumenta:
             return self._leer_con(_de_un_ensayo(prosa, historia, modelo), escena)
         lineas = [

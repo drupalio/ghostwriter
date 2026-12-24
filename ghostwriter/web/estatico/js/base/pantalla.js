@@ -7,7 +7,7 @@
 
 import { $, plural } from './dom.js';
 import { editorSucio, estado, libre } from './estado.js';
-import { argumenta, rotular } from './genero.js';
+import { rotular, segunGenero } from './genero.js';
 
 /** Vista → lo que enseña de index.html. Su botón es «v» y su nombre. */
 const PARTES = {
@@ -26,13 +26,13 @@ const PARTES = {
 };
 /** Las que tiene cada cosa que se abre. La primera es la que sale si la de antes no está. */
 const DE_UNA_SAGA = ['saga', 'navegar'];
-const DE_UN_ENSAYO = ['editor', 'escritor', 'texto', 'fuentes'];
-const DE_UNA_NOVELA = Object.keys(PARTES).filter((vista) => !['saga', 'fuentes'].includes(vista));
+const DE_CADA_GENERO = {
+  novela: Object.keys(PARTES).filter((vista) => !['saga', 'fuentes'].includes(vista)),
+  ensayo: ['editor', 'escritor', 'texto', 'fuentes'],
+  poema: ['editor', 'escritor', 'texto'],
+};
 
-function susVistas(historia) {
-  if (historia.saga) return DE_UNA_SAGA;
-  return argumenta() ? DE_UN_ENSAYO : DE_UNA_NOVELA;
-}
+const susVistas = (historia) => (historia.saga ? DE_UNA_SAGA : segunGenero(DE_CADA_GENERO));
 
 let piezas;
 
@@ -89,7 +89,7 @@ function pintarBotonDeSaga(saga) {
 }
 
 export function pintarResumen() {
-  $('resumen').textContent = estado.historia.saga ? resumenDeSaga() : resumenDeLibro();
+  $('resumen').textContent = estado.historia.saga ? resumenDeSaga() : segunGenero(RESUMENES)(estado.historia);
   for (const pintarParte of piezas.cabecera) pintarParte();
 }
 
@@ -114,9 +114,19 @@ function resumenDeEnsayo({ avisos }) {
     .join(', ');
 }
 
-function resumenDeLibro() {
-  const { hechos, avisos } = estado.historia;
-  if (argumenta()) return resumenDeEnsayo(estado.historia);
+/** En un poemario: cuántos poemas y versos hay, y qué versos no cumplen su forma. */
+function resumenDePoemas({ poemas, avisos }) {
+  const versos = poemas.reduce((suma, poema) => suma + poema.versos.length, 0);
+  return [
+    plural(poemas.length, 'poema', 'poemas'),
+    plural(versos, 'verso', 'versos'),
+    avisos.length ? plural(avisos.length, 'aviso', 'avisos') : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
+}
+
+function resumenDeNovela({ hechos, avisos }) {
   const deClase = (clase) => avisos.filter((aviso) => aviso.clase === clase).length,
     dudas = hechos.filter((hecho) => hecho.duda).length,
     entreLibros = deClase('saga');
@@ -128,3 +138,5 @@ function resumenDeLibro() {
     .filter(Boolean)
     .join(', ');
 }
+
+const RESUMENES = { novela: resumenDeNovela, ensayo: resumenDeEnsayo, poema: resumenDePoemas };

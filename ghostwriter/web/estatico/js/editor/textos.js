@@ -21,6 +21,8 @@ export const abrirTextos = (archivo, { ghost, md, origen }) => ({
   escenas: { md: [], ghost: [] },
   nombres: [],
   sugerencias: [],
+  /** En verso, cada poema con sus versos medidos. */
+  poemas: [],
   /** Los textos que se comprobaron: { ghost, md }. */
   comprobado: null,
 });
