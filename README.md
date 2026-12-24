@@ -510,6 +510,9 @@ El grafo, las sagas y las preguntas también tienen su orden:
 .venv/bin/python -m ghostwriter preguntar cronicas.saga "¿Qué no encaja entre los libros?" --consultas
 ```
 
+`genero` enseña qué clases de texto conoce Ghostwriter, y `genero soneto`, con qué se escribe una
+([más](GENEROS.md#de-lo-general-a-lo-particular)).
+
 `evaluar`, `validar`, `predecir`, `estilo`, `continuar`, `variar`, `comparar` y `aprender` son de los tres motores: están en
 [MOTORES.md](MOTORES.md#en-la-terminal).
 

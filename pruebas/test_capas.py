@@ -18,6 +18,7 @@ CAPAS = (
     "contratos",
     "almacen",
     "verso",
+    "catalogo",
     "lenguaje",
     "manuscrito",
     "nucleo",
@@ -92,6 +93,17 @@ def test_cada_capa_usa_solo_las_de_abajo():
 def test_todas_las_capas_estan_en_la_lista():
     hay = {ruta.name.removesuffix(".py") for ruta in PAQUETE.iterdir() if not ruta.name.startswith(("__", "."))}
     assert hay == set(CAPAS)
+
+
+def test_los_motores_no_saben_de_clases_de_texto():
+    """El evaluador, Lean y Markov van aparte del catálogo: reciben lo que tienen que mirar y nada más."""
+    usan = []
+    for motor in ("evaluador", "formal", "markov"):
+        for ruta in sorted((PAQUETE / motor).rglob("*.py")):
+            codigo = ruta.read_text(encoding="utf-8")
+            if re.search(r"\bcatalogo\b|\bgeneros\b|\.genero\b", codigo):
+                usan.append(ruta.relative_to(PAQUETE).as_posix())
+    assert not usan
 
 
 def test_solo_un_modulo_habla_con_la_red():

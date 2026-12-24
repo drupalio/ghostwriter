@@ -62,6 +62,7 @@ El código está en `ghostwriter/`, en capas. Cada una usa solo las de más abaj
 | `nucleo` | Comprueba con Z3 que todo puede ser verdad a la vez | [nucleo.py](ghostwriter/nucleo/nucleo.py) |
 | `manuscrito` | Partir el texto en escenas; Word y EPUB | [partes.py](ghostwriter/manuscrito/partes.py) |
 | `lenguaje` | Leer el `.ghost` y decirlo en español | [lectura.py](ghostwriter/lenguaje/lectura.py) |
+| `catalogo` | Qué es cada clase de texto, qué hereda y con qué configuración se escribe | [arbol.py](ghostwriter/catalogo/arbol.py) |
 | `verso` | Contar sílabas, rimar y las formas de un poema. No sabe nada de historias | [medida.py](ghostwriter/verso/medida.py) |
 | `almacen` | Lo que se guarda en SQLite: evaluaciones, lo aprendido, el grafo de antes | [base.py](ghostwriter/almacen/base.py) |
 | `contratos` | Los mensajes entre motores, con versión | [contratos.py](ghostwriter/contratos/contratos.py) |
@@ -132,7 +133,12 @@ explique, `nucleo.preguntar`. Si es algo que el libro debe, `nucleo.deber`.
 **Algo que la app pueda pedir**: el método en la clase de `taller` que toque, y su dirección en
 [rutas.py](ghostwriter/web/rutas.py).
 
-**Un género** (como un ensayo): su `Genero` en [generos.py](ghostwriter/lenguaje/generos.py), con las órdenes que admite; una
+**Una clase de texto** (como el soneto dentro del poema): una `Clase` en [arbol.py](ghostwriter/catalogo/arbol.py). Di solo lo que
+cambia respecto a su madre; lo demás lo hereda. Si sabe hacer algo que ya sabe otra, usa la misma capacidad en vez de repetir sus
+reglas. Para ver cómo queda, `python -m ghostwriter genero soneto`. Una clase sin nada propio no pasa las pruebas.
+
+**Un género** (como un ensayo), que además tiene su manera de escribirse: su `Clase`, su clave en `GENEROS` de
+[generos.py](ghostwriter/lenguaje/generos.py) y, si trae órdenes nuevas al lenguaje, en `DE_CADA_CAPACIDAD`; una
 carpeta en `escritor/` con su `Oficio` ([novela](ghostwriter/escritor/novela/__init__.py) es el modelo), y su línea en
 [oficios.py](ghostwriter/escritor/oficios.py). Sus nombres y pestañas en la página, en
 [genero.js](ghostwriter/web/estatico/js/base/genero.js) y [pantalla.js](ghostwriter/web/estatico/js/base/pantalla.js). Lo que falta

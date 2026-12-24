@@ -81,10 +81,26 @@ cuarteta, copla, cuarteto, serventesio, tercetos, lira, octava, alejandrinos, se
 En el texto, cada verso va en su línea y una línea vacía empieza otra estrofa. `[[licencia]]` al final de un verso dice que se
 salta la norma a propósito.
 
+## De lo general a lo particular
+
+Cada clase de texto cuelga de otra y hereda lo suyo: un soneto es un poema, y un poema es literario. Lo que comparten clases que no
+son parientes (narrar, citar, versificar) son *capacidades*, y cada una usa las que necesita.
+
+```bash
+.venv/bin/python -m ghostwriter genero
+.venv/bin/python -m ghostwriter genero soneto --pide versos=20
+```
+
+La primera enseña el árbol. La segunda, con qué se escribe un soneto y de dónde sale cada cosa; como además pide lo que un soneto no
+puede ser, dice el choque y qué se puede hacer. De momento esto solo se mira: en un `.ghost` se sigue poniendo `genero novela`,
+`ensayo` o `poema`.
+
 ## Cómo está hecho
 
-- **[generos.py](ghostwriter/lenguaje/generos.py)**: cómo se llaman las partes de cada género y qué órdenes del lenguaje
-  admite. Una historia dice el suyo en su primera línea, `genero novela`; sin ella, es una novela.
+- **[catalogo](ghostwriter/catalogo/__init__.py)**: el árbol está en [arbol.py](ghostwriter/catalogo/arbol.py), y quien calcula lo que
+  hereda cada clase, en [configuracion.py](ghostwriter/catalogo/configuracion.py). El evaluador, Lean y Markov no lo usan.
+- **[generos.py](ghostwriter/lenguaje/generos.py)**: los géneros que ya se saben escribir. Cómo se llaman sus partes sale de su clase, y
+  las órdenes del lenguaje que admiten, de sus capacidades. Una historia dice el suyo en su primera línea, `genero novela`; sin ella, es una novela.
 - **[oficios.py](ghostwriter/escritor/oficios.py)**: cómo planea y redacta la IA cada género. El de la novela está en
   [escritor/novela](ghostwriter/escritor/novela/__init__.py).
 - **[oficio.py](ghostwriter/escritor/oficio.py)**: lo que tiene que saber hacer un oficio. El del ensayo está en
@@ -108,4 +124,4 @@ ni lugares. Si algo de lo común vuelve a dar por hecho que el texto es una nove
 ## Lo que falta para el siguiente
 
 - Un contrato no argumenta ni cuenta una historia: necesita sus fichas (partes, plazos, importes) y su comprobación.
-- Lo demás ya tiene su sitio: su `Genero`, su `Oficio`, su comprobación en `avisos.py` y su entrada en las tablas de la página.
+- Lo demás ya tiene su sitio: su `Clase`, su `Genero`, su `Oficio`, su comprobación en `avisos.py` y su entrada en las tablas de la página.

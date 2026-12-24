@@ -1,8 +1,9 @@
 """Qué clase de texto es cada historia: una novela, un ensayo o informe con fuentes, o un poema.
 
 Todos los géneros siguen el mismo camino (encargo, plan, parte por parte, revisión) y usan el mismo lenguaje. Lo que
-cambia de uno a otro está en su Genero: cómo se llaman sus partes y qué órdenes admite. El núcleo no necesita saber de
-géneros: solo comprueba lo que se le dice, y donde no hay personajes no hay edades que revisar.
+cambia de uno a otro está en su Genero: cómo se llaman sus partes y qué órdenes admite. Sale de su clase en el catálogo
+(`catalogo/arbol.py`): cómo se llama, de cuál desciende y qué sabe hacer. El núcleo no necesita saber de géneros: solo
+comprueba lo que se le dice, y donde no hay personajes no hay edades que revisar.
 
 Dentro del programa una parte se llama siempre «escena» y un grupo de partes, «capítulo», sean lo que sean para quien
 escribe; `decir` le pone su nombre a lo que se enseña. Cómo planea y redacta la IA cada género está en
@@ -14,6 +15,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from ghostwriter.catalogo.arbol import CITAR, NARRAR, VERSIFICAR
+from ghostwriter.catalogo.configuracion import configurar
 from ghostwriter.lenguaje.vocabulario import ARGUMENTOS, VERSOS
 
 DEL_AUTOR = re.compile(r"(«[^»]*»|“[^”]*”|\"[^\"]*\")")  # lo que un mensaje cita: no es nuestro
@@ -100,20 +103,21 @@ def _al_masculino(m):
 
 
 ESTRUCTURA = frozenset({"historia", "manuscrito", "capitulo", "escena", "sigue", "pendiente", "debe"})  # las de todos
-NOVELA = Genero("novela", "Novela", para="Personajes, escenas y trama. Vigila que nada se contradiga.")
-ENSAYO = Genero(
-    "ensayo",
-    "Ensayo o informe",
-    ("sección", "secciones"),
-    ESTRUCTURA | ARGUMENTOS,
-    "Defiende algo con tus documentos. Vigila que cada cita y cada dato tengan su fuente.",
-)
-POEMA = Genero(
-    "poema",
-    "Poema o poemario",
-    ("poema", "poemas"),
-    ESTRUCTURA | VERSOS,
-    "Un poema o un libro de ellos, en verso libre o con forma. Cuenta sílabas, vigila la rima y te sugiere rimas.",
-    masculino=True,
-)
-GENEROS = {genero.clave: genero for genero in (NOVELA, ENSAYO, POEMA)}
+DE_CADA_CAPACIDAD = {CITAR: ARGUMENTOS, VERSIFICAR: VERSOS}  # las órdenes que trae cada una
+
+
+def _del_catalogo(clave):
+    suya = configurar(clave)
+    ordenes = ESTRUCTURA.union(*(DE_CADA_CAPACIDAD.get(capacidad, ()) for capacidad in suya.capacidades))
+    return Genero(
+        clave,
+        suya.clase.nombre,
+        suya.parte,
+        None if NARRAR in suya.capacidades else ordenes,
+        suya.clase.dice,
+        suya.masculino,
+    )
+
+
+NOVELA, ENSAYO, POEMA = map(_del_catalogo, ("novela", "ensayo", "poema"))
+GENEROS = {genero.clave: genero for genero in (NOVELA, ENSAYO, POEMA)}  # los que ya se saben escribir

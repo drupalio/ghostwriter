@@ -1,0 +1,235 @@
+# Propuesta: escribir de lo general a lo particular
+
+Responde al requerimiento «Motor de escritura General-to-Specific». **Estado: hecha la fase 1**; lo demás es todavía propuesta.
+Los números salen del código de antes de empezar (commit `f91d41f`) y de un prototipo desechable, hecho fuera del proyecto y probado con el
+modelo local (qwen3:8b).
+
+**En una frase:** se añade una pieza, el *catálogo*, que sabe qué es cada clase de texto y qué hereda de cuál; a partir de tu
+encargo calcula una sola configuración, que puedes ver y corregir antes de escribir. Los motores que ya hay siguen separados y
+reciben ese resultado.
+
+## 1. Cómo está hoy
+
+El camino es el mismo para todos los textos: encargo → plan → parte por parte → revisión → exportar. Lo que cambia entre
+géneros está en dos sitios:
+
+| Pieza | Qué dice | Dónde |
+|---|---|---|
+| `Genero` | Cómo se llaman sus partes y qué órdenes admite. De ahí salen tres capacidades: `cuenta`, `argumenta` y `versifica` | [generos.py](ghostwriter/lenguaje/generos.py) |
+| `Oficio` | Cómo planea y escribe la IA: esquema del plan, instrucciones, traducción a `.ghost` | [oficio.py](ghostwriter/escritor/oficio.py) |
+
+Son tres géneros y tres oficios, uno para cada uno, sin ninguna relación entre ellos.
+
+**Lo que ya está bien y se reutiliza tal cual:**
+
+- El camino por pasos y las aprobaciones ([por_pasos.py](ghostwriter/escritor/por_pasos.py)). No depende del género: hay una
+  prueba que lo recorre con un género inventado.
+- Las comprobaciones: núcleo, fuentes y métrica.
+- El código pregunta por capacidades («¿versifica?») y no por géneros. Es la mitad de la composición que pides.
+- Las 15 formas de poema. Ya son datos: añadir una es una línea.
+- Los tres motores (evaluador, Lean y Markov): **ninguno sabe qué es un género**.
+
+## 2. Problemas detectados
+
+1. **No hay jerarquía.** Una novela de terror y una romántica reciben las mismas instrucciones. Lo único que las distingue es lo
+   que escribas en la idea.
+2. **Añadir un género toca demasiado.** El commit del poema modificó 69 archivos que ya existían (también traía las rimas y el
+   análisis). La página elige por género en 18 sitios, casi siempre con una tabla que tiene una entrada para cada uno; un género
+   nuevo que falte en una de ellas da error o enseña «undefined».
+3. **Las reglas comunes están copiadas.** «No acabes con una moraleja o un resumen» está dicha en cinco sitios, cada vez con
+   otras palabras: en los tres géneros y en los dos críticos. Las instrucciones de pulir la novela y el ensayo son iguales en un 70 %.
+4. **Hay reglas generales que estropean géneros concretos.** Con las instrucciones de hoy, el modelo escribió tres fábulas y
+   **ninguna** acabó con moraleja, porque se le prohíbe. Y aunque la pusiera, el crítico la marcaría como error.
+5. **«Ensayo o informe» son dos cosas en una.** Un informe tiene que declarar una tesis y no puede llevar listas, porque el ensayo
+   funciona así.
+6. **Los choques no se detectan.** «Un soneto de 20 versos» sale de 14 y nadie te avisa.
+7. **No se puede ver con qué reglas se escribió algo**, ni de dónde salió cada una.
+
+## 3. Modelo conceptual
+
+Tres ideas, y cada una hace una sola cosa:
+
+- **Clase**: un nodo del árbol (texto › literario › poesía › soneto). Hereda de su madre, y solo de ella.
+- **Capacidad**: algo que se sabe hacer y que sirve para muchas clases: narrar, dialogar, describir, explicar, analizar,
+  argumentar, refutar, citar, versificar. No está en el árbol: las clases la *usan*.
+- **Regla**: una instrucción suelta, con su nombre. Es **obligatoria** o **de serie** (se puede cambiar).
+
+Tus trece dimensiones no se mezclan. Cada una tiene su sitio:
+
+| Dimensión | Dónde vive | ¿Se comprueba sin IA? |
+|---|---|---|
+| Familia, género, subgénero | El árbol, sin límite de niveles | Sí |
+| Tipología discursiva, recursos retóricos | Capacidades | No, salvo citar y versificar |
+| Estructura, restricciones | Valores fijos y reglas obligatorias | Sí, si se pueden contar: versos, medida, rima, palabras, citas |
+| Propósito, estilo, tono, voz, registro | Valores de serie, que tú cambias | No: lo mira el crítico, y es una opinión |
+| Operaciones editoriales | Pulir, cambiar, acortar… Ya existen y son iguales para todos | — |
+
+El tema no es una dimensión del género: es parte de tu encargo.
+
+**Un detalle que tu documento no trata:** la especialización ocurre en dos sitios, en el texto entero y en cada parte. Un poemario
+puede llevar un soneto y un haiku. Por eso la configuración se calcula para cada parte, partiendo de la del texto.
+
+### El árbol
+
+```
+texto
+├─ literario
+│  ├─ poesía ─ soneto, haiku, verso libre, oda, elegía… (y las 15 formas que ya hay)
+│  ├─ novela ─ romántica, fantástica, ciencia ficción, terror, misterio, histórica, suspense
+│  └─ relato ─ cuento, microrrelato, fábula, leyenda
+├─ académico
+│  ├─ ensayo ─ argumentativo, expositivo, crítico, analítico, comparativo, filosófico
+│  └─ tesis · monografía · artículo de investigación · revisión bibliográfica · estudio de caso
+├─ profesional ─ informe, carta, manual, contrato
+├─ periodístico ─ noticia, reportaje, artículo de opinión
+└─ dramático ─ guion
+```
+
+La tesis no cuelga del ensayo, como pides: las dos usan la capacidad de argumentar. Las claves van en español, como el resto del
+lenguaje. La novela de amor se llama `romantica` porque `romance` ya es una forma de poema.
+
+## 4. Modelo de datos
+
+El catálogo son tablas de Python, como las formas de hoy. No hace falta base de datos ni dependencias nuevas. Lo que ya está escrito
+no se copia: el soneto del árbol toma sus versos y su rima de la forma que ya existe.
+
+```python
+Regla(clave="moraleja", dice="Acaba con la moraleja, en una frase aparte.",
+      para=(PLANEAR, ESCRIBIR, CRITICAR), obliga=True, anula=("sin-moraleja",))
+
+Clase(clave="fabula", nombre="Fábula", de="relato", dice="animales que enseñan algo",   # `dice` sirve para clasificar
+      usa=(), valores={}, fija={}, reglas=(MORALEJA,))
+
+Clase(clave="soneto", nombre="Soneto", de="poema", fija={"forma": "soneto", "versos": Entre(14, 14)})
+```
+
+La clase de los poemas se llama `poema`, y no `poesia`, porque así empiezan ya los archivos de hoy.
+
+El resultado, la **configuración efectiva**, guarda de cada valor y de cada regla qué es, quién lo puso, si obliga y a quién tapó. No
+se escribe en ningún archivo: se calcula cada vez, y así nunca se queda vieja. En el prototipo tarda 3 microsegundos.
+
+En el `.ghost` cambian dos cosas, y los archivos de hoy siguen valiendo igual:
+
+```
+genero fabula                    # vale cualquier clase del árbol; de ella sale todo lo demás
+pide tono "irónico"              # lo que quieres distinto, en todo el texto…
+
+escena 2 "El juicio"
+  pide voz "primera persona"     # …o en una sola parte
+```
+
+## 5. Herencia y composición
+
+La configuración se calcula en un solo sitio y siempre en el mismo orden:
+
+1. Se sube desde la clase hasta la raíz, y se aplica **de lo general a lo particular**.
+2. En cada nivel entran sus capacidades, sus valores y sus reglas. Una regla que ya estaba no se repite.
+3. Una regla puede *anular* otra más general: la fábula quita «sin moraleja».
+4. Al final entra lo que pides tú.
+
+Las instrucciones para el modelo **no se heredan como texto**: se eligen las reglas que tocan en ese momento (planear, escribir o
+criticar), con las obligatorias primero, y se monta el mensaje. El crítico lee la misma configuración, así que no protestará de una
+moraleja que se había pedido. Hay un tope de reglas por mensaje, porque un modelo pequeño se pierde con muchas; hoy la novela y el ensayo llevan nueve.
+
+Resultado real del prototipo para «un soneto de amor melancólico»:
+
+| Qué | Valor | Quién lo pone | ¿Obliga? |
+|---|---|---|---|
+| Linaje | texto › literario › poesía › soneto | el árbol | |
+| Capacidades | versificar, describir | poesía | |
+| Propósito | expresar | literario | no |
+| Voz | primera persona | poesía | no |
+| Versos y forma | 14, soneto | soneto | **sí** |
+| Tono | melancólico (tapa «neutro», de texto) | tú | no |
+| Tema | amor | tú | no |
+
+### Los motores siguen separados
+
+El catálogo **no se mete en ningún motor**, ni los junta:
+
+```
+tu encargo ─→ catálogo ─→ configuración efectiva ─→ escritor ─→ oficio que toque
+                                   │                             (prosa · con fuentes · verso)
+                                   └→ comprobaciones y crítico
+
+evaluador · validador Lean · predictor Markov:  como hoy, cada uno en su paquete y sin saber de géneros
+```
+
+- Evaluador, Lean y Markov no se tocan. Una prueba nueva impedirá que importen el catálogo.
+- Los oficios también siguen aparte: el poeta mide versos y el ensayista elige citas, cada uno a su manera. Lo que cambia es que el
+  oficio se elige **por capacidad**: quien usa `versificar` va al poeta, quien usa `citar` va al ensayista. Así un subgénero nuevo
+  no necesita un oficio nuevo.
+
+## 6. Conflictos
+
+| Caso | Qué pasa |
+|---|---|
+| Dos valores de serie distintos | Gana el más particular. Queda apuntado |
+| Lo que pides tú contra uno de serie | Ganas tú. Queda apuntado |
+| Lo que pides tú contra algo obligatorio | **Se para y te lo dice**, con las salidas que hay |
+| Dos reglas obligatorias que no caben juntas | Se para y te pregunta |
+| Una clase quita una regla obligatoria de su madre | Error del catálogo: lo caza una prueba, no llega a ti |
+
+Ejemplo real del prototipo, con «un soneto de 20 versos»:
+
+> versos: pides 20 y soneto exige 14. Salidas: dejar 14 · cambiar a Verso libre · cambiar a Oda · cambiar a Elegía
+
+**El límite:** esto detecta lo que se puede contar o elegir de una lista. Una contradicción dicha en palabras («muy formal, pero como
+hablan los chavales») solo la puede sospechar el modelo, y saldrá como duda, no como error.
+
+### Clasificar el encargo
+
+Lo hace el modelo local en dos pasos: propone una clase de entre todas y luego baja por el árbol desde su género. Con 36 encargos:
+
+| Manera | Aciertos | Tiempo |
+|---|---|---|
+| Elegir entre todas de golpe | 33 de 36 | 0,8 s |
+| Los dos pasos | 36 de 36 | unos 2 s |
+
+Los encargos los escribí yo, así que con los tuyos acertará menos. Además, su seguridad no sirve de guía: cuando falla se da una
+probabilidad de 0,98 a 1, igual que cuando acierta. Y con «Un texto sobre mi madre», que no dice qué se quiere, contestó que era un
+ensayo expositivo. Por eso **nunca decide solo**: la clase sale en el plan, tú la cambias, y si el encargo no basta, te pregunta.
+
+## 7. Plan de migración
+
+Cinco fases. Cada una acaba con todas las pruebas pasando y se puede usar sin esperar a la siguiente.
+
+| Fase | Qué se hace | Qué notas tú |
+|---|---|---|
+| **1. Catálogo y configuración** (hecha) | Paquete nuevo `catalogo`, debajo de `lenguaje`. Novela, ensayo y poema pasan a ser clases, y `Genero` sale de ahí | La app, igual. En la terminal, `genero` enseña el árbol y cada clase |
+| **2. Instrucciones por reglas** | Las instrucciones de los tres géneros se montan desde sus reglas. Primero, **letra por letra iguales** a las de hoy; después se juntan las repetidas, midiendo que no empeore | Nada, o un poco mejor |
+| **3. Subgéneros** | Los de novela, relato, ensayo y poesía. `genero fabula`, `pide`, conflictos y crítico. En la página, una tarjeta «Así se va a escribir» con cada valor y su origen | Lo eliges y lo ves |
+| **4. Clasificación** | «Cuenta qué quieres» y propone la clase | No hace falta saber el nombre del género |
+| **5. Prosa general** | Un oficio de prosa sin fichas ni fuentes: carta, manual, artículo. El informe se separa del ensayo | Géneros nuevos sin motor nuevo |
+
+En la fase 3, las tablas de la página buscan por linaje: si no hay entrada para «fábula», usan la de su madre. Lo que depende de tener
+personajes pasa a depender de la capacidad de narrar, y así vale también para el relato.
+
+Después vienen el contrato y el guion, que sí necesitan fichas y comprobaciones propias.
+
+**Lo que no recomiendo:** meter de golpe todos los nombres de tu catálogo. Una clase sin ninguna regla ni valor propio solo es una
+etiqueta. Entrará cuando tenga algo que decir, y una prueba lo exigirá.
+
+## 8. Pruebas
+
+| Tu criterio | Cómo se demuestra |
+|---|---|
+| 1–3. Jerarquía, herencia y especialización | El soneto recibe lo de poesía y lo literario; la tesis no recibe nada del ensayo; no hay ciclos ni madres que no existan |
+| 4. Capacidades que se combinan | Ensayo, tesis y artículo de opinión comparten la misma regla de argumentar |
+| 5. Reglas sin duplicar | Ninguna regla con el mismo texto dos veces; ninguna instrucción fuera del catálogo |
+| 6–7. Restricciones y conflictos | Soneto de 20 versos, haiku con rima, microrrelato de 2000 palabras: los tres se paran y ofrecen salidas |
+| 8. Se puede inspeccionar | `ghostwriter genero fabula` la enseña en la terminal, con el origen de cada cosa, y la app en su tarjeta |
+| 9. Género nuevo sin tocar el núcleo | Una prueba añade un subgénero **solo con datos** y recorre el camino entero |
+| 10. Novela, ensayo y poema siguen bien | Las 958 pruebas de hoy, y las instrucciones letra por letra iguales en la fase 1 y al empezar la 2 |
+| 11. Lo heredado se usa de verdad | Se mira el mensaje que recibe el modelo. Y con el modelo real: 3 de 3 fábulas con moraleja, frente a 0 de 3 hoy |
+| 12. Comportamiento jerárquico | Todo lo anterior, en `pruebas/test_catalogo.py` |
+| Motores separados | Evaluador, Lean y Markov no importan el catálogo |
+
+## Riesgos
+
+- **El modelo es pequeño.** Las reglas hacen que cumpla más (la moraleja), no que escriba mejor: las fábulas de la prueba cumplen y
+  siguen siendo flojas.
+- **Fase 2.** Cambiar unas instrucciones que ya funcionan puede empeorar el resultado. Por eso primero salen idénticas, y cada cambio
+  posterior se mide con el modelo antes de quedarse.
+- **Archivos nuevos en versiones viejas.** Un `.ghost` con `genero fabula` no se podrá abrir en versiones anteriores a esta. Al revés
+  no hay problema: los de hoy se abren igual.
