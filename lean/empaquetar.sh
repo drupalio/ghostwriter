@@ -5,7 +5,8 @@ set -e
 export LC_ALL=C MACOSX_DEPLOYMENT_TARGET=15.0
 cd "$(dirname "$0")"
 LAKE="${LAKE:-lake}"
-SISTEMA="$("${PYTHON:-python3}" -c 'import platform; print(f"{platform.system()}-{platform.machine()}".lower(), end="")')"
+PYTHON="${PYTHON:-python3}"
+SISTEMA="$("$PYTHON" -c 'import platform; print(f"{platform.system()}-{platform.machine()}".lower(), end="")')"
 "$LAKE" build
 mkdir -p "bin/$SISTEMA"
 for programa in .lake/build/bin/ghostwriter-lean*; do
@@ -15,5 +16,6 @@ for programa in .lake/build/bin/ghostwriter-lean*; do
   cp "$programa" "$destino"
   strip -x "$destino" 2>/dev/null || true
 done
-cat Ghostwriter/*.lean Ghostwriter.lean Main.lean lakefile.toml lean-toolchain | shasum -a 256 | cut -d' ' -f1 >"bin/$SISTEMA/fuentes.sha256"
+HUELLA='import hashlib, sys; sys.stdout.buffer.write(hashlib.sha256(sys.stdin.buffer.read()).hexdigest().encode() + b"\n")'
+cat Ghostwriter/*.lean Ghostwriter.lean Main.lean lakefile.toml lean-toolchain | "$PYTHON" -c "$HUELLA" >"bin/$SISTEMA/fuentes.sha256"
 ls -lh "bin/$SISTEMA"

@@ -33,7 +33,7 @@ jobs:
             lean: linux
             huella: dd354d8f12414de3ca9c53290c70c38f4272bd6d6c9b659da24fd3438873bea1
           - sistema: linux-aarch64
-            maquina: ubuntu-22.04-arm
+            maquina: ubuntu-24.04-arm # el Z3 que publican para ARM no va en la 22.04
             lean: linux_aarch64
             huella: 58a922df91f3ffb084639f0cacc2cf370716c520a41d26c2a4da7e22fc31078f
           - sistema: windows-amd64
@@ -56,7 +56,7 @@ jobs:
           version="$(sed 's/.*:v//' lean/lean-toolchain | tr -d '\r')"
           curl -fsSL --retry 3 -o lean.tar.zst \
             "https://github.com/leanprover/lean4/releases/download/v$version/lean-$version-$LEAN.tar.zst"
-          test "$(shasum -a 256 lean.tar.zst | cut -c1-64)" = "$HUELLA"
+          python -c 'import hashlib, sys; f = open("lean.tar.zst", "rb"); sys.exit(hashlib.file_digest(f, "sha256").hexdigest() != sys.argv[1])' "$HUELLA"
           mkdir .lean
           zstd -dc lean.tar.zst | tar -xf - -C .lean
           rm lean.tar.zst
