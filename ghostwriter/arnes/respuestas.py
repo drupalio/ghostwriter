@@ -162,7 +162,9 @@ def presencias(nucleo, ident, prosa):
     narra = texto.narracion(limpia)
     muertos = {personaje for personaje, edad, _, _ in nucleo.estado(ident) if edad.startswith("murió")}
     ausentes = [p for p in nombrados if p not in escena.presentes and p not in muertos and _veces(p, narra) >= 2]
-    return ausentes, [personaje for personaje in dict.fromkeys(escena.presentes) if personaje not in nombrados]
+    # En una fábula, Cigarra es «la cigarra»: para saber si alguien sale, las mayúsculas dan igual
+    en_minusculas = limpia.lower()
+    return ausentes, [p for p in dict.fromkeys(escena.presentes) if not _veces(p.lower(), en_minusculas)]
 
 
 def _presentes_que_no_cuadran(nucleo, ident, prosa):

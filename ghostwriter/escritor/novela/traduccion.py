@@ -7,6 +7,8 @@ import datetime
 from ghostwriter.escritor.novela.nombres import Nombres
 from ghostwriter.lenguaje.vocabulario import DE_OBJETO
 
+EN_EL_AIRE = "se queda en el aire: lo completa el lector"
+
 
 def _linea(texto, tope=400):
     """En una sola línea y sin comillas dobles, que en el .ghost cierran el texto."""
@@ -21,9 +23,10 @@ class Traduccion:
     """El plan en lenguaje .ghost, con los errores que se ven sin el núcleo (nombres que no existen, fechas mal
     escritas…), dichos de forma que el modelo los pueda corregir."""
 
-    def __init__(self, plan, idea, modelo, pedidas=None):
-        """`pedidas`: cuántas escenas se pidieron, si se pidió un número."""
-        self.plan = plan if isinstance(plan, dict) else {}
+    def __init__(self, plan, idea, modelo, pedidas=None, es_un_relato=False):
+        """`pedidas`: cuántas escenas se pidieron, si se pidió un número. Un relato no se parte en capítulos, y da igual
+        la edad de quien sale en él si el plan no la dice."""
+        self.plan, self.es_un_relato = plan if isinstance(plan, dict) else {}, es_un_relato
         self.errores = []
         self.nombres = Nombres(self.errores)
         self.preguntas = {}  # hilo -> ("abierta" o "respondida", en qué escena)
@@ -53,7 +56,9 @@ class Traduccion:
             if not nombre:
                 continue
             nace = ficha.get("nace")
-            if not isinstance(nace, int) or not 1000 <= nace <= 2200:
+            if self.es_un_relato and not nace:
+                nace = None
+            elif not isinstance(nace, int) or not 1000 <= nace <= 2200:
                 self.errores.append(f"El año de nacimiento de {nombre} («{nace}») tiene que ser un año, como 1975.")
                 nace = None
             self.lineas.append(f"personaje {nombre}" + (f" nace {nace}" if nace else ""))
@@ -142,17 +147,29 @@ class Traduccion:
 
     def _capitulos(self, pedidas):
         numero = 0
-        for capitulo in _fichas(self.plan, "capitulos"):
-            if not isinstance(capitulo, dict):
-                continue
-            self.lineas += ["", f'capitulo "{_linea(capitulo.get("titulo"), 120) or "Capítulo"}"']
+        capitulos = [capitulo for capitulo in _fichas(self.plan, "capitulos") if isinstance(capitulo, dict)]
+        self.una_sola = sum(len(capitulo.get("escenas") or []) for capitulo in capitulos) == 1
+        for capitulo in capitulos:
+            self.lineas.append("")
+            if not self.es_un_relato:
+                self.lineas.append(f'capitulo "{_linea(capitulo.get("titulo"), 120) or "Capítulo"}"')
             for escena in capitulo.get("escenas") or []:
                 numero += 1
                 _Escena(self, numero, escena if isinstance(escena, dict) else {}).traducir()
+        if self.una_sola:
+            self._quedan_en_el_aire()
         if numero == 0:
             self.errores.append("El plan no tiene escenas: los capítulos llevan sus escenas dentro.")
         elif pedidas and not pedidas - 1 <= numero <= pedidas + 2:
             self.errores.append(f"Se pidieron {pedidas} escenas y el plan tiene {numero}.")
+
+    def _quedan_en_el_aire(self):
+        """En una sola escena no hay otra donde responder: la pregunta que se queda abierta lo está a propósito."""
+        abiertas = {f"hilo {hilo}" for hilo, (estado, _) in self.preguntas.items() if estado == "abierta"}
+        self.lineas = [
+            f'{linea} abierto "{EN_EL_AIRE}"' if linea.partition(' "')[0] in abiertas else linea
+            for linea in self.lineas
+        ]
 
 
 class _Escena:
@@ -161,6 +178,7 @@ class _Escena:
     def __init__(self, traduccion, numero, datos):
         self.lineas, self.errores = traduccion.lineas, traduccion.errores
         self.nombres, self.preguntas = traduccion.nombres, traduccion.preguntas
+        self.una_sola = traduccion.una_sola
         self.numero, self.datos, self.donde = numero, datos, f"En la escena {numero}"
         self.presentes = []
 
@@ -252,7 +270,7 @@ class _Escena:
                 "respóndela una sola vez."
             )
             return
-        if escena == self.numero:
+        if escena == self.numero and not self.una_sola:
             self.errores.append(
                 f"{self.donde} se plantea y se responde la pregunta «{hilo}»: respóndela en una escena posterior, "
                 "para que dure."

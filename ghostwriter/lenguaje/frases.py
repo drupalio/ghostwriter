@@ -156,6 +156,7 @@ FRASES = {
     "suceso": lambda a: f"Suceso: {a[1]}",
     "institucion": lambda a: f"Institución: {a[0]}, {a[1]}",
     "tema": lambda a: f"Tema «{a[0]}»: {a[1]}",
+    "pide": lambda a: f"Pides, solo aquí: {a[0]}, {a[1]}",
     "regla": _regla,
     "relacion": lambda a: f"{a[0]}, {a[1]} {a[2]}",
     "vinculo": vinculo,

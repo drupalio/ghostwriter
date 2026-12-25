@@ -343,7 +343,7 @@ def test_un_ensayo_entero_por_donde_lo_pide_la_pagina(tmp_path):
         return dicho
 
     try:
-        assert [genero["clave"] for genero in pedir("/api/archivos")["generos"]] == ["novela", "ensayo", "poema"]
+        assert "ensayo" in [genero["clave"] for genero in pedir("/api/archivos")["generos"]]
         pedir("/api/crear", titulo="Agua", genero="ensayo", texto="La red tiene 1.240 kilómetros.")
         datos = base64.b64encode(PLAN.encode()).decode()
         pedir("/api/fuente_nueva", nombre="Plan del agua 2019.txt", datos=datos)

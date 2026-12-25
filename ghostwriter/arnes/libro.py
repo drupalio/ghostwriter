@@ -12,6 +12,7 @@ from ghostwriter.manuscrito import anotaciones
 from ghostwriter.nucleo import cumplimiento
 from ghostwriter.revision.cuaderno import Cuaderno
 from ghostwriter.textos import avisos as avisos_del_texto
+from ghostwriter.textos.lo_pedido import LE_FALTA
 
 # los avisos con los que el libro no compila
 BLOQUEAN = ("contradiccion", "sin_explicar", "sin_resolver", "cita", *avisos_del_texto.BLOQUEAN)
@@ -77,6 +78,11 @@ class Libro:
         """(lo que queda por pulir, las escenas sin revisar con IA)."""
         return self.cuaderno.abiertos(escena)
 
+    def le_falta(self, escena):
+        """Lo que su clase lleva siempre y esa escena no tiene: la moraleja de una fábula."""
+        decir = self.historia.genero.decir
+        return [decir(uno.motivo) for uno in self.del_texto if uno.clase == LE_FALTA and uno.parte == escena]
+
     def plan(self, escena):
         """Lo que la escena tiene que contar, y si ya lo cuenta."""
         datos = self.historia.escenas[escena]
@@ -100,6 +106,7 @@ class Libro:
             "compila": self.compila,
             "en_esta_escena": aqui,
             "en_otras_escenas": len(self.avisos) - len(aqui),
+            "le_falta": self.le_falta(escena),
             "plan": self.plan(escena),
             "pistas": respuestas.pistas(self.nucleo, escena, prosa, self.origen) if prosa else [],
             "estilo": self.hallazgos(escena)[0] if prosa else [],

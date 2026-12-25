@@ -25,7 +25,8 @@ def leer(historia, escena, verbo, args):
         _declarar(historia, args)
     else:
         sintaxis.exigir(len(args) == 1, "forma NOMBRE")
-        escena.forma = buscar(historia, args[0])
+        forma = buscar(historia, args[0])
+        escena.pide["forma"] = forma.clave if forma else LIBRE  # es lo mismo que «pide forma soneto»
 
 
 def buscar(historia, nombre):

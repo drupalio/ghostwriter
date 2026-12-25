@@ -7,7 +7,7 @@ from datetime import date
 
 import z3
 
-from ghostwriter.lenguaje import frases, sintaxis
+from ghostwriter.lenguaje import frases, peticiones, sintaxis
 from ghostwriter.lenguaje.fechas import DIA
 from ghostwriter.lenguaje.vocabulario import AFECTO, CONFIANZA, MARCA
 
@@ -27,6 +27,8 @@ def hechos(texto, origen, historia):
         piezas = sintaxis.trocear(linea)
         if not piezas or piezas[0][0] in NO_SON_HECHOS:
             continue
+        if escena is None and peticiones.es_una(piezas[0][0], [pieza for pieza, _ in piezas[1:]]):
+            continue  # lo que se pide para todo el texto se ve en «Así se va a escribir»
         if piezas[0][0] in ("escena", "sigue"):
             escena = piezas[1][0]
             continue

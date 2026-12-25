@@ -25,6 +25,9 @@ class Cortada(ErrorGhost):
     """La IA se enrolló y no terminó: se salta lo que fuera y se sigue."""
 
 
+# Que cueste repetir lo que se acaba de decir. qwen3 lo trae apagado, y en un texto corto con dos personajes se queda en
+# bucle («La cigarra no… La hormiga no…»): sin esto, 4 veces de cada 5; con esto, ninguna
+SIN_BUCLES = {"repeat_penalty": 1.1, "repeat_last_n": 256}
 ESPERAS = (5, 10, 20, 30, None)
 
 
@@ -47,7 +50,9 @@ def llamar(instrucciones, texto, modelo, tope, temperatura=0, **mas):
     return _enviar(cuerpo)
 
 
-def charlar(mensajes, modelo, tope, temperatura=0.0, formato=None, semilla=1, herramientas=None, pensar=False):
+def charlar(
+    mensajes, modelo, tope, temperatura=0.0, formato=None, semilla=1, herramientas=None, pensar=False, sin_bucles=False
+):
     """Una conversación ya hecha (sistema, usuario, asistente…) con el modelo local. El contexto crece si hace falta:
     8192 tokens, como el resto, mientras quepa (así Ollama no recarga el modelo), y si no, hasta 32768."""
     largo = sum(len(m.get("content") or "") for m in mensajes) / 2.5 + tope + 500
@@ -61,7 +66,13 @@ def charlar(mensajes, modelo, tope, temperatura=0.0, formato=None, semilla=1, he
         "stream": False,
         "think": pensar,
         "messages": mensajes,
-        "options": {"temperature": temperatura, "seed": semilla, "num_ctx": contexto, "num_predict": tope},
+        "options": {
+            "temperature": temperatura,
+            "seed": semilla,
+            "num_ctx": contexto,
+            "num_predict": tope,
+            **(SIN_BUCLES if sin_bucles else {}),
+        },
     }
     if formato is not None:
         cuerpo["format"] = formato

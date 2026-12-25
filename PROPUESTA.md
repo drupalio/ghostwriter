@@ -1,6 +1,6 @@
 # Propuesta: escribir de lo general a lo particular
 
-Responde al requerimiento «Motor de escritura General-to-Specific». **Estado: hecha la fase 1**; lo demás es todavía propuesta.
+Responde al requerimiento «Motor de escritura General-to-Specific». **Estado: hechas las fases 1, 2 y 3**; lo demás es todavía propuesta.
 Los números salen del código de antes de empezar (commit `f91d41f`) y de un prototipo desechable, hecho fuera del proyecto y probado con el
 modelo local (qwen3:8b).
 
@@ -128,8 +128,9 @@ La configuración se calcula en un solo sitio y siempre en el mismo orden:
 4. Al final entra lo que pides tú.
 
 Las instrucciones para el modelo **no se heredan como texto**: se eligen las reglas que tocan en ese momento (planear, escribir o
-criticar), con las obligatorias primero, y se monta el mensaje. El crítico lee la misma configuración, así que no protestará de una
-moraleja que se había pedido. Hay un tope de reglas por mensaje, porque un modelo pequeño se pierde con muchas; hoy la novela y el ensayo llevan nueve.
+criticar) y se monta el mensaje: primero las obligatorias, después las más particulares y al final las de todos los textos. El crítico lee la misma configuración, así que no protestará de una
+moraleja que se había pedido. Hay un tope de reglas por mensaje, porque un modelo pequeño se pierde con muchas: hoy es de 13, y la novela
+lleva 12 al escribir.
 
 Resultado real del prototipo para «un soneto de amor melancólico»:
 
@@ -197,10 +198,21 @@ Cinco fases. Cada una acaba con todas las pruebas pasando y se puede usar sin es
 | Fase | Qué se hace | Qué notas tú |
 |---|---|---|
 | **1. Catálogo y configuración** (hecha) | Paquete nuevo `catalogo`, debajo de `lenguaje`. Novela, ensayo y poema pasan a ser clases, y `Genero` sale de ahí | La app, igual. En la terminal, `genero` enseña el árbol y cada clase |
-| **2. Instrucciones por reglas** | Las instrucciones de los tres géneros se montan desde sus reglas. Primero, **letra por letra iguales** a las de hoy; después se juntan las repetidas, midiendo que no empeore | Nada, o un poco mejor |
-| **3. Subgéneros** | Los de novela, relato, ensayo y poesía. `genero fabula`, `pide`, conflictos y crítico. En la página, una tarjeta «Así se va a escribir» con cada valor y su origen | Lo eliges y lo ves |
+| **2. Instrucciones por reglas** (hecha) | Las instrucciones de los tres géneros se montan desde sus reglas. Primero, **letra por letra iguales** a las de hoy; después se juntan las repetidas, midiendo que no empeore | Nada, o un poco mejor |
+| **3. Subgéneros** (hecha) | Los de novela, relato, ensayo y poesía. `genero fabula`, `pide`, conflictos y crítico. En la página, una tarjeta «Así se va a escribir» con cada valor y su origen | Lo eliges y lo ves |
 | **4. Clasificación** | «Cuenta qué quieres» y propone la clase | No hace falta saber el nombre del género |
 | **5. Prosa general** | Un oficio de prosa sin fichas ni fuentes: carta, manual, artículo. El informe se separa del ensayo | Géneros nuevos sin motor nuevo |
+
+**Lo que salió en la fase 3**, con fábulas, microrrelatos, un relato, una elegía y un cuento de terror escritos por la IA y leídos enteros:
+
+| Qué pasaba | Qué se hizo | Antes | Ahora |
+|---|---|---|---|
+| La fábula se quedaba en bucle y salía cortada | Si da vueltas, se escribe otra vez sin dejar que se repita | 4 de 5 | 0 de 5 |
+| La fábula no acababa con su moraleja | El programa lo ve y pide solo esa frase | 0 de 2 | 4 de 4 |
+| No hacía caso a «en primera persona» | Lo que pide el autor se repite al final del encargo | 0 de 5 | 5 de 5 |
+
+El modelo sigue siendo pequeño: pone alguna raya de diálogo donde habla el narrador, fuerza versos para que rimen y, en un relato de dos
+escenas, la segunda casi repitió la primera. Lo último lo avisa la app.
 
 En la fase 3, las tablas de la página buscan por linaje: si no hay entrada para «fábula», usan la de su madre. Lo que depende de tener
 personajes pasa a depender de la capacidad de narrar, y así vale también para el relato.

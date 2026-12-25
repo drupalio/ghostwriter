@@ -133,12 +133,18 @@ explique, `nucleo.preguntar`. Si es algo que el libro debe, `nucleo.deber`.
 **Algo que la app pueda pedir**: el método en la clase de `taller` que toque, y su dirección en
 [rutas.py](ghostwriter/web/rutas.py).
 
-**Una clase de texto** (como el soneto dentro del poema): una `Clase` en [arbol.py](ghostwriter/catalogo/arbol.py). Di solo lo que
-cambia respecto a su madre; lo demás lo hereda. Si sabe hacer algo que ya sabe otra, usa la misma capacidad en vez de repetir sus
-reglas. Para ver cómo queda, `python -m ghostwriter genero soneto`. Una clase sin nada propio no pasa las pruebas.
+**Un subgénero** (como la fábula dentro del relato): una `Clase` en [subgeneros.py](ghostwriter/catalogo/subgeneros.py), con sus reglas al
+lado. Nada más: sale solo en la app, en la terminal y en lo que se le dice al modelo. Di solo lo que cambia respecto a su madre; lo demás lo hereda. Si sabe hacer algo que ya sabe otra, usa la misma capacidad en vez de repetir sus
+reglas. Para ver cómo queda, `python -m ghostwriter genero fabula`. Una clase sin nada propio no pasa las pruebas.
 
-**Un género** (como un ensayo), que además tiene su manera de escribirse: su `Clase`, su clave en `GENEROS` de
-[generos.py](ghostwriter/lenguaje/generos.py) y, si trae órdenes nuevas al lenguaje, en `DE_CADA_CAPACIDAD`; una
+**Una regla de escritura** («No expliques lo que ya se ve»): en [reglas.py](ghostwriter/catalogo/reglas.py), con los momentos en los que
+se le dice al modelo, y en la clase o la capacidad más general a la que le valga, en [arbol.py](ghostwriter/catalogo/arbol.py). Si el
+crítico también tiene que mirarla, lleva `falta`. Si a una clase le estorba una regla que hereda, la suya la quita con `anula`. En los
+textos de `escritor/` va solo cómo tiene que contestar el modelo. Un modelo pequeño se pierde con muchas: hay una prueba que
+pone el tope.
+
+**Un género** (como un ensayo), que además tiene su manera de escribirse: su `Clase` en [arbol.py](ghostwriter/catalogo/arbol.py) y, si
+trae órdenes nuevas al lenguaje, `DE_CADA_CAPACIDAD` en [generos.py](ghostwriter/lenguaje/generos.py); una
 carpeta en `escritor/` con su `Oficio` ([novela](ghostwriter/escritor/novela/__init__.py) es el modelo), y su línea en
 [oficios.py](ghostwriter/escritor/oficios.py). Sus nombres y pestañas en la página, en
 [genero.js](ghostwriter/web/estatico/js/base/genero.js) y [pantalla.js](ghostwriter/web/estatico/js/base/pantalla.js). Lo que falta

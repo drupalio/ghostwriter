@@ -58,12 +58,23 @@ const DE_POEMA = [
   { palabra: 'licencia', dice: 'este verso se sale de la forma a propósito', ejemplo: 'licencia' },
 ];
 
+/** Lo que vale en cualquier texto. */
+const DE_TODOS = [{ palabra: 'pide', dice: 'cómo quieres el texto', ejemplo: 'pide tono "irónico"', esFicha: true }];
+
 /** Qué palabras hay en cada género y qué se dice cuando no se está anotando nada. */
 const DE_CADA_GENERO = {
-  novela: { palabras: BASICO, enElTexto: PARA_ANOTAR, enLasFichas: 'Personajes, lugares, viajes y secretos' },
-  ensayo: { palabras: DE_ENSAYO, enElTexto: PARA_ANOTAR, enLasFichas: 'Tesis, fuentes, notas e ideas' },
+  novela: {
+    palabras: [...BASICO, ...DE_TODOS],
+    enElTexto: PARA_ANOTAR,
+    enLasFichas: 'Personajes, lugares, viajes y secretos',
+  },
+  ensayo: {
+    palabras: [...DE_ENSAYO, ...DE_TODOS],
+    enElTexto: PARA_ANOTAR,
+    enLasFichas: 'Tesis, fuentes, notas e ideas',
+  },
   poema: {
-    palabras: DE_POEMA,
+    palabras: [...DE_POEMA, ...DE_TODOS],
     enElTexto:
       'Un verso en cada línea; una línea vacía empieza otra estrofa. A la derecha, «Rimas» busca con qué rima.',
     enLasFichas: 'Poemas y formas',

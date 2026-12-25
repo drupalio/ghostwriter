@@ -17,6 +17,7 @@ from ghostwriter.lenguaje import (
     generos,
     interior,
     leyes,
+    peticiones,
     sintaxis,
     sucesos,
     versos,
@@ -53,8 +54,17 @@ def leer(texto):
 
 def genero_de(texto):
     """El género de una historia, aunque el resto no se pueda leer."""
-    m = PRIMERA.match(texto)
-    return generos.GENEROS.get(m[1] if m else None, generos.NOVELA)
+    try:
+        return leer(texto).genero
+    except ErrorGhost:
+        m = PRIMERA.match(texto)
+        return _de_los_que_hay(m[1]) or generos.NOVELA if m else generos.NOVELA
+
+
+def _de_los_que_hay(nombre):
+    """El Genero que se llama así, con tildes o sin ellas; None si no hay ninguno."""
+    llanas = {sintaxis.llano(clave): genero for clave, genero in generos.GENEROS.items()}
+    return llanas.get(sintaxis.llano(nombre))
 
 
 class _Lector:
@@ -109,7 +119,9 @@ class _Lector:
     def _afirmacion(self, verbo, args, hecho):
         """Todo lo que no ordena el libro: elige quién sabe leerlo."""
         historia, actual = self.historia, self.escena
-        if verbo in ARGUMENTOS and historia.genero.admite(verbo):
+        if verbo == "pide" and verbo not in historia.propiedades:
+            peticiones.leer(historia, actual, args)
+        elif verbo in ARGUMENTOS and historia.genero.admite(verbo):
             argumentos.leer(historia, actual, verbo, args, hecho)
         elif verbo in VERSOS and historia.genero.admite(verbo):
             versos.leer(historia, actual, verbo, args)
@@ -137,8 +149,10 @@ class _Lector:
     def _genero(self, args):
         """La primera línea, si la hay. No es una palabra reservada: una novela puede tener una propiedad «genero»."""
         sintaxis.exigir(len(args) == 1, "genero NOMBRE")
-        sintaxis.conocido(args[0], generos.GENEROS, "género")
-        self.historia.genero, self.empezada = generos.GENEROS[args[0]], True
+        suyo = _de_los_que_hay(args[0])
+        if suyo is None:
+            sintaxis.conocido(args[0], generos.GENEROS, "género")
+        self.historia.genero, self.empezada = suyo, True
 
     def _exigir_del_genero(self, verbo, args):
         genero = self.historia.genero
@@ -211,6 +225,7 @@ class _Lector:
             raise ErrorGhost(f"línea {linea}: el capítulo «{self.capitulo_sin_escenas}» no tiene escenas")
         _comprobar_giros(historia)
         _comprobar_referencias(historia)
+        peticiones.poner_formas(historia)
         argumentos.comprobar_notas(historia)
         for trasfondo in historia.trasfondos.values():
             if not (trasfondo.cuando or trasfondo.sin_anio or trasfondo.tras or trasfondo.durante):

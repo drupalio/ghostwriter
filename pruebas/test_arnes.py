@@ -281,6 +281,13 @@ def test_estado_de_una_escena_sin_fecha_se_calcula_tras_la_anterior_o_cuando_se_
         proyecto.estado("carta", "1", cuando="2030-01-01")
 
 
+def test_en_una_fabula_el_animal_se_nombra_en_minuscula(proyecto):
+    r = proyecto.escribir(
+        "carta", "2", ":: tras 1 al menos 1d\n:: presentes Elena\nLa elena abrió la puerta[[en Casa]]."
+    )
+    assert not [pista for pista in r["pistas"] if "no lo nombra" in pista]
+
+
 def test_las_pistas_no_piden_presentes_a_los_muertos(proyecto):
     _, e1, _ = bloques()
     proyecto.escribir("carta", "1", e1 + "\nMarcos murió esa noche[[muere Marcos]].")

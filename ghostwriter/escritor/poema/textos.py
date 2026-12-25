@@ -27,10 +27,10 @@ comprobador lo revisará; cumple estas reglas:
 - «titulo» de cada poema: de una a cinco palabras, con una cosa concreta. No «Reflexiones» ni «El paso del tiempo».
 - «de_que_va»: dos o tres frases con una situación: quién habla, dónde está, qué tres cosas ve, toca u oye, y qué ha
   cambiado al final. El sentimiento no se nombra: se nota en lo que hace y en lo que mira.
-- Las cosas son sencillas y tienen nombre: un vaso, una escalera, un autobús. Nada de «alma», «esencia» ni «infinito».
+- Las cosas son sencillas y tienen nombre: un vaso, una escalera, un autobús.
 - «forma»: la que pida el autor; si no pide ninguna, {LIBRE}, que es sin medida ni rima. Si te deja escoger: el haiku
   es un instante, el romance y la copla cuentan algo y el soneto le da la vuelta a una idea al final.
-- En un libro de varios poemas, cada uno mira otra cosa: no repitas la situación ni las imágenes.
+{{reglas}}
 
 Las formas que hay:
 {chr(10).join(f"- {clave}: {NOMBRES[clave]}" + (f". {formas.FORMAS[clave].dice}" if clave in formas.FORMAS else "") for clave in NOMBRES)}
@@ -50,25 +50,17 @@ def encargar(idea):
 
 # Escribir
 
-ESCRIBE = """Eres un poeta que escribe en español. Tus versos son claros y concretos: cosas que se ven, se tocan o se
-oyen, dichas con palabras corrientes y en su orden natural, como quien habla en voz baja. Nada de «alma», «eterno»,
-«infinito», «susurro» ni «silencio». El sentimiento no se nombra: se nota."""
+ESCRIBE = "Eres un poeta que escribe en español. {reglas}"
 BORRADOR = """{encargo}
 
 Escribe el poema, sin rima ni medida: {cuantos}.
-- Es una sola cosa contada de principio a fin, no una lista: quien habla mira, hace o recuerda algo, y al final algo ha
-  cambiado.
 - Cada verso es corto, de unas {palabras} palabras, y dice algo nuevo. Una frase puede ocupar dos o tres versos.
-- No empieces varios versos igual ni repitas palabras.
+{reglas}
 Devuelve JSON, con cada verso en su estrofa."""
 LIBREMENTE = """{encargo}
 
 Escribe el poema en verso libre: sin rima y sin contar sílabas, de unos {versos} versos en total.
-- Es una sola cosa contada de principio a fin, no una lista: quien habla mira, hace o recuerda algo, y al final algo ha
-  cambiado sin que nadie lo explique.
-- Cada verso se corta donde uno respira o donde el corte sorprende. Una frase puede ocupar varios.
-- Agrúpalos en estrofas, con una línea en blanco entre ellas.
-- No empieces varios versos igual, no repitas palabras y no acabes con una moraleja.
+{reglas}
 Devuelve solo el poema, sin título, sin comentarios y sin Markdown."""
 CAMBIA_ENTERO = """{encargo}
 

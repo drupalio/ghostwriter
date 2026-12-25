@@ -82,6 +82,7 @@ def acciones(taller, por_pasos):
         # escribir
         "/api/crear": taller.historias.crear,
         "/api/cambiar": taller.cambios.cambiar,
+        "/api/como": taller.historias.cambiar_como,
         "/api/ensayar": taller.cambios.ensayar,
         "/api/comprobar": taller.editor.comprobar,
         "/api/estado_en": taller.editor.estado_en,

@@ -8,13 +8,15 @@ import { escenaDelCursor } from './textos.js';
 import { comillas, entrecomillar } from '../formularios/opciones.js';
 
 const LIBRE = 'libre';
+/** La de los poemas que no dicen otra: la que se pide para todo el libro, o la de su género. */
+const laDelLibro = () => estado.historia.como.lleva.find(({ clave }) => clave === 'forma')?.es ?? LIBRE;
 const LINEA = /^\s*(?:::\s*)?forma\s+("[^"]*"|\S+)\s*$/;
 
 /** Para la paleta (paleta.js). */
 export function laForma() {
   const id = escenaDelCursor() ?? estado.editor.escenas.ghost[0]?.id ?? null,
     poema = poemaMedido(id),
-    actual = laEscrita(id);
+    actual = laEscrita(id) ?? laDelLibro();
   return {
     datos: [id, actual, poema?.parece, poema?.de_todos, estado.historia.formas],
     partes: () => (id ? elegirForma(id, poema, actual) : [cuandoNoHay()]),
@@ -38,6 +40,7 @@ function elegirForma(id, poema, actual) {
       ...formas.map(({ clave, nombre }) => el('option', { value: clave, selected: clave === actual }, nombre)),
     ),
     el('p', { class: 'dato' }, suya ? `${suya.dice}.` : 'Sin medida ni rima fijas. Al margen, cuánto mide cada verso.'),
+    laDelLibro() !== LIBRE && !laEscrita(id) ? el('p', { class: 'dato' }, 'Es la de todo el libro.') : null,
     ...(poema?.de_todos ?? []).map((falta) => el('p', { class: 'falta' }, `${falta}.`)),
     poema?.parece
       ? el(
@@ -66,11 +69,11 @@ function dondeEsta(id) {
   return null;
 }
 
-const laEscrita = (id) => dondeEsta(id)?.clave ?? LIBRE;
+const laEscrita = (id) => dondeEsta(id)?.clave ?? null;
 
 function ponerForma(id, clave) {
   const esta = dondeEsta(id),
-    escrito = clave === LIBRE ? [] : [`  forma ${entrecomillar(clave)}`];
+    escrito = clave === laDelLibro() ? [] : [`  forma ${entrecomillar(clave)}`];
   if (esta) {
     const conSuMarca = esta.cual === 'md' ? escrito.map((linea) => linea.replace('  ', ':: ')) : escrito;
     cambiarLineas(esta.cual, esta.linea, 1, conSuMarca);

@@ -1,6 +1,6 @@
 /**
- * El diálogo «Nuevo texto»: qué se va a escribir y con qué se empieza. Una novela puede seguir un Word de la carpeta;
- * un ensayo empieza por sus documentos, y un poema, por su forma.
+ * El diálogo «Nuevo texto»: qué se va a escribir, de qué tipo y con qué se empieza. Una novela o un relato pueden seguir
+ * un Word de la carpeta; un ensayo empieza por sus documentos, y un poema, por su forma.
  */
 
 import { api } from '../base/api.js';
@@ -39,6 +39,18 @@ function elegirGenero(generos, alElegir) {
   };
 }
 
+/** Su subgénero: con cada uno, la IA escribe de una manera. */
+function elegirTipo({ clave, nombre, tipos }) {
+  const lista = elegirDeLista([
+    [clave, `${nombre}, sin más`],
+    ...tipos.map((tipo) => [tipo.clave, `${tipo.nombre}: ${enMinuscula(tipo.para)}`]),
+  ]);
+  return {
+    caja: el('div', {}, tipos.length ? el('label', {}, 'De qué tipo (se cambia cuando quieras)', lista) : null),
+    elegido: () => lista.value,
+  };
+}
+
 async function nuevoTexto() {
   if (!libre()) return;
   const { words, generos, formas } = await archivos(),
@@ -54,13 +66,16 @@ async function nuevoTexto() {
     conIA = el('input', { type: 'checkbox' }),
     comoSeParte = nota(),
     deCadaGenero = {
-      novela: deNovela(words, proponerTitulo),
+      novela: queSigueUnWord(words, proponerTitulo),
+      relato: queSigueUnWord(words, proponerTitulo),
       ensayo: deEnsayo(),
       poema: dePoema(formas),
     },
+    tipos = Object.fromEntries(generos.map((genero) => [genero.clave, elegirTipo(genero)])),
     genero = elegirGenero(generos, () => ajustar()),
     ajustar = () => {
-      for (const [clave, { campo }] of Object.entries(deCadaGenero)) campo.hidden = clave !== genero.elegido();
+      for (const [clave, tipo] of Object.entries(tipos))
+        tipo.caja.hidden = deCadaGenero[clave].campo.hidden = clave !== genero.elegido();
       comoSeParte.textContent = deCadaGenero[genero.elegido()].comoSeParte ?? POR_CAPITULOS;
     };
   ajustar();
@@ -68,6 +83,7 @@ async function nuevoTexto() {
     'Nuevo texto',
     'Crear',
     genero.campo,
+    ...Object.values(tipos).map(({ caja }) => caja),
     el('label', {}, 'Título', titulo),
     ...Object.values(deCadaGenero).map(({ campo }) => campo),
     el('label', {}, 'Empezar con un texto que ya tienes (opcional)', texto),
@@ -79,7 +95,7 @@ async function nuevoTexto() {
   try {
     const { archivo } = await api('crear', {
       titulo: titulo.value,
-      genero: genero.elegido(),
+      genero: tipos[genero.elegido()].elegido(),
       texto: !datos.word && texto.files[0] ? await texto.files[0].text() : '',
       ...datos,
     });
@@ -107,7 +123,9 @@ const elegirDeLista = (opciones, alElegir) => {
   return lista;
 };
 
-function deNovela(words, proponerTitulo) {
+const enMinuscula = (dice) => dice[0].toLowerCase() + dice.slice(1);
+
+function queSigueUnWord(words, proponerTitulo) {
   const word = elegirDeLista(
     [
       ['', words.length ? 'Ninguno' : 'No hay ningún Word en la carpeta'],
@@ -147,7 +165,7 @@ function deEnsayo() {
 function dePoema(formas) {
   const forma = elegirDeLista([
     ['', 'Verso libre'],
-    ...formas.map(({ clave, nombre, dice }) => [clave, `${nombre}: ${dice[0].toLowerCase()}${dice.slice(1)}`]),
+    ...formas.map(({ clave, nombre, dice }) => [clave, `${nombre}: ${enMinuscula(dice)}`]),
   ]);
   return {
     campo: el('div', {}, el('label', {}, 'Forma (se cambia cuando quieras)', forma)),

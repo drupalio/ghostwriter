@@ -16,7 +16,8 @@ def pedido(historia, ghost, escena, estado, palabras):
     if not donde and estado.get("lugar"):
         donde = [_donde(historia, estado["lugar"])]
     apuntes = encargo.bloque(ghost, escena)
-    lineas = [f"La novela: «{historia.titulo}». {describe.get('idea', '')}".strip(), ""]
+    clase = historia.genero.configuracion().es
+    lineas = [f"{clase[0].upper()}{clase[1:]}: «{historia.titulo}». {describe.get('idea', '')}".strip(), ""]
     lineas += _personajes(historia, describe, gente)
     lineas += ["", _cual_es(historia, escena)]
     if apuntes.get("cuando"):

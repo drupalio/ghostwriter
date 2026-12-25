@@ -8,7 +8,14 @@ from ghostwriter.arnes.texto import ESTRUCTURA
 from ghostwriter.lenguaje import frases
 
 FIN_DE_FRASE = re.compile(r"(?<=[.!?…])\s+(?=[¿¡«\"A-ZÁÉÍÓÚÑ]|—\s*[¿¡«\"A-ZÁÉÍÓÚÑ])")  # «—¿Qué? —dijo» es una
+ACABA = re.compile(r"[.!?…][\"»”)\]—]*\s*$")
+ACABADA = re.compile(r"(?s)(?:.*[.!?…][\"»”)\]—]*(?=\s))?")  # hasta la última frase entera
+RAYA_PEGADA = re.compile(r"^(—[^—]*[^—\s])— (?=[a-záéíóúñ])")  # la que abre «—dijo»
+CON_QUIEN = re.compile(r"^—[^—]+—[a-záéíóúñ]")  # la que dice quién habla: «—No —responde»
+RAYA_DE_MAS = re.compile(r"^(—[^—]*[.!?…])—\.?$")  # la que cierra lo que ya ha acabado: «—¿Luis?—.»
 COPIA = 8  # palabras seguidas iguales: ya no es casualidad
+A_MEDIAS = 4  # letras: con menos, «mar» sería un trozo de «marea»
+NO_ACABAN_ASI = "bcfghkmpqtv"  # las palabras en español
 CERCA = 4  # frases: a esa distancia, la misma dos veces es un eco
 SEPARADOR = re.compile(r"[*_=·~-]{3,}")
 TITULO = re.compile(r"(?i)(escena|cap[ií]tulo)\s+[\dIVXLC]+\b")
@@ -36,17 +43,66 @@ def sustituir(prosa, cambios):
 
 
 def sin_ecos(prosa):
-    """Sin las frases del narrador que ya se han dicho tal cual: el modelo a veces se queda en bucle. Una corta solo
-    sobra si está cerca de la otra; en un diálogo, repetir es hablar."""
+    """Sin las frases que ya se han dicho tal cual: el modelo a veces se queda en bucle. Una corta solo sobra si está
+    cerca de la otra, o si se repite junto con su vecina. En un diálogo, repetir es hablar: hace falta que se repita lo
+    que dicen los dos, y que no sea «—¿Qué? —Nada.»."""
+    dichas = [(frase, tuple(re.findall(r"\w+", frase.lower()))) for _, frase in en_frases(prosa)]
+    # Dos frases seguidas; si son «No. No.» no cuentan
+    parejas = [una + ("·",) + otra if len(una + otra) > 3 else None for (_, una), (_, otra) in zip(dichas, dichas[1:])]
     puestas, sobran = {}, {}
-    for indice, (_, frase) in enumerate(en_frases(prosa)):
-        palabras = re.findall(r"\w+", frase.lower())
-        antes = puestas.get(tuple(palabras))
-        cerca = antes is not None and indice - antes <= CERCA
-        if len(palabras) >= 3 and not frase.startswith("—") and antes is not None and (cerca or len(palabras) >= COPIA):
-            sobran[indice] = ""
-        puestas[tuple(palabras)] = indice
+    for indice, (frase, palabras) in enumerate(dichas):
+        antes = puestas.get(palabras)
+        if antes is not None:
+            habla = frase.startswith("—")
+            suyas = [pareja for pareja in parejas[max(indice - 1, 0) : indice + 1] if pareja]
+            de_dos = any(p in parejas[: indice - 1] and (not habla or len(p) > COPIA) for p in suyas)
+            un_eco = not habla and len(palabras) >= 3 and indice - antes <= CERCA
+            if de_dos or un_eco or len(palabras) >= COPIA:
+                sobran[indice] = ""
+        puestas[palabras] = indice
     return sustituir(prosa, sobran) if sobran else prosa
+
+
+def palabra_a_medias(frase, prosa):
+    """Si trae un trozo de una palabra del texto: «la horm ya no es». Le pasa al modelo cuando se le pide no repetirla."""
+    del_texto = set(re.findall(r"\w+", prosa.lower()))
+    return any(
+        len(palabra) >= A_MEDIAS and palabra[-1] not in "aeiouáéíóú" and entera.startswith(palabra)
+        for palabra in set(re.findall(r"\w+", frase.lower())) - del_texto
+        for entera in del_texto
+        if len(entera) > len(palabra) + 1
+    )
+
+
+def cortadas(prosa):
+    """Las frases con una palabra que se quedó a la mitad: «dice la horm ya no es». Solo las que no dejan duda."""
+    palabras = set(re.findall(r"\w+", prosa.lower()))
+    rotas = {
+        palabra
+        for palabra in palabras
+        if len(palabra) >= A_MEDIAS
+        and palabra[-1] in NO_ACABAN_ASI
+        and any(entera.startswith(palabra) and entera != palabra for entera in palabras)
+    }
+    return [frase for _, frase in en_frases(prosa) if rotas & set(re.findall(r"\w+", frase.lower()))]
+
+
+def sin_cabo(prosa):
+    """Sin la última frase, si se quedó a medias."""
+    return prosa if ACABA.search(prosa) else prosa[: ACABADA.match(prosa).end()].rstrip()
+
+
+def _con_su_raya(parrafo):
+    """Un párrafo del modelo, con cada voz que irrumpe en la narración en su propia línea y la raya en su sitio: escribe
+    «Se paró. —Ven— dijo.» donde va «—Ven —dijo.» en otra línea. Tras una frase con raya solo se corta si la nueva dice
+    quién habla: si no, puede ser del mismo."""
+    lineas = [[]]
+    for frase in FIN_DE_FRASE.split(parrafo):
+        frase = RAYA_DE_MAS.sub(r"\1", RAYA_PEGADA.sub(r"\1 —", frase))
+        if frase.startswith("—") and lineas[-1] and ("—" not in lineas[-1][-1] or CON_QUIEN.match(frase)):
+            lineas.append([])
+        lineas[-1].append(frase)
+    return "\n\n".join(" ".join(frases) for frases in lineas)
 
 
 def _sin_huecos(texto):
@@ -141,7 +197,7 @@ def limpiar_prosa(texto):
     texto = re.sub(r"\*\*(.+?)\*\*", r"\1", texto)
     texto = re.sub(r"(?<=\S)[ \t]{2,}", " ", texto)
     texto = "\n".join(linea.replace("*", "") if linea.count("*") % 2 else linea for linea in texto.split("\n"))
-    return _sin_huecos(texto)
+    return _sin_huecos("\n".join(map(_con_su_raya, texto.split("\n"))))
 
 
 def _no_es_prosa(linea):

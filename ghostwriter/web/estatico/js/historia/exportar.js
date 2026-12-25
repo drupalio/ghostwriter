@@ -62,6 +62,7 @@ export async function exportarEpub() {
 
 const QUE_LLEVA = {
   novela: 'un capítulo por archivo. Sin anotaciones ni notas.',
+  relato: 'el texto seguido. Sin anotaciones ni notas.',
   ensayo: 'bibliografía. Cada cita enlaza con su nota.',
   poema: 'un poema detrás de otro. Cada verso, en su línea.',
 };

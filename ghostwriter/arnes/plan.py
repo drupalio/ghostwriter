@@ -5,19 +5,47 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from ghostwriter.lenguaje import lectura
+from ghostwriter.lenguaje import lectura, peticiones, sintaxis
 from ghostwriter.lenguaje.modelo import ErrorGhost
 from ghostwriter.manuscrito import numeracion
 
 GENERO = re.compile(r"(?:\s*#.*\n|\s*\n)*[ \t]*(genero[ \t]+\S+)")  # la primera línea, sin contar los comentarios
 TITULO = re.compile(r"(?m)^\s*historia\s.*$")
+EMPIEZA = re.compile(r"(?m)^[ \t]*(?:capitulo|escena|trasfondo)\s")  # donde acaban las fichas
 
 
-def con_cabecera(teoria, actual, manuscrito):
-    """La teoría con su género y su título (los que ya tenía, si no los trae) y su manuscrito."""
+def con_lo_del_autor(teoria, actual):
+    """La teoría, con la clase de texto y lo que pide el autor para él. Si no lo trae, no es que lo haya quitado."""
     teoria, genero = str(teoria).rstrip() + "\n", GENERO.match(actual)
     if genero and not GENERO.match(teoria):
         teoria = genero[1] + "\n" + teoria
+    dichas = _peticiones(teoria)
+    faltan = [linea for dimension, linea in _peticiones(actual).items() if dimension not in dichas]
+    if not faltan:
+        return teoria
+    empieza = EMPIEZA.search(teoria)  # detrás de todas las fichas: «pide forma mia» necesita que «mia» esté dicha
+    corte = empieza.start() if empieza else len(teoria)
+    return teoria[:corte] + "\n".join(faltan) + "\n" + ("\n" if empieza else "") + teoria[corte:]
+
+
+def _peticiones(teoria):
+    """{dimensión: su línea «pide …»}, de las que son para todo el texto."""
+    empieza = EMPIEZA.search(teoria)
+    salida = {}
+    for linea in teoria[: empieza.start() if empieza else None].splitlines():
+        if linea.split()[:1] == ["pide"]:
+            try:
+                verbo, *args = [pieza for pieza, _ in sintaxis.trocear(linea)]
+            except ErrorGhost:
+                continue
+            if peticiones.es_una(verbo, args):
+                salida[args[0]] = linea.strip()
+    return salida
+
+
+def con_cabecera(teoria, actual, manuscrito):
+    """La teoría con lo que es del autor, su título (el que ya tenía, si no lo trae) y su manuscrito."""
+    teoria = con_lo_del_autor(teoria, actual)
     if not TITULO.search(teoria):
         titulo = TITULO.search(actual)
         teoria = (titulo[0].strip() if titulo else f'historia "{Path(manuscrito).stem}"') + "\n" + teoria

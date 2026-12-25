@@ -7,12 +7,14 @@ from __future__ import annotations
 
 import re
 
+from ghostwriter.catalogo.piezas import CORTAR, ESCRIBIR, FRASEAR
 from ghostwriter.escritor import encargo
 from ghostwriter.escritor.poema import textos
 from ghostwriter.escritor.poema.taller_del_verso import COMIENZOS, Hueco, TallerDelVerso
 from ghostwriter.ia.esquemas import TXT, lista, obj
-from ghostwriter.lenguaje import sintaxis
+from ghostwriter.lenguaje import instrucciones, sintaxis
 from ghostwriter.lenguaje.modelo import ErrorGhost
+from ghostwriter.lenguaje.versos import LIBRE
 from ghostwriter.manuscrito import anotaciones, versos
 from ghostwriter.verso import formas
 from ghostwriter.verso.rima import ultima_palabra
@@ -39,11 +41,14 @@ class Poeta:
         if otros:
             self.encargo += f"\nEs parte de «{historia.titulo}», con otros poemas: {', '.join(otros[:12])}."
         self.peticion = ""
-        self.taller = TallerDelVerso(modelo, semilla)
+        self.genero = (historia.genero if self.forma else historia.genero.con("forma", LIBRE)).en(escena)
+        self.papel = textos.ESCRIBE.format(reglas=" ".join(instrucciones.reglas(self.genero, FRASEAR)))
+        self.taller = TallerDelVerso(modelo, semilla, self.papel)
 
     def escribir(self):
         if self.forma is None:
-            return self._en_verso_libre(textos.LIBREMENTE.format(encargo=self.encargo, versos=self.cuantos))
+            pide = instrucciones.con_reglas(textos.LIBREMENTE, self.genero, ESCRIBIR, CORTAR)
+            return self._en_verso_libre(pide.format(encargo=self.encargo, versos=self.cuantos))
         pide = formas.para_escribir(self.forma, None if self.forma.una_basta else self.cuantos)
         self.decir("Pensando el poema, todavía sin medir…")
         return self._a_medida(pide, self._borrador(pide))
@@ -69,6 +74,9 @@ class Poeta:
         guion = [cambios.get(n, dicho) for n, dicho in enumerate(dichos)]
         return self._a_medida(pide, guion, dichos, cambios)
 
+    def _mensajes(self, pedido):
+        return [{"role": "system", "content": self.papel}, {"role": "user", "content": pedido}]
+
     def _cuanto_cambia(self):
         return next((por for lo_dice, por in OTRO_LARGO if lo_dice.search(sintaxis.llano(self.peticion))), 1)
 
@@ -86,11 +94,12 @@ class Poeta:
         cuantos = f"{largos[0]} versos"
         if len(largos) > 1:
             cuantos = f"{len(largos)} estrofas, de {', '.join(map(str, largos))} versos"
-        pedido = textos.BORRADOR.format(encargo=self.encargo, cuantos=cuantos, palabras=max(2, round(silabas / 1.6)))
+        pide = instrucciones.con_reglas(textos.BORRADOR, self.genero, ESCRIBIR)
+        pedido = pide.format(encargo=self.encargo, cuantos=cuantos, palabras=max(2, round(silabas / 1.6)))
         if self.peticion:
             pedido += textos.ASI_ESTABA.format(poema=estaba) if estaba else ""
             pedido += textos.LO_QUE_PIDE.format(peticion=self.peticion)
-        datos = self.modelo.datos(_mensajes(pedido), esquema, 60 * sum(largos) + 200, 0.8, self.semilla + 1)
+        datos = self.modelo.datos(self._mensajes(pedido), esquema, 60 * sum(largos) + 200, 0.8, self.semilla + 1)
         dichos = [[str(verso).strip() for verso in datos.get(clave) or []] for clave in claves]
         return dichos if [len(estrofa) for estrofa in dichos] == largos else []
 
@@ -161,7 +170,7 @@ class Poeta:
         pedido = textos.QUE_VERSOS.format(poema=poema, peticion=self.peticion)
         numero = {"type": "integer", "minimum": 1, "maximum": len(dichos)}
         esquema = obj(cambios=lista(obj(verso=numero, diria=TXT), len(dichos)))
-        cambios = self.modelo.datos(_mensajes(pedido), esquema, 60 * len(dichos) + 200).get("cambios") or []
+        cambios = self.modelo.datos(self._mensajes(pedido), esquema, 60 * len(dichos) + 200).get("cambios") or []
         return {uno["verso"] - 1: uno["diria"] for uno in cambios if 1 <= uno["verso"] <= len(dichos)}
 
     def _puntuar(self, dichos):
@@ -195,12 +204,8 @@ class Poeta:
 
     def _en_verso_libre(self, pedido):
         self.decir("Escribiéndolo en verso libre…")
-        dicho = self.modelo.texto(_mensajes(pedido), max(600, 40 * self.cuantos), semilla=self.semilla + 1)
+        dicho = self.modelo.texto(self._mensajes(pedido), max(600, 40 * self.cuantos), semilla=self.semilla + 1)
         return _limpio(dicho, self.titulo)
-
-
-def _mensajes(pedido):
-    return [{"role": "system", "content": textos.ESCRIBE}, {"role": "user", "content": pedido}]
 
 
 def _tramos(pide):

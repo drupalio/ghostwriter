@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from ghostwriter.catalogo.arbol import CAPACIDADES, CATALOGO, CITAR, NARRAR
+from ghostwriter.catalogo.arbol import ARGUMENTAR, CATALOGO, CITAR, NARRAR
 from ghostwriter.catalogo.configuracion import configurar
 from ghostwriter.catalogo.piezas import CRITICAR, ESCRIBIR, Capacidad, Catalogo, Clase, Entre, Regla
 from ghostwriter.lenguaje import generos, lectura, versos
@@ -40,11 +40,11 @@ def test_un_soneto_hereda_de_poema_y_de_literario():
 
 
 def test_un_ensayo_cita_porque_es_academico():
-    assert configurar("ensayo").capacidades == {CITAR: "Académico"}
+    assert configurar("ensayo").capacidades == {CITAR: "Académico", ARGUMENTAR: "Ensayo o informe"}
 
 
 def test_cada_forma_de_poema_es_una_clase_y_el_lenguaje_la_conoce():
-    del_catalogo = {clase.clave for clase in CATALOGO.hijas("poema")}
+    del_catalogo = {clase.clave for clase in CATALOGO.hijas("poema") if "forma" in clase.fija}
     assert del_catalogo == {*formas.FORMAS, versos.LIBRE}
     poemario = lectura.leer('genero poema\nhistoria "?"\n')
     for clave in del_catalogo:
@@ -61,7 +61,7 @@ def test_los_versos_que_admite_una_clase_son_los_que_admite_su_forma(forma):
 
 
 def test_los_generos_salen_del_catalogo():
-    assert [genero.clave for genero in generos.GENEROS.values()] == ["novela", "ensayo", "poema"]
+    assert set(CATALOGO.clases) - set(generos.GENEROS) == {"texto", "literario", "academico"}  # solo reúnen a otras
     for clave, genero in generos.GENEROS.items():
         suya = configurar(clave)
         assert (genero.nombre, genero.parte, genero.para) == (suya.clase.nombre, suya.parte, suya.clase.dice)
@@ -72,9 +72,9 @@ def test_los_generos_salen_del_catalogo():
 
 
 def test_lo_que_pide_el_autor_gana_a_lo_que_viene_de_serie_y_se_sabe_que_habia():
-    otro = CATALOGO.con(Clase("elegia", "Elegía", "poema", valores={"tono": "melancólico"}))
-    suyo = configurar("elegia", {"tono": "sereno"}, catalogo=otro).valores["tono"]
-    assert (suyo.es, suyo.de, suyo.tapa) == ("sereno", "tú", (("melancólico", "Elegía"),))
+    otro = CATALOGO.con(Clase("lamento", "Lamento", "poema", valores={"tono": "melancólico"}))
+    suyo = configurar("lamento", {"tono": "sereno"}, catalogo=otro).valores["tono"]
+    assert (suyo.es, suyo.de, suyo.tapa) == ("sereno", "tú", (("melancólico", "Lamento"),))
 
 
 def test_lo_que_se_pide_para_una_parte_gana_a_lo_que_se_pide_para_todo():
@@ -125,27 +125,27 @@ DE_MENTIRA = Catalogo(
         Clase("ensayo", "Ensayo", "texto", usa=("argumentar",)),
         Clase("tesis", "Tesis", "texto", usa=("argumentar",), reglas=(Regla("metodo", "Di cómo se ha investigado."),)),
     ],
-    [*CAPACIDADES, Capacidad("argumentar", (RAZONA,)), Capacidad("resumir", (SIN_MORALEJA,))],
+    [Capacidad("argumentar", (RAZONA,)), Capacidad("resumir", (SIN_MORALEJA,))],
 )
 
 
 def reglas(clave, momento=ESCRIBIR, **mas):
-    return [regla.clave for regla in configurar(clave, catalogo=DE_MENTIRA, **mas).para(momento)]
+    return [puesta.es.clave for puesta in configurar(clave, catalogo=DE_MENTIRA, **mas).para(momento)]
 
 
-def test_las_reglas_van_de_lo_general_a_lo_particular_y_las_obligatorias_primero():
+def test_las_obligatorias_van_primero_y_despues_lo_particular_antes_que_lo_general():
     assert reglas("relato") == ["solo-el-texto", "sin-moraleja"]
-    assert reglas("tesis") == ["solo-el-texto", "sin-moraleja", "razona", "metodo"]
+    assert reglas("tesis") == ["solo-el-texto", "razona", "metodo", "sin-moraleja"]
 
 
 def test_una_fabula_quita_la_regla_general_que_la_estropea():
-    assert reglas("fabula") == ["solo-el-texto", "moraleja"]
+    assert reglas("fabula") == ["moraleja", "solo-el-texto"]
     assert reglas("fabula", CRITICAR) == []  # y el crítico tampoco se queja de la moraleja
     assert configurar("fabula", catalogo=DE_MENTIRA).anuladas == {"sin-moraleja": "Fábula"}
 
 
 def test_lo_que_anula_una_regla_no_vuelve_a_entrar_por_otro_lado():
-    assert reglas("fabula", capacidades=("resumir",)) == ["solo-el-texto", "moraleja"]
+    assert reglas("fabula", capacidades=("resumir",)) == ["moraleja", "solo-el-texto"]
 
 
 def test_una_capacidad_sirve_a_varias_clases_sin_copiarla():
@@ -156,7 +156,7 @@ def test_una_capacidad_sirve_a_varias_clases_sin_copiarla():
 
 def test_el_autor_puede_anadir_una_capacidad():
     suya = configurar("relato", capacidades=("argumentar",), catalogo=DE_MENTIRA)
-    assert suya.capacidades == {"argumentar": "tú"} and suya.reglas["razona"].de == "tú"
+    assert suya.capacidades == {"argumentar": "tú"} and suya.reglas["razona"].de == "tú, al argumentar"
 
 
 def test_dos_reglas_obligatorias_que_se_excluyen_chocan():

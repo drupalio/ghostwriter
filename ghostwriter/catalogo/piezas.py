@@ -17,11 +17,24 @@ DIMENSIONES = {
     "voz": "Voz",
     "registro": "Registro",
     "forma": "Forma",
+    "partes": "Partes",
     "versos": "Versos",
     "palabras": "Palabras",
 }
-SE_CUENTAN = frozenset({"versos", "palabras"})  # las que son un número
-PLANEAR, ESCRIBIR, CRITICAR = "planear", "escribir", "criticar"  # para qué momento es una regla
+SE_CUENTAN = frozenset({"partes", "versos", "palabras"})  # las que son un número; versos y palabras, los de cada parte
+# Para qué momento es una regla: planear, escribir una parte, cómo va cada una de sus frases o versos, arreglar unas
+# frases, volver a escribir la parte y criticarla
+PLANEAR, ESCRIBIR, FRASEAR = "planear", "escribir", "frasear"
+PULIR, REESCRIBIR, CRITICAR = "pulir", "reescribir", "criticar"
+CORTAR = "cortar"  # el verso libre: dónde acaba cada verso
+# Lo que se decide con palabras se le dice al modelo. La forma y lo que se cuenta, no: de eso se ocupa el programa
+SE_DICEN = {
+    "proposito": (PLANEAR, ESCRIBIR),
+    "estilo": (FRASEAR,),
+    "tono": (FRASEAR,),
+    "voz": (FRASEAR,),
+    "registro": (FRASEAR,),
+}
 
 
 @dataclass(frozen=True)
@@ -52,6 +65,8 @@ class Regla:
     para: tuple = (ESCRIBIR,)
     obliga: bool = False
     anula: tuple = ()  # las claves de otras más generales que con esta no valen
+    falta: tuple = ()  # para el crítico: (cómo se llama saltársela, en qué se nota)
+    se_ve: str = ""  # si el programa puede mirar si se cumple, en qué: una de las de textos/lo_pedido.py
 
 
 @dataclass(frozen=True)
@@ -72,6 +87,8 @@ class Clase:
     reglas: tuple = ()
     parte: tuple = ()  # cómo se llama una de sus partes, y varias; sin decirlo, como en su madre
     masculino: bool = False  # si esa parte lo es: «el poema»
+    es: str = ""  # qué es un texto suyo: «una novela de terror»; sin decirlo, lo que en su madre
+    agrupa: bool = False  # si solo reúne a otras: de esa clase no se escribe nada
 
 
 class Catalogo:

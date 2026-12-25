@@ -322,7 +322,7 @@ def hueco(**mas):
 
 
 def test_una_rima_se_abre_con_una_palabra_que_tiene_companeras(monkeypatch):
-    taller = taller_del_verso.TallerDelVerso(Modelo(), 1)
+    taller = taller_del_verso.TallerDelVerso(Modelo(), 1, "Eres un poeta.")
     monkeypatch.setattr(ollama, "charlar", Musa([]))
     for final in taller._con_que_acabar(hueco(por_rimar=3), "pedido"):
         assert len(diccionario.rimas(final)[0]) >= 14  # «silencio» acababa en «providencio»
@@ -331,7 +331,7 @@ def test_una_rima_se_abre_con_una_palabra_que_tiene_companeras(monkeypatch):
 
 def test_al_rimar_no_se_repite_palabra_ni_se_buscan_raras_si_hay_corrientes(monkeypatch):
     monkeypatch.setattr(ollama, "charlar", lambda *a, **k: pytest.fail("con tan pocas no hace falta elegir"))
-    taller = taller_del_verso.TallerDelVerso(Modelo(), 1)
+    taller = taller_del_verso.TallerDelVerso(Modelo(), 1, "Eres un poeta.")
     acaban = taller._con_que_acabar(hueco(con="puente", despues=["y nadie mira al otro lado de la fuente"]), "pedido")
     assert set(acaban) <= set(diccionario.rimas("puente")[0]) and "fuente" not in acaban and "puente" not in acaban
 
@@ -359,3 +359,21 @@ def test_en_la_terminal(violante, tmp_path):
     (tmp_path / "v.md").write_text(f"**1.** {SONETO.replace('tal aprieto', 'un gran aprieto')}\n", encoding="utf-8")
     mal = revisar()
     assert mal.returncode != 0 and "le sobra 1 sílaba" in mal.stdout
+
+
+@pytest.mark.parametrize(
+    "verso, bien",
+    [
+        ("las manos se aferran a la ruinas", False),
+        ("las manos se aferran a las ruinas", True),
+        ("el lunes empezó la crisis", True),  # acaban en «s» y son una sola cosa
+        ("un paraguas para dos", True),
+    ],
+)
+def test_el_articulo_concuerda(verso, bien):
+    assert taller_del_verso._concuerda(verso) is bien
+
+
+def test_una_palabra_y_su_plural_no_hacen_dos_rimas():
+    hueco = taller_del_verso.Hueco(11, "", "", ["se aferran a las ruinas"])
+    assert hueco.ya_acaba("ruina") and hueco.ya_acaba("ruinas") and not hueco.ya_acaba("cortinas")

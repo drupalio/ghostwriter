@@ -6,13 +6,16 @@ import sys
 from pathlib import Path
 
 from ghostwriter.arnes.arnes import Arnes
-from ghostwriter.escritor.escritor import VERSOS, Escritor
+from ghostwriter.escritor.escritor import PALABRAS, VERSOS, Escritor
 from ghostwriter.escritor.modelo import Modelo
 from ghostwriter.escritor.planificador import Idea
 from ghostwriter.ia import ollama
 from ghostwriter.ia.ollama import MODELO
 from ghostwriter.lenguaje import lectura
 from ghostwriter.revision.cuaderno import REVISOR
+from ghostwriter.textos import lo_pedido
+
+ESCENAS = 6
 
 
 def anadir(ordenes):
@@ -20,9 +23,11 @@ def anadir(ordenes):
     p.add_argument("carpeta", help="la carpeta de las historias")
     p.add_argument("proyecto", help="nombre del proyecto: letras, números, - o _")
     p.add_argument("--idea", help="de qué va el libro (para un proyecto nuevo o sin plan)")
-    p.add_argument("--escenas", type=int, default=6)
-    p.add_argument("--palabras", type=int, default=500, help="palabras por escena, más o menos")
-    p.add_argument("--versos", type=int, default=VERSOS, help="versos por poema, si no lo dice su forma")
+    p.add_argument("--escenas", type=int, help=f"si no se dice, {ESCENAS}, o las normales en su género")
+    p.add_argument(
+        "--palabras", type=int, help=f"por escena, más o menos; si no se dice, {PALABRAS}, o las de su género"
+    )
+    p.add_argument("--versos", type=int, help=f"por poema; si no se dice, {VERSOS}, o los de su forma")
     p.add_argument("--modelo", default=MODELO)
     p.add_argument("--sin-revision", action="store_true", help="sin auditor ni crítico (más rápido)")
     p.add_argument("--rondas", type=int, default=2, help="arreglos por escena tras cada comprobación")
@@ -40,9 +45,14 @@ def escribir(a):
         ollama.comprobar_ia(REVISOR)
     arnes = Arnes(carpeta)
     ghost = arnes.abrir(a.proyecto).ghost if arnes.existe(a.proyecto) else ""
+    if ghost and (chocan := lo_pedido.choques(lectura.leer(ghost))):
+        for parte, choque in chocan:
+            print(f"✗ {f'(escena {parte}) ' if parte else ''}{lo_pedido.decir(choque)}", file=sys.stderr)
+        return 2
+    genero = lectura.genero_de(ghost)
     escritor = Escritor(
         arnes, a.proyecto, Modelo(a.modelo), a.palabras, max(0, a.rondas), not a.sin_revision, decir,
-        lectura.genero_de(ghost), a.versos,
+        genero, a.versos,
     )  # fmt: skip
     try:
         if not escritor.tiene_plan():
@@ -50,7 +60,8 @@ def escribir(a):
                 print("Este proyecto aún no tiene plan: dime de qué va con --idea.", file=sys.stderr)
                 return 2
             titulo = lectura.leer(ghost).titulo if ghost else None
-            idea = escritor.planificador.reunir(Idea(a.idea, max(1, a.escenas), titulo, (), ghost, carpeta))
+            cuantas = genero.configuracion().cuantas("partes", a.escenas, ESCENAS)
+            idea = escritor.planificador.reunir(Idea(a.idea, cuantas, titulo, (), ghost, carpeta))
             if escritor.planificador.planear(idea, max(1, a.intentos)).problemas:
                 return 1
         elif a.idea:

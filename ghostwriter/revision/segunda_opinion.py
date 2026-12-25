@@ -11,14 +11,9 @@ suponer nada que no diga. Responde solo con la letra."""
 CORRIGE = """Eres corrector de una editorial. Te dan una frase suelta en español y dices si está bien escrita y si lo que
 cuenta tiene sentido. Una frase de novela puede ser poética o sorprendente; no puede estar rota ni mezclar cosas que no
 pegan. Responde solo con la letra."""
-JUZGA = """Eres un editor literario con criterio y respeto por el estilo del autor. Te dan una escena y un fragmento
-que alguien ha marcado como problema. Dices si de verdad es un problema que pedirías corregir, o si el fragmento
-funciona bien así. Responde solo con la letra."""
-
-
-JUZGA_UN_ENSAYO = """Eres editor de ensayos e informes, con criterio y respeto por el estilo del autor. Te dan una sección
-y un fragmento que alguien ha marcado como problema. Dices si de verdad es un problema que pedirías corregir, o si el
-fragmento funciona bien así. Responde solo con la letra."""
+JUZGA = """Eres un editor con criterio y respeto por el estilo del autor. Te dan una escena y un fragmento que alguien ha
+marcado como problema. Dices si de verdad es un problema que pedirías corregir, o si el fragmento funciona bien así.
+Responde solo con la letra."""
 CONTRASTA = """Compruebas citas en una editorial. Te dan lo que dice una fuente y una frase que se apoya en ella. Dices si la
 fuente respalda la frase. La frase puede decirlo con otras palabras o decir menos que la fuente; no puede decir más, ni
 otra cosa, ni lo contrario. Responde solo con la letra."""
@@ -35,13 +30,13 @@ def lo_cuenta(texto, afirmacion, modelo):
     return _probabilidad(pregunta, texto, "sí, lo cuenta o lo deja claro", "no, la escena no lo cuenta", modelo, LEE)
 
 
-def es_un_problema(texto, cita, problema, modelo, juzga=JUZGA):
-    """Probabilidad de que lo que ha marcado el crítico sea un problema de verdad."""
+def es_un_problema(texto, cita, problema, modelo, decir=str):
+    """Probabilidad de que lo que ha marcado el crítico sea un problema de verdad. `decir`: el de su género."""
     pregunta = (
         f"Fragmento marcado: «{cita}»\nProblema señalado: {problema}\n¿Es un problema real que pedirías corregir?"
     )
     return _probabilidad(
-        pregunta, texto, "sí, es un problema real", "no, el fragmento funciona bien así", modelo, juzga
+        pregunta, texto, "sí, es un problema real", "no, el fragmento funciona bien así", modelo, decir(JUZGA)
     )
 
 

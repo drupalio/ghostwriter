@@ -5,12 +5,16 @@
  * Los mensajes se escriben hablando de escenas y conSuNombre() les pone el suyo; lo mismo hace con los del programa
  * ghostwriter/lenguaje/generos.py. En index.html, lo que lleva data-solo="novela ensayo" solo sale en esos géneros, y
  * los demás rótulos que hablan de escenas los cambia rotular().
+ *
+ * Un género nuevo no obliga a tocar nada de aquí: se busca por su `familia`, que va de lo más particular a lo más
+ * general («fabula», «relato», «literario»…, y «novela» en todo lo que tiene personajes).
  */
 
 import { estado } from './estado.js';
 
 const NOVELA = {
   clave: 'novela',
+  familia: ['novela'],
   parte: 'escena',
   partes: 'escenas',
   masculino: null,
@@ -30,8 +34,8 @@ export const argumenta = () => genero().argumenta;
 /** ¿Está en verso? */
 export const versifica = () => genero().versifica;
 
-/** Lo que toque de una tabla que tiene una entrada para cada género: segunGenero({ novela, ensayo, poema }). */
-export const segunGenero = (tabla) => tabla[genero().clave];
+/** Lo que toque de una tabla con una entrada para cada género: segunGenero({ novela, relato, ensayo, poema }). */
+export const segunGenero = (tabla) => tabla[genero().familia.find((clave) => clave in tabla)];
 
 /** Cómo se llama el botón del archivo .ghost. */
 const FICHAS = { novela: 'Fichas y reglas', ensayo: 'Fuentes y plan', poema: 'Formas y plan' };
@@ -89,9 +93,9 @@ function buscarRotulos(elemento) {
 }
 
 export function rotular() {
-  const { clave } = genero();
+  const { familia } = genero();
   for (const parte of document.querySelectorAll('[data-solo]'))
-    parte.classList.toggle('de-otro-genero', !parte.dataset.solo.split(' ').includes(clave));
+    parte.classList.toggle('de-otro-genero', !parte.dataset.solo.split(' ').some((clave) => familia.includes(clave)));
   for (const { dice, poner } of rotulos) poner(conSuNombre(dice));
 }
 

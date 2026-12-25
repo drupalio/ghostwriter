@@ -9,7 +9,7 @@ from ghostwriter.lenguaje import generos, lectura, sintaxis
 from ghostwriter.lenguaje.modelo import ErrorGhost
 from ghostwriter.manuscrito import anotaciones, citas, importar, partes
 from ghostwriter.saga.formato import EXTENSION
-from ghostwriter.taller import ficha, fuentes, lista_de_avisos, organizador
+from ghostwriter.taller import como_se_escribe, ficha, fuentes, lista_de_avisos, organizador
 from ghostwriter.textos import avisos as del_texto
 from ghostwriter.textos import metrica, publicar
 from ghostwriter.verso import formas
@@ -46,6 +46,7 @@ class Historias:
         return {
             "archivo": nombre,
             "genero": _genero(historia.genero),
+            "como": como_se_escribe.ver(historia),
             "titulo": historia.titulo if historia.titulo != "Sin título" else Path(nombre).stem,
             "deshacer": bool(self.historial.previos(nombre)),
             "hechos": hechos,
@@ -125,6 +126,13 @@ class Historias:
         self.historial.ha_cambiado(ghost.name)
         return self.ver(ghost.name)
 
+    def cambiar_como(self, pide):
+        """Otra clase de texto, u otra cosa pedida para él."""
+        ruta = self.carpeta.ruta(pide["archivo"])
+        antes = ruta.read_text(encoding="utf-8")
+        self.historial.guardar(pide["archivo"], [(ruta, antes, como_se_escribe.cambiar(antes, pide))])
+        return self.ver(pide["archivo"])
+
     def publicable(self, pide):
         """(la historia, lo que lee el lector en Markdown). `md`: el texto, si aún no se ha guardado."""
         ruta = self.carpeta.ruta(pide["archivo"])
@@ -165,12 +173,18 @@ def _en_verso(historia, md):
     }
 
 
+def _se_parece(genero):
+    return {"novela": genero.cuenta, "ensayo": genero.argumenta, "poema": genero.versifica}
+
+
 def _genero(genero):
     """Cómo se llaman las cosas en este género, para la pantalla."""
     una, varias = genero.parte
     return {
         "clave": genero.clave,
         "nombre": genero.nombre,
+        # en qué entrada de una tabla de la página mirar, por orden: lo que valga para una novela vale para un relato
+        "familia": [*genero.linaje, *(como for como, lo_es in _se_parece(genero).items() if lo_es)],
         "parte": una,
         "partes": varias,
         "masculino": generos.AL_MASCULINO if genero.masculino else None,

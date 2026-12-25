@@ -26,10 +26,16 @@ def asentar(plan, idea, desde=None):
         ya = [poema.get("forma") for poema in desde.get("poemas") or []]
     else:
         ya = [escena.forma.clave if escena.forma else None for escena in _lo_suyo(idea).escenas.values()]
-    habla = _habla_de_la_forma([idea.texto, *idea.peticiones])
+    habla, del_libro = _habla_de_la_forma([idea.texto, *idea.peticiones]), _la_del_libro(_lo_suyo(idea))
     for poema, elegida in zip(poemas, [*ya, *[None] * len(poemas)]):
-        poema["forma"] = elegida or (poema.get("forma") if habla else versos.LIBRE)
+        poema["forma"] = elegida or del_libro or (poema.get("forma") if habla else versos.LIBRE)
     return plan
+
+
+def _la_del_libro(historia):
+    """La clave de la que llevan todos los poemas: la pide el autor, o es la de su género (un libro de sonetos)."""
+    puesto = historia.genero.configuracion().valores.get("forma")
+    return puesto and puesto.es
 
 
 def _habla_de_la_forma(dichos):
@@ -51,6 +57,7 @@ class Traduccion:
         """`pedidas`: cuántos poemas se pidieron, si se pidió un número."""
         plan = plan if isinstance(plan, dict) else {}
         self.suyo, self.errores = _lo_suyo(idea), []
+        self.del_libro = _la_del_libro(self.suyo)
         poemas = plan.get("poemas") or []
         if not poemas:
             self.errores.append("El plan no tiene poemas.")
@@ -59,7 +66,6 @@ class Traduccion:
         titulo = _linea(plan.get("titulo"), 120) or self.suyo.titulo
         propias = [linea.strip() for linea in idea.ghost.splitlines() if linea.startswith("forma ")]  # las que inventó
         lineas = [
-            "genero poema",
             f"# Plan del escritor local ({modelo}). Es tuyo: cámbialo cuando quieras y el escritor seguirá.",
             f"# idea: {_linea(idea.texto, 1000)}",
             f'historia "{titulo}"',
@@ -79,10 +85,11 @@ class Traduccion:
         self.ghost = "\n".join(lineas) + "\n"
 
     def _forma(self, titulo, nombre):
-        """La línea con su forma; ninguna si va en verso libre."""
+        """La línea con su forma; ninguna si es la del libro, o si no hay ninguna y va en verso libre."""
         try:
             forma = versos.buscar(self.suyo, str(nombre or versos.LIBRE))
         except ErrorGhost as e:
             self.errores.append(f"La forma del poema «{titulo}» no existe: {e}.")
             return []
-        return [f"  forma {sintaxis.entrecomillar(forma.clave)}"] if forma else []
+        clave = forma.clave if forma else versos.LIBRE
+        return [] if clave == (self.del_libro or versos.LIBRE) else [f"  forma {sintaxis.entrecomillar(clave)}"]

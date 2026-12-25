@@ -10,6 +10,7 @@ from ghostwriter.arnes.arnes import Arnes
 from ghostwriter.ia import ollama
 from ghostwriter.ia.lectura import leer_escenas
 from ghostwriter.lenguaje import lectura
+from ghostwriter.lenguaje.generos import NOVELA
 from ghostwriter.lenguaje.modelo import ErrorGhost
 from ghostwriter.revision import auditor, critico, estilo, segunda_opinion
 
@@ -107,9 +108,9 @@ def test_critico_exige_cita_literal_y_segunda_opinion(ia):
             {"tipo": "relleno", "cita": "algo que no está en el texto", "por_que": "x", "propuesta": "y"},
         ]
     }
-    assert critico.criticar(texto) == []  # la segunda opinión dice que no
+    assert critico.criticar(texto, NOVELA) == []  # la segunda opinión dice que no
     ia["_si"] = True
-    hallados = critico.criticar(texto)
+    hallados = critico.criticar(texto, NOVELA)
     assert [h["cita"] for h in hallados] == ["Elena estaba muy triste"]
 
 

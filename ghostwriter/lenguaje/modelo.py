@@ -98,6 +98,7 @@ class Escena:
     narra: tuple | None = None  # (personaje, hecho): por los ojos de quién se cuenta
     temas: list = field(default_factory=list)  # (tema, hecho)
     fuera: bool = False  # un trasfondo: pasó, pero no está en el libro
+    pide: dict = field(default_factory=dict)  # lo que pide el autor solo para ella: {dimensión: valor}
     forma: Forma | None = None  # la que tiene que cumplir un poema; sin ella, verso libre
 
 

@@ -52,44 +52,14 @@ numeradas, copiadas de los documentos del autor. Devuelve el plan en JSON. Un co
   La idea no puede decir más que sus notas: si las notas dan un precio, no demuestran que algo sea «más rentable».
 - Reparte las notas: cada sección lleva al menos dos, y mejor si salen de documentos distintos.
 - Una idea que no está en ninguna nota es una opinión: lleva «notas» vacía. Casi todas tienen que llevar notas.
-- No pongas en el plan ninguna cifra, fecha ni nombre que no esté en las notas. Nada de lo que sepas por tu cuenta.
-- No repitas la misma idea en dos secciones.
+{{reglas}}
 
 Ejemplo de la forma (las notas de ese ejemplo no son las tuyas):
 {json.dumps(EJEMPLO, ensure_ascii=False)}"""
 ESCRIBE = """Eres un ensayista que escribe en español una sección de un ensayo o informe. Devuelve SOLO los párrafos de la
 sección: sin título, sin listas, sin notas al final, sin comentarios y sin Markdown.
-- Los datos salen SOLO de las pruebas numeradas que te dan. Detrás de cada frase que use una prueba pon su número entre
-  corchetes: «La mitad de los alumnos trabaja [2].»
-- No des ninguna cifra, fecha, nombre, estudio ni ejemplo que no esté en las pruebas. Si falta un dato, no lo inventes:
-  dilo sin él.
-- Copia las cifras tal como están en la prueba. No hagas cuentas con ellas ni las redondees.
-- Cuenta las pruebas con tus palabras. Si copias una frase entera, ponla entre comillas «» y sin cambiar nada.
-- Lo que es opinión se dice como opinión: «cabe pensar», «parece razonable».
-- Un párrafo por idea, separados por una línea en blanco. No repitas lo mismo con otras palabras.
-- Explica por qué cada prueba lleva a la idea: un dato suelto no demuestra nada.
-- Frases claras y concretas. Nada de «es importante destacar», «en la actualidad», «cabe mencionar», «en conclusión», ni
-  de anunciar lo que vas a decir. No acabes resumiendo la sección.
-- Sigue donde acabó la sección anterior, sin repetirla."""
-CAMBIA = """El autor ha leído la sección y pide esto: {peticion}
-
-Reescribe la sección entera con ese cambio. Lo demás, como estaba: lo que sostiene, las pruebas y sus números entre
-corchetes. Devuelve solo los párrafos."""
-PULE = """La sección tal como está:
-
-{prosa}
-
-Estas frases tienen problemas:
-
-{frases}
-
-Reescribe cada una (con su número) para corregir su problema, sin cambiar lo que sostiene y sin repetir palabras de las
-frases vecinas. Conserva los números entre corchetes, como [1]: dicen de qué prueba sale cada cosa. Si falta uno, ponlo.
-Si una frase da por cierto algo que no está en las pruebas, o sobra, devuélvela vacía. Devuelve JSON: {{"frases": [{{"n": número, "nueva": frase}}]}}."""
-REESCRIBE = """Reescribe la sección entera corrigiendo esto, sin cambiar lo que sostiene:
-{problemas}
-Usa solo las pruebas que te di, con su número entre corchetes detrás de cada frase que las use. Devuelve solo los
-párrafos."""
+{reglas}"""
+CONSERVA = "lo que sostiene, las pruebas y sus números entre corchetes"
 
 
 def encargar(idea):

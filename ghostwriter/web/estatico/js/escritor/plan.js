@@ -5,9 +5,9 @@ import { campo, confirmarDescarte, losProblemas, pieDeDecidir } from './decidir.
 
 /**
  * `cambios.plan`: el plan con lo que el autor acaba de tocar. `corregir({ plan })` lo guarda y `hacer(accion, datos)`
- * hace lo que decida.
+ * hace lo que decida. `conCapitulos`: si salen sus títulos; un relato no los tiene.
  */
-export function pintarPlan({ plan, problemas }, cambios, { hacer, corregir }) {
+export function pintarPlan({ plan, problemas }, cambios, { hacer, corregir }, { conCapitulos = true } = {}) {
   const mio = cambios.plan ?? structuredClone(plan),
     capitulos = mio.capitulos ?? [];
   let numero = 0;
@@ -30,7 +30,7 @@ export function pintarPlan({ plan, problemas }, cambios, { hacer, corregir }) {
       ),
       el('h2', {}, 'Qué pasa'),
       ...capitulos.flatMap(({ titulo, escenas }) => [
-        el('h3', {}, titulo),
+        conCapitulos ? el('h3', {}, titulo) : null,
         ...(escenas ?? []).map((escena) => unaEscena(escena, ++numero, mio)),
       ]),
     ),

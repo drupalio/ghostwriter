@@ -17,7 +17,7 @@ NUEVO = {
     "como": None,  # PENSANDO, ESPERA (a que el autor decida), PARADA (por el autor), ERROR o None: nada empezado
     "error": None,
     "ahora": None,  # la escena que se está escribiendo
-    "ajustes": {"parar": "parte", "palabras": 500, "versos": 16},
+    "ajustes": {"parar": "parte"},  # y las palabras o versos de cada parte, si el autor los ha elegido
     "idea": None,  # {"texto", "escenas", "peticiones"}
     "material": None,  # lo que se ha leído para planear: las frases de los documentos de un ensayo
     "plan": None,  # {"plan", "problemas"}: el que espera la aprobación

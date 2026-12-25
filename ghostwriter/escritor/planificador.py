@@ -7,10 +7,12 @@ import re
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+from ghostwriter.arnes import plan as plan_del_arnes
 from ghostwriter.arnes import texto
 from ghostwriter.arnes.libro import NoSeLee
+from ghostwriter.catalogo.piezas import PLANEAR
 from ghostwriter.escritor import encargo
-from ghostwriter.lenguaje import lectura
+from ghostwriter.lenguaje import instrucciones, lectura
 from ghostwriter.lenguaje.modelo import ErrorGhost
 
 CON_DUDAS = 1  # veces que se le pide otro plan solo porque algo no convence
@@ -40,9 +42,9 @@ class Propuesta:
 
 
 class Planificador:
-    def __init__(self, arnes, proyecto, modelo, decir, oficio):
+    def __init__(self, arnes, proyecto, modelo, decir, oficio, genero):
         self.arnes, self.proyecto, self.modelo, self.decir = arnes, proyecto, modelo, decir
-        self.oficio = oficio
+        self.oficio, self.genero = oficio, genero
 
     def reunir(self, idea):
         """La idea, con lo que haya que leer antes de planear. Si ya estaba leído, la misma."""
@@ -54,7 +56,7 @@ class Planificador:
         """Busca un plan que cuadre y lo declara. Si no lo consigue, la Propuesta es la que menos problemas tenía.
         `desde`: el plan que se cambia con la última petición del autor. Con otra `semilla` sale otro plan."""
         encargo_inicial = [
-            {"role": "system", "content": self.oficio.planea},
+            {"role": "system", "content": instrucciones.con_reglas(self.oficio.planea, self.genero, PLANEAR)},
             {"role": "user", "content": self.oficio.encargar(idea)},
         ]
         mensajes, mejor = [*encargo_inicial, *(self._cambio(desde, idea) if desde else [])], None
@@ -94,8 +96,9 @@ class Planificador:
         if idea.titulo and isinstance(plan, dict):
             plan = {**plan, "titulo": idea.titulo}
         traduccion = self.oficio.traducir(plan, idea, self.modelo.nombre, pedidas)
-        problemas = [] if aunque_choque else traduccion.errores or self.comprobar(traduccion.ghost)
-        problemas = problemas or self._declarar(plan, traduccion.ghost)
+        ghost = plan_del_arnes.con_lo_del_autor(traduccion.ghost, idea.ghost)
+        problemas = [] if aunque_choque else traduccion.errores or self.comprobar(ghost)
+        problemas = problemas or self._declarar(plan, ghost)
         return Propuesta(plan, problemas)
 
     @staticmethod

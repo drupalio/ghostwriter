@@ -1,4 +1,5 @@
-"""Lo que no cuadra en el texto según su género: lo que un ensayo no tiene respaldado, lo que un poema no cumple.
+"""Lo que no cuadra en el texto según su género: lo que un ensayo no tiene respaldado, lo que un poema no cumple, lo que
+se ha pedido y no cabe.
 
 Lo que se contradice en una historia (edades, lugares, secretos) es otra cosa, y lo dice el núcleo.
 """
@@ -8,7 +9,7 @@ from __future__ import annotations
 from typing import NamedTuple
 
 from ghostwriter.fuentes import respaldo
-from ghostwriter.textos import metrica
+from ghostwriter.textos import lo_pedido, metrica
 
 
 class Clase(NamedTuple):
@@ -24,10 +25,18 @@ CLASES = {
     metrica.MEDIDA: Clase("Medida", "choque"),
     metrica.RIMA: Clase("Rima", "choque"),
     metrica.FORMA: Clase("Forma", "abierto", falta=True),
+    lo_pedido.NO_CABE: Clase("No cabe junto", "choque"),
+    lo_pedido.SE_SALE: Clase("Extensión", "choque"),
+    lo_pedido.OTRO_LARGO: Clase("Extensión", "abierto", falta=True),
+    lo_pedido.LE_FALTA: Clase("Le falta", "abierto", falta=True),
 }
 BLOQUEAN = tuple(clave for clave, clase in CLASES.items() if not clase.falta)
 
 
 def comprobar(historia, md, carpeta):
     """[Aviso]. `carpeta`: donde está el .ghost, y con él los documentos de un ensayo."""
-    return [*respaldo.comprobar(historia, md, carpeta), *metrica.comprobar(historia, md)]
+    return [
+        *lo_pedido.comprobar(historia, md),
+        *respaldo.comprobar(historia, md, carpeta),
+        *metrica.comprobar(historia, md),
+    ]

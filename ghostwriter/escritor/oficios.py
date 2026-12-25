@@ -1,18 +1,19 @@
-"""Cada género con su Oficio. Para que la IA escriba uno nuevo, basta con añadirlo aquí."""
+"""Cada género con su Oficio. Los subgéneros usan el de su género: solo hace falta uno nuevo si se planea o se escribe de
+otra manera."""
 
 from __future__ import annotations
 
 from ghostwriter.escritor import encargo
 from ghostwriter.escritor.ensayo import ENSAYISTA
-from ghostwriter.escritor.novela import NOVELISTA
+from ghostwriter.escritor.novela import CUENTISTA, NOVELISTA
 from ghostwriter.escritor.poema import POETA
-from ghostwriter.lenguaje.generos import ENSAYO, NOVELA, POEMA
 
-OFICIOS = {NOVELA.clave: NOVELISTA, ENSAYO.clave: ENSAYISTA, POEMA.clave: POETA}
+OFICIOS = {"novela": NOVELISTA, "relato": CUENTISTA, "ensayo": ENSAYISTA, "poema": POETA}
 
 
 def de(genero):
-    return OFICIOS[genero.clave]
+    """El de su clase o, si no tiene uno propio, el de la más cercana por encima."""
+    return next(OFICIOS[clave] for clave in genero.linaje if clave in OFICIOS)
 
 
 def tiene_plan(historia, ghost):

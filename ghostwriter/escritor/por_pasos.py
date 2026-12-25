@@ -12,18 +12,17 @@ import re
 from ghostwriter.arnes import respuestas, texto
 from ghostwriter.escritor import encargo, oficios, retoques
 from ghostwriter.escritor.borrador import NOMBRE, Borrador, Original, exigir_en_blanco
-from ghostwriter.escritor.escritor import VERSOS as VERSOS_DE_SERIE
-from ghostwriter.escritor.escritor import Escritor
+from ghostwriter.escritor.escritor import PALABRAS, VERSOS, Escritor
 from ghostwriter.escritor.estado import ERROR, ESPERA, PARADA, PARADAS, PENSANDO, Estado
 from ghostwriter.escritor.modelo import Modelo
 from ghostwriter.escritor.planificador import Idea, Propuesta
 from ghostwriter.lenguaje import frases, lectura, sintaxis
 from ghostwriter.lenguaje.modelo import ErrorGhost
 from ghostwriter.manuscrito import anotaciones
+from ghostwriter.textos import lo_pedido
 
-ESCENAS = (1, 40)
-PALABRAS = (150, 1500)
-VERSOS = (3, 80)
+# Lo que se puede elegir en la app, si su clase no dice otra cosa: (mínimo, máximo, lo normal)
+CUANTO = {"partes": (1, 40, 6), "palabras": (50, 3000, PALABRAS), "versos": (3, 80, VERSOS)}
 # Lo que pide que lo lea el autor aunque haya dicho «sigue mientras no dudes»: el texto no cuenta lo que dice el plan, o
 # cuenta algo que no estaba previsto; en un ensayo, algo que la fuente quizá no dice. Lo demás son mejoras de estilo.
 SON_DUDAS = {"auditor", "sin anotar", "no lo apoya", "sin fuente"}
@@ -105,6 +104,7 @@ class PorPasos:
         return {
             **estado,
             "no_puede": _por_que_no(mesa.original.abrir()),
+            "cuanto": _cuanto(mesa.genero, estado["ajustes"]),
             "partes": [_en_el_indice(escena, prosas, por_aprobar) for escena in escenas.values()],
             "por_aprobar": self._con_su_revision(mesa, por_aprobar) if estado["como"] != PENSANDO else [],
         }
@@ -182,7 +182,8 @@ class PorPasos:
         if len(idea) < 10:
             raise ErrorGhost("cuenta la idea en una o dos frases")
         with mesa.estado.cambiar() as estado:
-            suya = {"texto": idea, "escenas": _entre(pide["escenas"], ESCENAS), "peticiones": []}
+            cuantas = _cuanto(mesa.genero, {"partes": int(pide["escenas"])})["partes"]["es"]
+            suya = {"texto": idea, "escenas": cuantas, "peticiones": []}
             estado.update(plan=None, idea=suya)
         self._planear(mesa)
 
@@ -297,9 +298,9 @@ class PorPasos:
         with mesa.estado.cambiar() as estado:
             if pide.get("parar") in PARADAS:
                 estado["ajustes"]["parar"] = pide["parar"]
-            for cuanto, limites in (("palabras", PALABRAS), ("versos", VERSOS)):
-                if pide.get(cuanto):
-                    estado["ajustes"][cuanto] = _entre(pide[cuanto], limites)
+            for que in ("palabras", "versos"):
+                if pide.get(que):
+                    estado["ajustes"][que] = _cuanto(mesa.genero, {que: int(pide[que])})[que]["es"]
 
     def _descartar(self, mesa, _pide):
         """Tira lo que está por aprobar: el plan, o las escenas. La historia no cambia."""
@@ -359,8 +360,8 @@ class PorPasos:
             mesa.borrador,
             NOMBRE,
             Modelo(antes=self._exigir_seguir),
-            palabras=ajustes["palabras"],
-            versos=ajustes.get("versos", VERSOS_DE_SERIE),
+            palabras=ajustes.get("palabras"),
+            versos=ajustes.get("versos"),
             decir=self._decir(mesa),
             genero=mesa.genero,
         )
@@ -512,10 +513,21 @@ def _por_que_no(proyecto):
             exigir_en_blanco(proyecto)
         except ErrorGhost as e:
             return str(e)[:1].upper() + str(e)[1:] + "."
+    if chocan := lo_pedido.choques(historia):
+        parte, choque = chocan[0]
+        donde = f" (escena {parte})" if parte else ""
+        return historia.genero.decir(f"No cabe todo lo que pides{donde}. {lo_pedido.decir(choque)}.")
     if historia.genero.argumenta and not historia.fuentes:
         return "Añade antes tus documentos en «Fuentes»: la IA solo escribe con lo que hay en ellos."
     return None
 
 
-def _entre(numero, limites):
-    return max(limites[0], min(limites[1], int(numero)))
+def _cuanto(genero, elegido):
+    """{"palabras": {"es", "de", "a"}…}: lo que se puede elegir en este texto, y lo que hay elegido. Si solo cabe un
+    número, «de» y «a» son el mismo."""
+    suya, salida = genero.configuracion(), {}
+    for que, (minimo, maximo, normal) in CUANTO.items():
+        de, a = suya.limites(que, minimo, maximo)
+        es = suya.cuantas(que, elegido.get(que), normal)
+        salida[que] = {"es": max(de, min(a, es)), "de": de, "a": a}
+    return salida

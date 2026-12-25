@@ -71,6 +71,38 @@ p.es-aviso {
 #escritor h2.mal {
   color: var(--rojo);
 }
+
+/* «Así se va a escribir» */
+.es-como {
+  margin: 16px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--raya);
+  border-radius: 8px;
+  background: var(--hoja);
+}
+.es-como summary {
+  cursor: pointer;
+}
+.es-como > summary small,
+.es-como label small,
+.es-reglas small {
+  display: block;
+}
+.es-como details {
+  margin-top: 8px;
+}
+.es-lleva,
+.es-reglas {
+  margin: 8px 0;
+  padding-left: 18px;
+}
+.es-lleva button {
+  margin-left: 8px;
+}
+.es-reglas li {
+  margin-bottom: 8px;
+}
+
 .es-enlace {
   border: 0;
   padding: 0;

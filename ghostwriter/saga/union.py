@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from ghostwriter.lenguaje import lectura, sintaxis
+from ghostwriter.lenguaje import lectura, peticiones, sintaxis
 from ghostwriter.lenguaje.modelo import ErrorGhost
 from ghostwriter.saga import referencias
 from ghostwriter.saga.formato import CON_NOMBRE, HISTORIA, NOMBRAN_ESCENA, Saga
@@ -111,6 +111,8 @@ class _Union:
                 self.titulos[numero] = args[0]
             if verbo in ("historia", "manuscrito") or verbo == "genero" and len(args) == 1:
                 continue
+            if peticiones.es_una(verbo, args):
+                continue  # cómo se escribe cada libro no es cosa de la saga
             if verbo in ("personaje", "lugar", "objeto") and args:
                 self._apuntar_nombre(args[0], numero)
             linea = referencias.renombrar(linea, nombres)

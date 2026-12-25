@@ -1,4 +1,7 @@
-"""Lo que hay que saber para escribir un género con la IA. El resto del escritor es igual para todos."""
+"""Lo que hay que saber para escribir un género con la IA. El resto del escritor es igual para todos.
+
+En `planea` y en `escribe`, {reglas} es el hueco de las reglas de su clase: están en el catálogo, no aquí.
+"""
 
 from __future__ import annotations
 
@@ -29,9 +32,7 @@ class Oficio:
     # Cada parte, si se escribe de un tirón y se corrige después: la prosa
     escribe: str = ""
     pedido: Callable | None = None  # (historia, ghost, parte, estado, palabras) -> lo que se le pide
-    cambia: str = ""  # cómo se le pasa un cambio que pide el autor: lleva {peticion}
-    pule: str = ""  # arreglar unas frases: lleva {prosa} y {frases}
-    reescribe: str = ""  # arreglar la parte entera: lleva {problemas}
+    conserva: str = ""  # lo que no se toca al cambiar algo: «lo que pasa y quién está»
     temperatura: float = 0.8
     # Cada parte, si tiene su propia manera de escribirse: un poema va verso a verso
     autor: Callable | None = None  # (modelo, Parte, decir, semilla) -> algo con escribir() y cambiar(texto, peticion)

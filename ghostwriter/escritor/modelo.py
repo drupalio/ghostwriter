@@ -10,6 +10,8 @@ from ghostwriter.ia.esquemas import TXT, lista, obj
 from ghostwriter.ia.ollama import MODELO, Cortada
 from ghostwriter.revision import segunda_opinion
 
+EN_BUCLE = 0.8  # si al quitar lo repetido queda menos que esto, el texto daba vueltas
+OTRA = 1000  # lo que se suma a una semilla para probar con otra que no use nadie más
 FRASES = obj(frases=lista(obj(n={"type": "integer"}, nueva=TXT)))  # las que se reescriben, con su número
 
 
@@ -68,6 +70,17 @@ class Modelo:
         return self.datos(mensajes, FRASES, 2500, 0.5, semilla).get("frases") or []
 
     def prosa(self, mensajes, palabras, semilla=1):
-        tope = max(1200, int(palabras * 3))
-        respuesta = self._charlar(mensajes, tope, temperatura=self.temperatura, semilla=semilla)
-        return retoques.sin_ecos(retoques.limpiar_prosa((respuesta.get("message") or {}).get("content") or ""))
+        """Si se queda dando vueltas a lo mismo, otra vez con otra semilla y sin dejar que se repita; y si vuelve a pasar,
+        sin lo repetido y sin la frase que dejó a medias."""
+        tope, limpio = max(1200, int(palabras * 3)), ""
+        for intento in range(2):
+            mas = {"sin_bucles": True} if intento else {}
+            respuesta = self._charlar(
+                mensajes, tope, temperatura=self.temperatura, semilla=semilla + intento * OTRA, **mas
+            )
+            texto = retoques.limpiar_prosa((respuesta.get("message") or {}).get("content") or "")
+            acaba = respuesta.get("done_reason", "stop") == "stop"
+            limpio = retoques.sin_ecos(texto if acaba else retoques.sin_cabo(texto)) or limpio
+            if acaba and len(limpio.split()) >= EN_BUCLE * len(texto.split()):
+                break
+        return limpio

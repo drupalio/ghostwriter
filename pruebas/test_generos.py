@@ -5,6 +5,8 @@ from __future__ import annotations
 import pytest
 from test_por_pasos import PROSA, banco, como  # noqa: F401  (banco es el decorado)
 
+from ghostwriter.catalogo.arbol import CATALOGO
+from ghostwriter.catalogo.piezas import Clase
 from ghostwriter.escritor import oficios
 from ghostwriter.escritor.oficio import Oficio
 from ghostwriter.ia.esquemas import TXT, lista, obj
@@ -35,11 +37,14 @@ def test_una_novela_puede_tener_una_propiedad_que_se_llame_genero():
 
 
 def test_todos_los_generos_se_saben_escribir():
-    assert set(oficios.OFICIOS) == set(generos.GENEROS)
+    for genero in generos.GENEROS.values():
+        oficio = oficios.de(genero)
+        assert bool(oficio.autor) == genero.versifica and bool(oficio.reunir) == genero.argumenta, genero.clave
 
 
 # Un género de mentira, sin personajes ni lugares: si algo del camino diera por hecho que es una novela, fallaría
 
+COCINA = Clase("receta", "Receta", "texto", parte=("receta", "recetas"))
 RECETA = generos.Genero("receta", "Receta", ("receta", "recetas"), generos.ESTRUCTURA | {"tema", "trata"})
 
 
@@ -58,15 +63,14 @@ class Recetario:
 def receta(banco, monkeypatch):  # noqa: F811
     cocinero = Oficio(
         esquema=obj(titulo=TXT, pasos=lista(obj(titulo=TXT, que_pasa=TXT))),
-        planea="Planeas recetas.",
+        planea="Planeas recetas.\n{reglas}",
         encargar=lambda idea: f"Quiero {idea.texto}, en {idea.escenas} pasos.",
         traducir=Recetario,
         escribe="Escribes un paso de una receta.",
-        cambia="Cambia esto: {peticion}",
-        pule="{prosa} {frases}",
-        reescribe="{problemas}",
+        conserva="los ingredientes",
         pedido=lambda historia, ghost, parte, estado, palabras: f"El paso «{historia.escenas[parte].titulo}».",
     )
+    monkeypatch.setitem(CATALOGO.clases, "receta", COCINA)
     monkeypatch.setitem(generos.GENEROS, "receta", RECETA)
     monkeypatch.setitem(oficios.OFICIOS, "receta", cocinero)
     ruta = banco.carpeta / "carta.ghost"
@@ -78,7 +82,8 @@ def test_otro_genero_recorre_el_mismo_camino(receta):
     pasos = [{"titulo": "Amasar", "que_pasa": "Se mezcla todo."}, {"titulo": "Hornear", "que_pasa": "Al horno."}]
     f = receta.modelo({"titulo": "Pan", "pasos": pasos}, prosas=[PROSA.format("Alguien")] + [PROSA.format("Otro")] * 9)
     vista = receta.pide("empezar", idea="un pan de pueblo", escenas=2)
-    assert f.recibidos[0]["mensajes"][0]["content"] == "Planeas recetas."
+    hereda = "- No repitas la misma idea en dos recetas: que cada parte traiga algo nuevo."
+    assert f.recibidos[0]["mensajes"][0]["content"] == f"Planeas recetas.\n{hereda}"
     assert f.recibidos[0]["mensajes"][1]["content"] == "Quiero un pan de pueblo, en 2 pasos."
     assert vista["plan"]["problemas"] == []
     vista = receta.pide("aprobar")

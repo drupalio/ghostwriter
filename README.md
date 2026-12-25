@@ -2,8 +2,9 @@
 
 Tú escribes la historia. El fantasma vigila que no se contradiga.
 
-También sirve para un [ensayo o un informe](#ensayos-e-informes), donde vigila que cada cita y cada dato salgan de tus
-documentos, y para un [poema](#poemas), donde cuenta las sílabas y te busca rimas.
+Vale para una novela, un cuento, una fábula o un microrrelato. También para un [ensayo o un informe](#ensayos-e-informes),
+donde vigila que cada cita y cada dato salgan de tus documentos, y para un [poema](#poemas), donde cuenta las sílabas y te
+busca rimas.
 
 ## Instalar en un Mac
 
@@ -105,6 +106,8 @@ Tú cuentas la idea, la IA de tu equipo escribe y tú decides en cada paso. Empi
 la IA», o en la pestaña **Escribir con IA**. Hace falta [Ollama](#extraer-hechos-con-ia-en-local), y nada sale de tu equipo.
 
 1. **La idea.** Dos o tres frases, cuántas escenas y de qué largo.
+   En **Así se va a escribir** ves de qué tipo es (una fábula, una novela de terror…), le pides otro tono u otra voz y lees las
+   reglas que sigue la IA, cada una con su origen. Si pides algo que no cabe, te lo dice antes de empezar.
 2. **El plan.** Quién sale, qué se oculta y qué pasa en cada escena, ya comprobado por el núcleo. Corrígelo ahí mismo, pide un
    cambio con tus palabras («que no muera nadie») o pide otro. Al aprobarlo, sus fichas y escenas pasan a tu historia.
 3. **Cada escena.** La lees y la corriges ahí mismo, pides un cambio («más corta», «con más diálogo») u otra versión, y la
@@ -510,7 +513,7 @@ El grafo, las sagas y las preguntas también tienen su orden:
 .venv/bin/python -m ghostwriter preguntar cronicas.saga "¿Qué no encaja entre los libros?" --consultas
 ```
 
-`genero` enseña qué clases de texto conoce Ghostwriter, y `genero soneto`, con qué se escribe una
+`genero` enseña qué clases de texto conoce Ghostwriter, y `genero fabula`, con qué se escribe una
 ([más](GENEROS.md#de-lo-general-a-lo-particular)).
 
 `evaluar`, `validar`, `predecir`, `estilo`, `continuar`, `variar`, `comparar` y `aprender` son de los tres motores: están en
@@ -643,7 +646,8 @@ Antes de las escenas:
 
 | Línea | Significado |
 |---|---|
-| `genero novela` | Qué clase de texto es. Va en la primera línea; sin ella, es una novela. Las órdenes de un ensayo y de un poema están en [GENEROS.md](GENEROS.md#el-lenguaje-de-un-ensayo) |
+| `genero terror` | Qué clase de texto es: `novela`, `relato`, `ensayo`, `poema` o [uno de sus tipos](GENEROS.md#de-lo-general-a-lo-particular). Va en la primera línea; sin ella, es una novela. Las órdenes de un ensayo y de un poema están en [GENEROS.md](GENEROS.md#el-lenguaje-de-un-ensayo) |
+| `pide tono "irónico"` | Cómo quieres el texto: `tono`, `voz`, `estilo`, `registro`, `proposito`, `palabras`… Dentro de una escena, solo para ella |
 | `historia "título"` · `manuscrito "valdemora.md"` | Título y texto donde se buscan las citas |
 | `personaje Marta [nace 1992-05-02]` | La fecha puede ser año, mes o día, o aproximada: `nace hacia 1992` |
 | `lugar Café [en Madrid]` | Un lugar puede estar dentro de otro |

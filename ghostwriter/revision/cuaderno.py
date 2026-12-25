@@ -67,8 +67,9 @@ class Cuaderno:
         ollama.comprobar_ia(modelo)
         if self.en_verso:
             return self._leer_con((("crítico", lambda: critico.criticar_poema(prosa, modelo)),), escena)
-        if historia.genero.argumenta:
-            return self._leer_con(_de_un_ensayo(prosa, historia, modelo), escena)
+        genero = historia.genero.en(historia.escenas[escena])
+        if genero.argumenta:
+            return self._leer_con(_de_un_ensayo(prosa, historia, genero, modelo), escena)
         lineas = [
             (hecho.texto, origen.get(hecho.linea, hecho.linea)) for _, _, hecho in historia.escenas[escena].lineas
         ]
@@ -77,7 +78,7 @@ class Cuaderno:
         pasos = (
             ("auditor", lambda: auditor.auditar_anotaciones(prosa, lineas, modelo, historia)),
             ("auditor", lambda: auditor.auditar_omisiones(escena, prosa, historia, lineas, sabian, modelo)),
-            ("crítico", lambda: critico.criticar(prosa, modelo)),
+            ("crítico", lambda: critico.criticar(prosa, genero, modelo)),
         )
         return self._leer_con(pasos, escena)
 
@@ -118,10 +119,10 @@ class Cuaderno:
         return len(abiertos) - 1
 
 
-def _de_un_ensayo(prosa, historia, modelo):
+def _de_un_ensayo(prosa, historia, genero, modelo):
     return (
         ("auditor", lambda: list(auditor_de_fuentes.auditar(prosa, historia, modelo))),
-        ("crítico", lambda: critico.criticar_ensayo(prosa, modelo)),
+        ("crítico", lambda: critico.criticar(prosa, genero, modelo)),
     )
 
 

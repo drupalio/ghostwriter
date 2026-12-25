@@ -1,8 +1,8 @@
-"""Qué clase de texto es cada historia: una novela, un ensayo o informe con fuentes, o un poema.
+"""Qué clase de texto es cada historia: una novela, una fábula, un ensayo con fuentes, un soneto.
 
 Todos los géneros siguen el mismo camino (encargo, plan, parte por parte, revisión) y usan el mismo lenguaje. Lo que
-cambia de uno a otro está en su Genero: cómo se llaman sus partes y qué órdenes admite. Sale de su clase en el catálogo
-(`catalogo/arbol.py`): cómo se llama, de cuál desciende y qué sabe hacer. El núcleo no necesita saber de géneros: solo
+cambia de uno a otro está en su Genero: cómo se llaman sus partes, qué órdenes admite y qué ha pedido el autor. Sale de su
+clase en el catálogo (`catalogo/`): cómo se llama, de cuál desciende y qué sabe hacer. El núcleo no necesita saber de géneros: solo
 comprueba lo que se le dice, y donde no hay personajes no hay edades que revisar.
 
 Dentro del programa una parte se llama siempre «escena» y un grupo de partes, «capítulo», sean lo que sean para quien
@@ -13,9 +13,9 @@ escribe; `decir` le pone su nombre a lo que se enseña. Cómo planea y redacta l
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
-from ghostwriter.catalogo.arbol import CITAR, NARRAR, VERSIFICAR
+from ghostwriter.catalogo.arbol import CATALOGO, CITAR, NARRAR, VERSIFICAR
 from ghostwriter.catalogo.configuracion import configurar
 from ghostwriter.lenguaje.vocabulario import ARGUMENTOS, VERSOS
 
@@ -60,6 +60,29 @@ class Genero:
     ordenes: frozenset | None = None  # las que admite; sin decirlo, todas las de contar una historia
     para: str = ""  # en una línea, para quien elige qué va a escribir
     masculino: bool = False  # si su parte lo es: «el poema»
+    pide: tuple = ()  # lo que quiere el autor, ((dimensión, valor), …): una tanda para todo el texto y otra para la parte
+
+    def configuracion(self):
+        """Con qué se escribe: lo que hereda su clase y lo que ha pedido el autor."""
+        return configurar(self.clave, *map(dict, self.pide))
+
+    @property
+    def linaje(self):
+        """Las claves de sus clases, de la suya a la más general."""
+        return [clase.clave for clase in reversed(CATALOGO.linaje(self.clave))]
+
+    @property
+    def pedido(self):
+        """Lo que pide el autor para todo el texto: {dimensión: valor}."""
+        return dict(self.pide[0]) if self.pide else {}
+
+    def con(self, dimension, valor):
+        """El mismo, con algo más pedido para todo el texto."""
+        return replace(self, pide=(tuple({**self.pedido, dimension: valor}.items()),))
+
+    def en(self, escena):
+        """El de una sola parte: con lo que se pide en ella."""
+        return replace(self, pide=(tuple(self.pedido.items()), tuple(escena.pide.items()))) if escena.pide else self
 
     def admite(self, orden):
         return orden not in ARGUMENTOS | VERSOS if self.ordenes is None else orden in self.ordenes
@@ -102,11 +125,14 @@ def _al_masculino(m):
     return suyo.capitalize() if m[0][0].isupper() else suyo
 
 
-ESTRUCTURA = frozenset({"historia", "manuscrito", "capitulo", "escena", "sigue", "pendiente", "debe"})  # las de todos
+ESTRUCTURA = frozenset(
+    {"historia", "manuscrito", "capitulo", "escena", "sigue", "pendiente", "debe", "pide"}
+)  # de todos
 DE_CADA_CAPACIDAD = {CITAR: ARGUMENTOS, VERSIFICAR: VERSOS}  # las órdenes que trae cada una
 
 
-def _del_catalogo(clave):
+def del_catalogo(clave):
+    """El Genero de una clase de texto."""
     suya = configurar(clave)
     ordenes = ESTRUCTURA.union(*(DE_CADA_CAPACIDAD.get(capacidad, ()) for capacidad in suya.capacidades))
     return Genero(
@@ -119,5 +145,20 @@ def _del_catalogo(clave):
     )
 
 
-NOVELA, ENSAYO, POEMA = map(_del_catalogo, ("novela", "ensayo", "poema"))
-GENEROS = {genero.clave: genero for genero in (NOVELA, ENSAYO, POEMA)}  # los que ya se saben escribir
+# Todos los que se pueden escribir: las clases que solo reúnen a otras no son un texto
+GENEROS = {clave: del_catalogo(clave) for clave, clase in CATALOGO.clases.items() if not clase.agrupa}
+NOVELA, ENSAYO, POEMA = (GENEROS[clave] for clave in ("novela", "ensayo", "poema"))
+
+
+def para_elegir():
+    """[{clave, nombre, para, tipos}]: los géneros, cada uno con sus subgéneros. Las formas de un poema no salen: se
+    eligen aparte, y así una elegía puede ser un soneto."""
+    return [
+        {**_ficha(clase), "tipos": [_ficha(hija) for hija in CATALOGO.hijas(clase.clave) if "forma" not in hija.fija]}
+        for clase in CATALOGO.clases.values()
+        if not clase.agrupa and CATALOGO.clases[clase.de].agrupa
+    ]
+
+
+def _ficha(clase):
+    return {"clave": clase.clave, "nombre": clase.nombre, "para": clase.dice}

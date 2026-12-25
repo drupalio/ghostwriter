@@ -6,7 +6,7 @@ from ghostwriter.escritor.ensayo.dudas import dudar
 from ghostwriter.escritor.ensayo.lectura import reunir
 from ghostwriter.escritor.ensayo.marcas import a_citas, a_marcas, en_marcas, para_el_autor
 from ghostwriter.escritor.ensayo.pedido import pedido
-from ghostwriter.escritor.ensayo.textos import CAMBIA, ESCRIBE, PLAN, PLANEA, PULE, REESCRIBE, encargar
+from ghostwriter.escritor.ensayo.textos import CONSERVA, ESCRIBE, PLAN, PLANEA, encargar
 from ghostwriter.escritor.ensayo.traduccion import Traduccion
 from ghostwriter.escritor.oficio import Oficio
 
@@ -16,9 +16,7 @@ ENSAYISTA = Oficio(
     encargar=encargar,
     traducir=Traduccion,
     escribe=ESCRIBE,
-    cambia=CAMBIA,
-    pule=PULE,
-    reescribe=REESCRIBE,
+    conserva=CONSERVA,
     pedido=pedido,
     reunir=reunir,
     dudar=dudar,

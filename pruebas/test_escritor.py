@@ -11,15 +11,16 @@ import pytest
 
 from ghostwriter.arnes.arnes import Arnes
 from ghostwriter.escritor import encargo, retoques
-from ghostwriter.escritor.corrector import Problema
-from ghostwriter.escritor.escritor import Borrador, Escritor
+from ghostwriter.escritor.corrector import Corrector, Problema
+from ghostwriter.escritor.escritor import Escritor
 from ghostwriter.escritor.modelo import FRASES, Modelo
 from ghostwriter.escritor.novela import nombres
-from ghostwriter.escritor.novela.textos import EJEMPLO, ESCRIBE, PLAN
+from ghostwriter.escritor.novela.textos import ACCION, EJEMPLO, ESCRIBE, PLAN
 from ghostwriter.escritor.novela.traduccion import Traduccion
 from ghostwriter.escritor.planificador import Idea
 from ghostwriter.ia import ollama
 from ghostwriter.lenguaje import lectura
+from ghostwriter.lenguaje.vocabulario import DE_OBJETO
 from ghostwriter.terminal import principal
 
 
@@ -29,7 +30,7 @@ class Falso:
     def __init__(self, planes=(), prosas=None, frases=None):
         self.planes, self.prosas, self.frases, self.recibidos = list(planes), prosas, frases, []
 
-    def __call__(self, mensajes, modelo, tope, temperatura=0.0, formato=None, semilla=1):
+    def __call__(self, mensajes, modelo, tope, temperatura=0.0, formato=None, semilla=1, sin_bucles=False):
         self.recibidos.append({"mensajes": copy.deepcopy(mensajes), "formato": formato, "modelo": modelo})
         if formato is FRASES:
             frases = self.frases.pop(0) if self.frases else []
@@ -262,17 +263,17 @@ def test_arregla_frase_a_frase_lo_que_tiene_cita(tmp_path, falso):
     )
     e = escritor(tmp_path)
     assert not e.planificador.planear(Idea("x", 1)).problemas
-    borrador = Borrador("1", [], texto, encargo.anotar(lectura.leer(e.ghost()), e.ghost(), "1"))
+    borrador = e._borrador("1")
     _, problemas = e.poner(borrador, texto)
     assert any("andén" in p.motivo for p in problemas) and all(p.cita for p in problemas)
-    nueva, como = e.corrector.arreglar([{"role": "system", "content": ESCRIBE}], texto, problemas, 1)
+    nueva, como = borrador.corrector.arreglar([{"role": "system", "content": ESCRIBE}], texto, problemas, 1)
     assert como == "Pulida"
     assert nueva == texto.replace(
         "El andén estaba vacío y el andén olía a hierro.", "El andén estaba vacío y olía a hierro."
     )  # la frase 0 no estaba marcada
     pedido = f.recibidos[-1]["mensajes"][-1]["content"]
     assert "1. «El andén estaba vacío y el andén olía a hierro.»" in pedido and "Problema:" in pedido
-    nueva, como = e.corrector.arreglar(
+    nueva, como = borrador.corrector.arreglar(
         [{"role": "system", "content": ESCRIBE}],
         texto,
         [Problema("Choca con el resto del libro: x")],
@@ -325,7 +326,7 @@ def test_la_reescritura_solo_se_queda_si_mejora(tmp_path, falso, monkeypatch):
                 )
             )
         ],
-        prosas=[peor, buena],
+        prosas=[peor, "", "", "", buena],  # da vueltas, y ni otra vez ni otra versión salen: la reescritura, sí
     )
     e = escritor(tmp_path)
     assert not e.planificador.planear(Idea("x", 1)).problemas
@@ -333,9 +334,9 @@ def test_la_reescritura_solo_se_queda_si_mejora(tmp_path, falso, monkeypatch):
     assert "Llevaba en el bolso" in (tmp_path / "carta.md").read_text(encoding="utf-8")
     f.prosas = [peor]  # una reescritura peor no sustituye a la buena
     texto = retoques.limpiar_prosa(buena)
-    borrador = Borrador("1", [], texto, encargo.anotar(lectura.leer(e.ghost()), e.ghost(), "1"))
+    borrador = e._borrador("1")
     _, antes = e.poner(borrador, texto)
-    nueva = e.corrector.reescribir(
+    nueva = borrador.corrector.reescribir(
         [{"role": "system", "content": ESCRIBE}, {"role": "user", "content": "x"}],
         texto,
         [Problema("algo")],
@@ -433,3 +434,160 @@ def test_una_copia_repartida_en_frases_cortas_tambien_se_ve():
         {"2": "Decía: No pasó lo que creíamos. La casa no resistió. Luis."},
     )
     assert copia == [("No pasó lo que creíamos.", "2"), ("La casa no resistió.", "2")]
+
+
+# Lo que falló escribiendo de verdad con el modelo local
+
+
+def _cortada(texto, como="length"):
+    return {"message": {"content": texto}, "done_reason": como}
+
+
+def test_si_la_prosa_se_queda_en_bucle_se_pide_otra_vez(monkeypatch):
+    bucle, buena = "La cigarra canta. La hormiga trabaja. La", "La cigarra llamó.\n\nQuien no guarda, no abre."
+    respuestas, semillas = [_cortada(bucle), _cortada(buena, "stop")], []
+
+    def charlar(*_, semilla, sin_bucles=False, **__):
+        semillas.append((semilla, sin_bucles))
+        return respuestas.pop(0)
+
+    monkeypatch.setattr(ollama, "charlar", charlar)
+    assert Modelo().prosa([], 300, 3) == buena
+    (una, _), (otra, sin_bucles) = semillas
+    assert una != otra and sin_bucles  # con la misma saldría lo mismo
+
+
+def test_si_se_corta_dos_veces_no_queda_una_frase_a_medias(monkeypatch):
+    monkeypatch.setattr(ollama, "charlar", lambda *_, **__: _cortada("La cigarra canta. —¿Ya? —dijo.\n\nLa hormiga"))
+    assert Modelo().prosa([], 300) == "La cigarra canta.\n\n—¿Ya? —dijo."
+
+
+@pytest.mark.parametrize(
+    "prosa, queda",
+    [
+        ("Acaba bien.", "Acaba bien."),
+        ("—¿Acaba bien?", "—¿Acaba bien?"),
+        ("Dijo «basta.»", "Dijo «basta.»"),
+        ("Una. Dos. Y la", "Una. Dos."),
+        ("ni una frase entera", ""),
+    ],
+)
+def test_sin_cabo(prosa, queda):
+    assert retoques.sin_cabo(prosa) == queda
+
+
+@pytest.mark.parametrize(
+    "del_modelo, queda",
+    [
+        # La voz que irrumpe en la narración, en su línea y con la raya en su sitio
+        ("Se paró. —Ven conmigo— dijo, sin mirar.", "Se paró.\n\n—Ven conmigo —dijo, sin mirar."),
+        ("Una voz lo llamó. —¿Luis?—. Su madre.", "Una voz lo llamó.\n\n—¿Luis? Su madre."),
+        # El que ya hablaba puede seguir en la misma línea
+        ("—No —dijo Juan. —Vete ya.", "—No —dijo Juan. —Vete ya."),
+        # Y lo que está bien no se toca
+        ("—Voy —dijo Juan— y no vuelvo.", "—Voy —dijo Juan— y no vuelvo."),
+        ("Volvió —tarde— a casa. Llovía.", "Volvió —tarde— a casa. Llovía."),
+    ],
+)
+def test_cada_voz_en_su_linea(del_modelo, queda):
+    assert retoques.limpiar_prosa(del_modelo) == queda
+
+
+def test_una_accion_no_puede_dejarse_fuera_a_quien_la_hace():
+    formas = {accion: forma for forma in ACCION["anyOf"] for accion in forma["properties"]["accion"]["enum"]}
+    assert set(formas) == set(DE_OBJETO)
+    for accion, cuantos in DE_OBJETO.items():
+        assert ("quien" in formas[accion]["required"]) == (cuantos == 1)
+    assert "a" in formas["da"]["required"]
+
+
+def _de_una_escena(**datos):
+    def cambio(p):
+        p["capitulos"][0]["escenas"] = [{**p["capitulos"][0]["escenas"][1], "revelaciones": [], **datos}]
+        p["secretos"] = []
+
+    return Traduccion(plan(cambio), "", "m", 1)
+
+
+def test_en_una_sola_escena_la_pregunta_se_queda_en_el_aire():
+    t = _de_una_escena(plantea=["firma"], responde=[])
+    assert not t.errores
+    assert 'hilo firma "¿Quién escribió la carta sin firma?" abierto' in t.ghost
+    assert ("hilo", "firma") in lectura.leer(t.ghost).abiertos
+
+
+def test_en_una_sola_escena_tambien_se_puede_responder():
+    t = _de_una_escena(plantea=["firma"], responde=["firma"])
+    assert not t.errores and "abierto" not in t.ghost
+
+
+def test_con_mas_escenas_una_pregunta_sin_responder_sigue_siendo_un_descuido():
+    t = Traduccion(plan(lambda p: p["capitulos"][0]["escenas"][1].update(responde=[])), "", "m", 2)
+    assert "abierto" not in t.ghost
+
+
+def test_dos_que_hablan_en_el_mismo_parrafo_se_separan():
+    junto = "—¿Tienes algo? —pregunta la cigarra. —No —responde la hormiga. —El invierno viene pronto."
+    assert retoques.limpiar_prosa(junto) == (
+        "—¿Tienes algo? —pregunta la cigarra.\n\n—No —responde la hormiga. —El invierno viene pronto."
+    )
+
+
+def test_un_bucle_largo_se_queda_en_una_vuelta():
+    vuelta = "La cigarra no come. La hormiga no canta. La cigarra no duerme. La hormiga no sale. Llueve en el campo. Todo sigue."
+    assert retoques.sin_ecos(" ".join([vuelta] * 9)) == vuelta
+
+
+@pytest.mark.parametrize(
+    "del_modelo",
+    ["Quien no guarda, no abre.", "**Quien no guarda, no abre.**\n"],
+)
+def test_lo_que_falta_se_anade_sin_tocar_lo_demas(monkeypatch, del_modelo):
+    monkeypatch.setattr(ollama, "charlar", lambda *_, **__: _cortada(del_modelo, "stop"))
+    corrector = Corrector(Modelo(), 300, None, None)
+    problemas = [Problema("Esta frase cojea", "La cigarra llamó."), Problema("Falta la moraleja", falta=True)]
+    entera = "La cigarra llamó.\n\nQuien no guarda, no abre."
+    assert corrector.arreglar([], "La cigarra llamó.", problemas, 1) == (entera, "Completada")
+    pegada = "La cigarra llamó. Quien no guarda, no abre."  # ya la había escrito, pero sin separarla
+    assert corrector.arreglar([], pegada, problemas, 1) == (entera, "Completada")
+
+
+def test_un_dialogo_en_bucle_tambien_se_corta():
+    vuelta = "—Tengo que cerrar —dice, en un susurro.\n\n—No me dejes —dice, en un susurro.\n\n"
+    assert retoques.sin_ecos(vuelta * 4).strip() == vuelta.strip()
+    assert retoques.sin_ecos("—¿Qué?\n\n—Nada.\n\n—¿Qué?\n\n—Nada.") == "—¿Qué?\n\n—Nada.\n\n—¿Qué?\n\n—Nada."
+
+
+def test_si_acaba_pero_daba_vueltas_se_escribe_otra_vez(monkeypatch):
+    vuelta = "—Tengo que cerrar —dice, en un susurro.\n\n—No me dejes —dice, en un susurro.\n\n"
+    respuestas = [_cortada(vuelta * 4, "stop"), _cortada("Luis apagó la pantalla. Carlos se levantó.", "stop")]
+    monkeypatch.setattr(ollama, "charlar", lambda *_, **__: respuestas.pop(0))
+    assert Modelo().prosa([], 300) == "Luis apagó la pantalla. Carlos se levantó."
+
+
+@pytest.mark.parametrize(
+    "frase, a_medias",
+    [
+        ("—Yo también trabajo —dice la horm ya no es más que sombra.", True),
+        ("La cigar ya no canta.", True),
+        ("La hormiga ya no canta.", False),
+        ("El mar no canta.", False),
+    ],
+)
+def test_una_palabra_a_medias_no_entra_al_pulir(frase, a_medias):
+    assert retoques.palabra_a_medias(frase, "La hormiga abrió. La cigarra entró con la marea.") == a_medias
+
+
+def test_de_lo_que_falta_solo_vale_la_ultima_frase(monkeypatch):
+    dicho = "La cigarra se fue y la hormiga quedó sola. Quien no guarda, no abre."
+    monkeypatch.setattr(ollama, "charlar", lambda *_, **__: _cortada(dicho, "stop"))
+    corrector = Corrector(Modelo(), 300, None, None)
+    entera, _ = corrector.arreglar([], "La cigarra llamó.", [Problema("Falta la moraleja", falta=True)], 1)
+    assert entera == "La cigarra llamó.\n\nQuien no guarda, no abre."
+
+
+def test_una_palabra_cortada_se_ve_en_el_primer_borrador():
+    assert retoques.cortadas("La hormiga abrió. —No —dice la horm ya no es más que sombra. El reloj calló.") == [
+        "—No —dice la horm ya no es más que sombra."
+    ]
+    assert retoques.cortadas("Mirar la flor. Las flores. Mirarla hablando, y hablan. El papel y los papeles.") == []

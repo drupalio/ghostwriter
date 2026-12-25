@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 from ghostwriter.catalogo.arbol import CATALOGO
-from ghostwriter.catalogo.configuracion import configurar
 from ghostwriter.catalogo.piezas import DIMENSIONES, SE_CUENTAN
-from ghostwriter.lenguaje import sintaxis
+from ghostwriter.lenguaje import generos, instrucciones, sintaxis
 from ghostwriter.lenguaje.modelo import ErrorGhost
 
 
@@ -28,11 +27,14 @@ def genero(a):
     claves = {sintaxis.llano(clave): clave for clave in CATALOGO.clases}  # «decima» también vale
     clave = claves.get(sintaxis.llano(a.clase), a.clase)
     sintaxis.conocido(clave, CATALOGO.clases, "clase de texto")
+    suyo = generos.del_catalogo(clave)
     try:
-        suya = configurar(clave, dict(map(_leer, a.pide)))
+        for dimension, valor in map(_leer, a.pide):
+            suyo = suyo.con(dimension, valor)
+        suya = suyo.configuracion()
     except ValueError as e:
         raise ErrorGhost(str(e)) from None
-    pintar(suya)
+    pintar(suyo, suya)
     return 1 if suya.choques else 0
 
 
@@ -49,7 +51,7 @@ def pintar_arbol(madre=None, sangria=""):
         pintar_arbol(clase.clave, sangria + "  ")
 
 
-def pintar(suya):
+def pintar(genero, suya):
     print(" › ".join(clase.nombre for clase in suya.linaje))
     if suya.clase.dice:
         print(suya.clase.dice)
@@ -61,10 +63,10 @@ def pintar(suya):
         print("\nLleva:")
         for dimension, puesto in suya.valores.items():
             print(f"  {DIMENSIONES[dimension]}: {puesto.es}  ({_de_donde(puesto)})")
-    if suya.reglas:
-        print("\nReglas:")
-        for puesta in suya.reglas.values():
-            print(f"  - {puesta.es.dice}  ({_de_donde(puesta)})")
+    for cuando, dichas in instrucciones.por_momentos(genero).items():
+        print(f"\n{cuando}:")
+        for dice, puesta in dichas:
+            print(f"  - {dice}  ({_de_donde(puesta)})")
     for choque in suya.choques:
         print(f"\n✗ {choque.motivo}")
         if choque.salidas:

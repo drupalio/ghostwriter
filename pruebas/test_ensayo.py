@@ -8,6 +8,7 @@ import json
 import pytest
 from test_por_pasos import Banco, como
 
+from ghostwriter.arnes.plan import con_lo_del_autor
 from ghostwriter.escritor.ensayo import lectura as leer_documentos
 from ghostwriter.escritor.ensayo import marcas, pedido
 from ghostwriter.escritor.ensayo.textos import ELEGIDAS
@@ -88,7 +89,7 @@ def banco(tmp_path, monkeypatch):
     monkeypatch.setattr(ollama, "comprobar_ia", lambda modelo: None)
     monkeypatch.setattr(segunda_opinion, "lo_apoya", lambda *a: 1.0)
     monkeypatch.setattr("ghostwriter.revision.auditor_de_fuentes.auditar", lambda *a: [])
-    monkeypatch.setattr("ghostwriter.revision.critico.criticar_ensayo", lambda *a: [])
+    monkeypatch.setattr("ghostwriter.revision.critico.criticar", lambda *a: [])
     (tmp_path / "fuentes").mkdir()
     (tmp_path / "fuentes" / "informe.txt").write_text(INFORME, encoding="utf-8")
     (tmp_path / "fuentes" / "acta.txt").write_text(ACTA, encoding="utf-8")
@@ -159,10 +160,15 @@ def idea():
     return Idea(TEMA, 2, "Agua", ghost=GHOST, material={"de": [], "notas": notas})
 
 
+def leida(traduccion, idea):
+    """El plan ya traducido, con el género que le pone el planificador."""
+    return lectura.leer(con_lo_del_autor(traduccion.ghost, idea.ghost))
+
+
 def test_el_plan_se_escribe_en_el_lenguaje_del_ensayo(idea):
     t = Traduccion(PLAN, idea, "m", 2)
     assert t.errores == []
-    h = lectura.leer(t.ghost)
+    h = leida(t, idea)
     assert h.genero.clave == "ensayo" and h.tesis == PLAN["tesis"]
     assert h.notas["acta-1"].texto == "El trasvase costaría 95 millones de euros."
     assert h.ideas["conviene-empezar"].propia and h.ideas["trasvase-arregla"].notas == ["acta-1", "acta-2"]
@@ -204,7 +210,7 @@ def test_la_tesis_las_notas_y_las_ideas_del_autor_se_respetan(idea):
     assert any("Falta una idea del autor" in error and "demasiado viejas" in error for error in t.errores)
     bien = cambiado(lambda s: s[0]["ideas"].append({"idea": "Las tuberías son demasiado viejas", "notas": [1]}))
     t = Traduccion(bien, idea, "m", 2)
-    h = lectura.leer(t.ghost)
+    h = leida(t, idea)
     assert t.errores == [] and h.tesis == "Primero las fugas y luego ya veremos"
     assert h.ideas["casi-tercio"].notas[0] == "mia"  # la frase ya estaba copiada: no se copia otra vez
     assert t.ghost.count("idea vieja") == 1
@@ -215,7 +221,7 @@ def test_la_tesis_las_notas_y_las_ideas_del_autor_se_respetan(idea):
 
 @pytest.fixture
 def historia(idea):
-    return lectura.leer(Traduccion(PLAN, idea, "m", 2).ghost)
+    return leida(Traduccion(PLAN, idea, "m", 2), idea)
 
 
 def test_las_marcas_van_y_vuelven(historia):

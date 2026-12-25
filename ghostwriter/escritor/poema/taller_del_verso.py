@@ -33,6 +33,7 @@ COMIENZOS = tuple(
 )
 DISTINTOS = 12  # comienzos que se le ofrecen en cada intento
 RECIENTES = 6  # versos que no pueden empezar igual que el nuevo
+EN_SINGULAR = frozenset("el la un una este esta ese esa aquel aquella del al".split())
 PALABRA_SUELTA = "[A-ZÁÉÍÓÚÑa-záéíóúñü][a-záéíóúñü]{0,11}"
 FIN = "[.,;:?!]?"
 
@@ -57,10 +58,15 @@ class Hueco:
     def finales(self):
         return {_ultima(verso) for verso in [*self.antes, *self.despues]}
 
+    def ya_acaba(self, palabra):
+        """Si un verso acaba con ella o con su plural: «ruina» y «ruinas» no hacen dos rimas."""
+        return _sin_ese(palabra) in map(_sin_ese, self.finales)
+
 
 class TallerDelVerso:
-    def __init__(self, modelo, azar):
-        self.modelo, self.azar = modelo, random.Random(azar)
+    def __init__(self, modelo, azar, papel):
+        """`papel`: quién es el modelo y cómo son sus versos."""
+        self.modelo, self.azar, self.papel = modelo, random.Random(azar), papel
 
     def hacer(self, hueco):
         """El mejor verso que encuentra para ese hueco. Si ninguno cumple, el que menos falla."""
@@ -79,7 +85,7 @@ class TallerDelVerso:
             if licencia is None or not _acaba_bien(verso, hueco):
                 casi.append((_ultima(verso) in hueco.finales, abs(medido.silabas - hueco.silabas), verso))
                 continue
-            se_dice = self.modelo.bien_dicho(verso)
+            se_dice = _concuerda(verso) and self.modelo.bien_dicho(verso)
             (buenos if se_dice else raros).append((_lo_que_repite(verso, hueco) + bool(licencia), verso))
             if sum(not pega for pega, _ in buenos) >= BASTAN:
                 break
@@ -92,16 +98,16 @@ class TallerDelVerso:
         if hueco.con:
             comunes, *otras = diccionario.rimas(hueco.con, hueco.rima)
         elif hueco.por_rimar and hueco.rima == CONSONANTE:  # abre una rima: que sea de las que tienen compañeras
-            ya_suenan = set(map(como_suena, hueco.finales))
+            ya_suenan = {_sin_ese(como_suena(final)) for final in hueco.finales}
             comunes, otras = diccionario.con_muchas_rimas(_hacen_falta(hueco)), []
-            comunes = [palabra for palabra in comunes if como_suena(palabra) not in ya_suenan]
+            comunes = [palabra for palabra in comunes if _sin_ese(como_suena(palabra)) not in ya_suenan]
         else:
             return []
         libres = [
-            palabra for palabra in comunes if palabra not in hueco.finales and len(silabas(palabra)) < hueco.silabas
+            palabra for palabra in comunes if not hueco.ya_acaba(palabra) and len(silabas(palabra)) < hueco.silabas
         ]
         if len(libres) < POCAS:
-            libres += [palabra for grupo in otras for palabra in grupo if palabra not in hueco.finales][:SE_OFRECEN]
+            libres += [palabra for grupo in otras for palabra in grupo if not hueco.ya_acaba(palabra)][:SE_OFRECEN]
         if len(libres) > SE_OFRECEN:
             libres = self.azar.sample(libres, SE_OFRECEN)
         if len(libres) <= SE_ESCOGEN:
@@ -139,9 +145,8 @@ class TallerDelVerso:
         )
         return mejores[self.modelo.cual(pregunta, contexto, mejores, textos.ELIGE)]
 
-    @staticmethod
-    def _mensajes(pide):
-        return [{"role": "system", "content": textos.ESCRIBE}, {"role": "user", "content": pide}]
+    def _mensajes(self, pide):
+        return [{"role": "system", "content": self.papel}, {"role": "user", "content": pide}]
 
     def _semilla(self):
         return self.azar.randrange(1, 10**6)
@@ -186,6 +191,20 @@ def _se_lee(verso, conocidas):
     return bool(dichas) and all(
         not acentos(palabra) or diccionario.existe(palabra) or palabra.lower() in conocidas for palabra in dichas
     )
+
+
+def _concuerda(verso):
+    """Si no hay un artículo en singular delante de un plural: «a la ruinas». Alguno bueno se pierde («la miras»), y no
+    importa: hay más donde elegir."""
+    palabras = [palabra.lower() for palabra in PALABRA.findall(verso)]
+    return not any(
+        antes in EN_SINGULAR and palabra.endswith("s") and acentos(palabra) and diccionario.existe(_sin_ese(palabra))
+        for antes, palabra in zip(palabras, palabras[1:])
+    )
+
+
+def _sin_ese(palabra):
+    return palabra[:-1] if palabra.endswith("s") else palabra
 
 
 def _acaba_bien(verso, hueco):

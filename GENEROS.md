@@ -17,6 +17,7 @@ apruebas, y se puede deshacer.
 | Género | Sus partes | Sus fichas | Lo que se comprueba | Estado |
 |---|---|---|---|---|
 | Novela | escenas | personajes, lugares, secretos | que no se contradiga | hecho |
+| Cuento o relato | escenas | las de una novela, sin capítulos | que no se contradiga | hecho |
 | Ensayo o informe | secciones | fuentes, notas, ideas | que cada cita y cada dato tengan su fuente | hecho |
 | Poema | poemas | su forma | que cada verso mida y rime como pide su forma | hecho |
 | Contrato | cláusulas | partes, plazos, importes | que todo esté definido y cuadre | el siguiente |
@@ -92,17 +93,59 @@ son parientes (narrar, citar, versificar) son *capacidades*, y cada una usa las 
 ```
 
 La primera enseña el árbol. La segunda, con qué se escribe un soneto y de dónde sale cada cosa; como además pide lo que un soneto no
-puede ser, dice el choque y qué se puede hacer. De momento esto solo se mira: en un `.ghost` se sigue poniendo `genero novela`,
-`ensayo` o `poema`.
+puede ser, dice el choque y qué se puede hacer.
+
+En un `.ghost` vale cualquier clase del árbol que sea un texto (`literario` solo reúne a otras):
+
+```
+genero fabula
+historia "La cigarra"
+manuscrito "cigarra.md"
+pide tono "irónico"
+
+escena 1 "La puerta"
+  pide voz "la cuenta el perro"
+```
+
+| Género | Sus tipos |
+|---|---|
+| Novela | `romantica`, `misterio`, `terror`, `suspense`, `fantastica`, `ciencia-ficcion`, `historica` |
+| Cuento o relato | `microrrelato`, `fabula`, `leyenda` |
+| Ensayo o informe | `argumentativo`, `expositivo`, `comparativo`, `critico`, `filosofico` |
+| Poema | `oda`, `elegia` y cada forma: `soneto`, `haiku`… |
+
+**`pide`** dice lo que quieres distinto. Delante de las escenas vale para todo el texto; dentro de una, solo para ella.
+
+| Se pide | Ejemplo | ¿Se comprueba? |
+|---|---|---|
+| `proposito`, `estilo`, `tono`, `voz`, `registro` | `pide tono "irónico"` | No: se le dice a la IA cuando escribe y cuando critica |
+| `palabras` (de cada parte), `versos` (de cada poema), `partes` | `pide palabras 300` | Sí, se cuentan |
+| `forma`, en un poema | `pide forma soneto` | Sí, se mide |
+
+Si pides algo que en esa clase es obligatorio de otra manera, como un microrrelato de 2000 palabras, la IA no empieza: la app dice qué
+choca y qué puedes hacer. Lo que solo venía de serie, como la voz en tercera persona, lo cambias sin más.
+
+En la app, todo esto está en la pestaña **Escribir con IA**, en **Así se va a escribir**.
+
+**Lo que se le dice a la IA sale de ahí.** Cada clase y cada capacidad tienen sus *reglas* («No acabes con una moraleja…», «Los datos
+salen solo de las pruebas»), y al planear, escribir, corregir o criticar se juntan las que tocan: primero las obligatorias, después las
+más particulares y al final las que valen para todos los textos. El crítico lee las mismas, así que no protesta de algo que se había pedido.
 
 ## Cómo está hecho
 
 - **[catalogo](ghostwriter/catalogo/__init__.py)**: el árbol está en [arbol.py](ghostwriter/catalogo/arbol.py), y quien calcula lo que
   hereda cada clase, en [configuracion.py](ghostwriter/catalogo/configuracion.py). El evaluador, Lean y Markov no lo usan.
+- **[subgeneros.py](ghostwriter/catalogo/subgeneros.py)**: los subgéneros, que son solo datos. Para añadir uno basta con ponerlo ahí.
+- **[peticiones.py](ghostwriter/lenguaje/peticiones.py)**: la orden `pide`. Lo que no cabe, o no se cumple en el texto, lo mira
+  [lo_pedido.py](ghostwriter/textos/lo_pedido.py).
+- **[como_se_escribe.py](ghostwriter/taller/como_se_escribe.py)**: la tarjeta «Así se va a escribir».
+- **[reglas.py](ghostwriter/catalogo/reglas.py)**: las reglas, cada una escrita una sola vez.
+  [instrucciones.py](ghostwriter/lenguaje/instrucciones.py) las pone en su hueco, `{reglas}`, con el nombre que cada género da a sus
+  partes.
 - **[generos.py](ghostwriter/lenguaje/generos.py)**: los géneros que ya se saben escribir. Cómo se llaman sus partes sale de su clase, y
   las órdenes del lenguaje que admiten, de sus capacidades. Una historia dice el suyo en su primera línea, `genero novela`; sin ella, es una novela.
-- **[oficios.py](ghostwriter/escritor/oficios.py)**: cómo planea y redacta la IA cada género. El de la novela está en
-  [escritor/novela](ghostwriter/escritor/novela/__init__.py).
+- **[oficios.py](ghostwriter/escritor/oficios.py)**: cómo planea y redacta la IA cada género. Un subgénero usa el de la clase de la que
+  cuelga. El de la novela y el del relato están en [escritor/novela](ghostwriter/escritor/novela/__init__.py).
 - **[oficio.py](ghostwriter/escritor/oficio.py)**: lo que tiene que saber hacer un oficio. El del ensayo está en
   [escritor/ensayo](ghostwriter/escritor/ensayo/__init__.py).
 - **[fuentes](ghostwriter/fuentes/__init__.py)**: leer los documentos, comprobar las citas y los datos, y poner las notas al pie.
@@ -112,7 +155,7 @@ puede ser, dice el choque y qué se puede hacer. De momento esto solo se mira: e
   de uno nuevo, y con eso ya sale en el editor, en la lista de avisos, en la terminal y en el arnés.
 - **[genero.js](ghostwriter/web/estatico/js/base/genero.js)**: los nombres en la pantalla. En la página, lo que solo es de algunos
   géneros lleva `data-solo="novela ensayo"`; en el código, lo que cambia de uno a otro es una tabla que se lee con
-  `segunGenero`. Qué pestañas enseña cada uno está en [pantalla.js](ghostwriter/web/estatico/js/base/pantalla.js).
+  `segunGenero`. Si en ella no está «fábula», vale la entrada de «relato», y si tampoco, la de «novela». Qué pestañas enseña cada uno está en [pantalla.js](ghostwriter/web/estatico/js/base/pantalla.js).
 - **[por_pasos.py](ghostwriter/escritor/por_pasos.py)**: las paradas y las aprobaciones, iguales para todos.
 - El núcleo no sabe de géneros. Comprueba lo que se le dice: donde no hay personajes, no hay edades que revisar.
 
@@ -120,6 +163,7 @@ Por dentro, una parte se llama siempre «escena» y un grupo de partes, «capít
 
 [test_generos.py](pruebas/test_generos.py) recorre el camino entero con un género de mentira, una receta sin personajes
 ni lugares. Si algo de lo común vuelve a dar por hecho que el texto es una novela, esa prueba falla.
+[test_subgeneros.py](pruebas/test_subgeneros.py) lo recorre con un subgénero inventado que son solo datos.
 
 ## Lo que falta para el siguiente
 

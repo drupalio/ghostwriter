@@ -33,7 +33,6 @@ class Traduccion:
         self._secciones(pedidas)
         self._comprobar_ideas()
         self.cabecera = [
-            "genero ensayo",
             f"# Plan del escritor local ({modelo}). Es tuyo: cámbialo cuando quieras y el escritor seguirá.",
             f"# idea: {_linea(idea.texto, 1000)}",
             f'historia "{self.titulo}"',

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ghostwriter.lenguaje.generos import GENEROS
+from ghostwriter.lenguaje import generos
 from ghostwriter.nucleo.motor import TURNO
 from ghostwriter.saga.formato import EXTENSION
 from ghostwriter.taller.analisis import Analisis
@@ -99,9 +99,7 @@ class Taller:
             "sagas": self.carpeta.listar(EXTENSION),
             "manuscritos": textos,
             "words": words,
-            "generos": [
-                {"clave": genero.clave, "nombre": genero.nombre, "para": genero.para} for genero in GENEROS.values()
-            ],
+            "generos": generos.para_elegir(),
             "formas": [{"clave": forma.clave, "nombre": forma.nombre, "dice": forma.dice} for forma in FORMAS.values()],
             "tarea": self.tareas.actual,
         }
