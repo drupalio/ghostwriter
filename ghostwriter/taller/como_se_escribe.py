@@ -71,7 +71,7 @@ def _lo_que_se_dice(dimension, suya):
     de_serie = (puesto.tapa[-1] if puesto.tapa else None) if tuyo else puesto and (puesto.es, puesto.de)
     return {
         "clave": dimension,
-        "nombre": DIMENSIONES[dimension],
+        "nombre": suya.se_llama(dimension),
         "tuyo": puesto.es if tuyo else "",
         "de_serie": {"es": de_serie[0], "de": de_serie[1]} if de_serie else None,
         "ejemplo": EJEMPLOS[dimension],
@@ -93,7 +93,7 @@ def _lo_que_se_cuenta(dimension, suya, genero):
     fijo = puesto is not None and (puesto.obliga or limite == str(puesto.es))
     return {
         "clave": dimension,
-        "nombre": DIMENSIONES[dimension],
+        "nombre": suya.se_llama(dimension),
         "es": str(pedido or puesto.es),
         "tuyo": pedido is not None,
         "de": AUTOR if pedido is not None else puesto.de,

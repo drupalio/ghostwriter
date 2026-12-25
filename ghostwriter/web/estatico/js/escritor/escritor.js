@@ -27,7 +27,7 @@ let mesa = {};
 const alEmpezar = (archivo) => ({
   archivo,
   va: null, // lo que contesta /api/escritura
-  idea: { texto: '', escenas: null }, // escenas: null, las que suele tener un texto así
+  idea: { texto: estado.encargos[archivo] ?? '', escenas: null }, // escenas: null, las que suele tener un texto así
   cambios: {}, // lo que el autor ha tocado y aún no se ha guardado: { plan, textos: { escena: texto } }
 });
 

@@ -111,6 +111,30 @@ dialog .casilla input {
   flex: none;
   margin: 3px 0 0;
 }
+/* Cuenta qué quieres */
+.encargo {
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--raya);
+}
+.enc-dice p,
+.enc-dice ul {
+  margin: 8px 0 0;
+}
+.enc-dice ul {
+  padding: 0;
+  list-style: none;
+}
+#enc-cuenta {
+  min-height: 64px;
+}
+.enc-dice .mal {
+  color: var(--rojo);
+}
+.enc-dice li small {
+  margin-right: 6px;
+  color: var(--suave);
+}
 /* Qué se va a escribir */
 .generos {
   display: grid;

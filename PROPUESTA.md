@@ -187,9 +187,20 @@ Lo hace el modelo local en dos pasos: propone una clase de entre todas y luego b
 | Elegir entre todas de golpe | 33 de 36 | 0,8 s |
 | Los dos pasos | 36 de 36 | unos 2 s |
 
+**Lo que salió al hacerlo** (fase 4), con encargos más parecidos a los de verdad, escritos sin mirar cómo contestaba:
+
+| Encargos | Aciertos |
+|---|---|
+| 67 que no había visto, a la primera | 49 (tres de cada cuatro) |
+| Los mismos, tras corregir lo que se vio en ellos | 54 |
+
+De los 13 que quedan mal, 8 son «no me queda claro», y entonces eliges tú. Tarda unos 6 segundos. Para el tono, la voz y lo demás, el
+modelo inventaba peticiones (19 de más en 22 encargos) hasta que solo se le dejó señalar palabras del autor (1 de más); con 26 encargos
+nuevos recogió 17 de 24 cosas, con 2 de más. Se deja más de lo que inventa, y lo que falte se pone a mano.
+
 Los encargos los escribí yo, así que con los tuyos acertará menos. Además, su seguridad no sirve de guía: cuando falla se da una
-probabilidad de 0,98 a 1, igual que cuando acierta. Y con «Un texto sobre mi madre», que no dice qué se quiere, contestó que era un
-ensayo expositivo. Por eso **nunca decide solo**: la clase sale en el plan, tú la cambias, y si el encargo no basta, te pregunta.
+probabilidad de 0,98 a 1, igual que cuando acierta. Y en la primera medida, con «Un texto sobre mi madre», que no dice qué se quiere, contestó que era un
+ensayo expositivo. Por eso **nunca decide solo**: la clase sale en «Nueva…», tú la cambias, y si el encargo no basta, te lo dice.
 
 ## 7. Plan de migración
 
@@ -200,7 +211,7 @@ Cinco fases. Cada una acaba con todas las pruebas pasando y se puede usar sin es
 | **1. Catálogo y configuración** (hecha) | Paquete nuevo `catalogo`, debajo de `lenguaje`. Novela, ensayo y poema pasan a ser clases, y `Genero` sale de ahí | La app, igual. En la terminal, `genero` enseña el árbol y cada clase |
 | **2. Instrucciones por reglas** (hecha) | Las instrucciones de los tres géneros se montan desde sus reglas. Primero, **letra por letra iguales** a las de hoy; después se juntan las repetidas, midiendo que no empeore | Nada, o un poco mejor |
 | **3. Subgéneros** (hecha) | Los de novela, relato, ensayo y poesía. `genero fabula`, `pide`, conflictos y crítico. En la página, una tarjeta «Así se va a escribir» con cada valor y su origen | Lo eliges y lo ves |
-| **4. Clasificación** | «Cuenta qué quieres» y propone la clase | No hace falta saber el nombre del género |
+| **4. Clasificación** (hecha) | «Cuenta qué quieres» y propone la clase | No hace falta saber el nombre del género |
 | **5. Prosa general** | Un oficio de prosa sin fichas ni fuentes: carta, manual, artículo. El informe se separa del ensayo | Géneros nuevos sin motor nuevo |
 
 **Lo que salió en la fase 3**, con fábulas, microrrelatos, un relato, una elegía y un cuento de terror escritos por la IA y leídos enteros:

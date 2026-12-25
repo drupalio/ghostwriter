@@ -107,19 +107,20 @@ class Historias:
         prosa = partes.a_manuscrito(titulo, capitulos)
         if [t for _, t in partes.partir(prosa)] != [t.strip() for _, _, t in capitulos]:
             raise ErrorGhost("no he sabido partir ese texto en capítulos")
-        dentro = f"  forma {sintaxis.entrecomillar(pide['forma'])}\n" if genero.versifica and pide.get("forma") else ""
         if genero.versifica and not capitulos:  # el primer poema ya tiene su título y su forma: solo falta escribirlo
             capitulos = [("", titulo, "")]
         escenas = "".join(
             organizador.cabecera(
                 i, sintaxis.limpio(t) or genero.decir(f"Escena {i}"), c, capitulos[i - 2][0] if i > 1 else None
             )
-            + dentro
             for i, (c, t, _) in enumerate(capitulos, 1)
         )
         desde = f' desde "{origen.relative_to(ghost.parent).as_posix()}"' if origen else ""
         cabeza = "" if genero is generos.NOVELA else f"genero {genero.clave}\n"
         texto = f'{cabeza}historia "{titulo}"\nmanuscrito "{md.name}"{desde}\n{escenas}'
+        for dimension, valor in {**pide.get("pide", {}), "forma": pide.get("forma")}.items():
+            if valor:
+                texto = como_se_escribe.cambiar(texto, {"dimension": dimension, "valor": valor})
         lectura.leer(texto)
         md.write_text(prosa, encoding="utf-8")
         ghost.write_text(texto, encoding="utf-8")

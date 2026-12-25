@@ -105,6 +105,10 @@ copia fuera del equipo, mira [Versiones y copias](#versiones-y-copias).
 Tú cuentas la idea, la IA de tu equipo escribe y tú decides en cada paso. Empieza con **Nueva…** y la casilla «Escribirla con
 la IA», o en la pestaña **Escribir con IA**. Hace falta [Ollama](#extraer-hechos-con-ia-en-local), y nada sale de tu equipo.
 
+¿No sabes cómo se llama lo que quieres escribir? En **Nueva…**, cuéntalo con tus palabras («algo triste para mi abuelo, que
+rime») y pulsa **Proponer qué es**. La IA propone el tipo de texto y recoge el tono, la voz o el largo que hayas pedido. Lo
+cambias o lo quitas ahí mismo, y si no le queda claro, te lo dice. Se equivoca más o menos en una de cada cuatro.
+
 1. **La idea.** Dos o tres frases, cuántas escenas y de qué largo.
    En **Así se va a escribir** ves de qué tipo es (una fábula, una novela de terror…), le pides otro tono u otra voz y lees las
    reglas que sigue la IA, cada una con su origen. Si pides algo que no cabe, te lo dice antes de empezar.
@@ -513,8 +517,8 @@ El grafo, las sagas y las preguntas también tienen su orden:
 .venv/bin/python -m ghostwriter preguntar cronicas.saga "¿Qué no encaja entre los libros?" --consultas
 ```
 
-`genero` enseña qué clases de texto conoce Ghostwriter, y `genero fabula`, con qué se escribe una
-([más](GENEROS.md#de-lo-general-a-lo-particular)).
+`genero` enseña qué clases de texto conoce Ghostwriter; `genero fabula`, con qué se escribe una, y
+`genero --para "un cuento irónico de dos páginas"`, cuál te propone ([más](GENEROS.md#de-lo-general-a-lo-particular)).
 
 `evaluar`, `validar`, `predecir`, `estilo`, `continuar`, `variar`, `comparar` y `aprender` son de los tres motores: están en
 [MOTORES.md](MOTORES.md#en-la-terminal).

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 from ghostwriter.ia.esquemas import TXT, lista, obj, uno_de
+from ghostwriter.lenguaje.peticiones import ESCENAS_POR_CAPITULO
 
 NOMBRES = lista(TXT)
 # Cada acción, con lo que necesita: si «quien» se puede dejar fuera, el modelo se lo deja y el plan no vale
@@ -135,7 +136,6 @@ DE_UN_RELATO = """- Todas las escenas van en un solo elemento de «capitulos»: 
 - «nace»: 0 si la edad no importa.
 """
 CONSERVA = "lo que pasa, quién está, quién habla y lo que tiene que quedar contado"
-ESCENAS_POR_CAPITULO = 3
 
 
 def encargar(idea):

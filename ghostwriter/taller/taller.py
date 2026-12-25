@@ -12,6 +12,7 @@ from ghostwriter.taller.biblioteca import Biblioteca
 from ghostwriter.taller.cambios import Cambios
 from ghostwriter.taller.carpeta import Carpeta
 from ghostwriter.taller.editor import Editor
+from ghostwriter.taller.encargos import Encargos
 from ghostwriter.taller.evaluaciones import Evaluaciones
 from ghostwriter.taller.flujos import Flujos
 from ghostwriter.taller.fuentes import CARPETA, Fuentes
@@ -48,6 +49,7 @@ class Taller:
         self.word = Word(self.carpeta, self.historial, self.turno)
         self.versionado = Versionado(self.carpeta, self.historial, self.biblioteca, self.word, self.versiones)
         self.tareas = Tareas()
+        self.encargos = Encargos(self.tareas)
         self.lecturas = Lecturas(self.carpeta, self.historial, self.biblioteca, self.tareas, self.turno)
         self.ideas = Ideas(self.carpeta, self.biblioteca, self.tareas, self.turno)
         self.historias = Historias(

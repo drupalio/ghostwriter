@@ -1,11 +1,13 @@
-"""genero: el árbol de clases de texto y con qué se escribe cada una."""
+"""genero: el árbol de clases de texto, con qué se escribe cada una y cuál le va a lo que quieres."""
 
 from __future__ import annotations
 
 from ghostwriter.catalogo.arbol import CATALOGO
 from ghostwriter.catalogo.piezas import DIMENSIONES, SE_CUENTAN
+from ghostwriter.ia import clasificar, ollama
 from ghostwriter.lenguaje import generos, instrucciones, sintaxis
 from ghostwriter.lenguaje.modelo import ErrorGhost
+from ghostwriter.taller import encargos
 
 
 def anadir(ordenes):
@@ -18,10 +20,13 @@ def anadir(ordenes):
         metavar="COSA=VALOR",
         help=f"prueba qué pasa si pides algo distinto, como versos=20. Vale: {', '.join(DIMENSIONES)}",
     )
+    p.add_argument("--para", metavar="LO QUE QUIERES", help="cuéntalo con tus palabras y la IA propone cuál es")
     p.set_defaults(hacer=genero)
 
 
 def genero(a):
+    if a.para:
+        return proponer(a.para)
     if a.clase is None:
         return pintar_arbol()
     claves = {sintaxis.llano(clave): clave for clave in CATALOGO.clases}  # «decima» también vale
@@ -36,6 +41,31 @@ def genero(a):
         raise ErrorGhost(str(e)) from None
     pintar(suyo, suya)
     return 1 if suya.choques else 0
+
+
+def proponer(cuenta):
+    """Lo que habría que poner en el .ghost para ese encargo."""
+    ollama.comprobar_ia(ollama.MODELO)
+    propuesta = encargos.proponer(clasificar.leer(cuenta))
+    if propuesta.get("aun_no"):
+        print(f"Todavía no sé escribir {propuesta['aun_no']}.")
+        return 1
+    if not propuesta["clase"]:
+        print("No me queda claro qué quieres: ¿un cuento, un poema, un ensayo?")
+        return 1
+    suyo = propuesta["segun"][propuesta["clase"]]
+    print(f"Te propongo {propuesta['es']}.")
+    for cosa in suyo["pide"]:
+        print(f"  {cosa['nombre']}: {cosa['valor']}  («{cosa['dice']}»)")
+    for aviso in suyo["avisos"]:
+        print(f"✗ {aviso}")
+    print(f"\nEn el .ghost:\n  genero {propuesta['clase']}")
+    pide = {cosa["dimension"]: cosa["valor"] for cosa in suyo["pide"]} | (
+        {"forma": propuesta["forma"]} if propuesta["forma"] else {}
+    )
+    for dimension, valor in pide.items():
+        print(f"  pide {dimension} {valor if dimension in SE_CUENTAN else sintaxis.entrecomillar(valor)}")
+    return 0
 
 
 def _leer(pide):
@@ -62,7 +92,7 @@ def pintar(genero, suya):
     if suya.valores:
         print("\nLleva:")
         for dimension, puesto in suya.valores.items():
-            print(f"  {DIMENSIONES[dimension]}: {puesto.es}  ({_de_donde(puesto)})")
+            print(f"  {suya.se_llama(dimension)}: {puesto.es}  ({_de_donde(puesto)})")
     for cuando, dichas in instrucciones.por_momentos(genero).items():
         print(f"\n{cuando}:")
         for dice, puesta in dichas:

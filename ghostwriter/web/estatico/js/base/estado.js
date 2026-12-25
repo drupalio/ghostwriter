@@ -31,6 +31,8 @@ export const estado = {
   momento: null,
   /** Lo que se supone en la vista Reglas. */
   caso: null,
+  /** Lo que se contó al crear cada historia, para no preguntarlo otra vez: { archivo: texto }. */
+  encargos: {},
   /** Escena o ficha que se está arrastrando. */
   arrastrada: null,
 };

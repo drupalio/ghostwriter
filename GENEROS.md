@@ -127,6 +127,16 @@ choca y qué puedes hacer. Lo que solo venía de serie, como la voz en tercera p
 
 En la app, todo esto está en la pestaña **Escribir con IA**, en **Así se va a escribir**.
 
+**Si no sabes el nombre**, cuenta qué quieres en **Nueva…**, o en la terminal:
+
+```bash
+.venv/bin/python -m ghostwriter genero --para "algo triste para mi abuelo, que rime"
+```
+
+La IA elige una clase entre todas y luego baja por el árbol desde su género. De cómo lo quieres (tono, voz, registro, estilo,
+propósito) solo puede señalar palabras tuyas, así que no se inventa peticiones. Lo largo y la forma se leen sin IA. Lo que todavía
+no se sabe escribir, como una carta, lo dice en vez de hacerlo pasar por otra cosa. Decides tú: es una propuesta.
+
 **Lo que se le dice a la IA sale de ahí.** Cada clase y cada capacidad tienen sus *reglas* («No acabes con una moraleja…», «Los datos
 salen solo de las pruebas»), y al planear, escribir, corregir o criticar se juntan las que tocan: primero las obligatorias, después las
 más particulares y al final las que valen para todos los textos. El crítico lee las mismas, así que no protesta de algo que se había pedido.
@@ -139,6 +149,11 @@ más particulares y al final las que valen para todos los textos. El crítico le
 - **[peticiones.py](ghostwriter/lenguaje/peticiones.py)**: la orden `pide`. Lo que no cabe, o no se cumple en el texto, lo mira
   [lo_pedido.py](ghostwriter/textos/lo_pedido.py).
 - **[como_se_escribe.py](ghostwriter/taller/como_se_escribe.py)**: la tarjeta «Así se va a escribir».
+- **[clasificar.py](ghostwriter/ia/clasificar.py)**: de lo que cuenta el autor a su clase. Cómo queda eso en cada clase de texto,
+  sin IA, en [encargos.py](ghostwriter/taller/encargos.py), y lo largo, en
+  [cantidades.py](ghostwriter/lenguaje/cantidades.py).
+- **[aun_no.py](ghostwriter/catalogo/aun_no.py)**: lo que se puede pedir y todavía no se sabe escribir. Al añadir un género, se quita
+  de esa lista.
 - **[reglas.py](ghostwriter/catalogo/reglas.py)**: las reglas, cada una escrita una sola vez.
   [instrucciones.py](ghostwriter/lenguaje/instrucciones.py) las pone en su hueco, `{reglas}`, con el nombre que cada género da a sus
   partes.

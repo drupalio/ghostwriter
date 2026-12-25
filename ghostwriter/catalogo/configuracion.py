@@ -64,6 +64,11 @@ class Configuracion:
         """Cómo se llama una de sus partes, y varias."""
         return self._quien_dice("parte").parte
 
+    def se_llama(self, dimension):
+        """En una novela no se piden «partes», sino escenas; y las palabras son las de cada una."""
+        una, varias = self.parte
+        return {"partes": varias.capitalize(), "palabras": f"Palabras por {una}"}.get(dimension, DIMENSIONES[dimension])
+
     @property
     def masculino(self):
         return self._quien_dice("parte").masculino
@@ -204,7 +209,7 @@ class _Montaje:
     def _no_cabe(self, dimension, valor, quien, exige, exigente):
         """Se puede dejar lo que se exige, o cambiar a otra clase en la que quepa: una hermana que diga algo de esa
         dimensión, o la madre."""
-        nombre, madre = DIMENSIONES[dimension], self.catalogo.clases[exigente.de]
+        nombre, madre = self.suya.se_llama(dimension), self.catalogo.clases[exigente.de]
         candidatas = [hermana for hermana in self.catalogo.hijas(madre.clave) if dimension in hermana.fija]
         if not madre.agrupa:
             candidatas.append(madre)

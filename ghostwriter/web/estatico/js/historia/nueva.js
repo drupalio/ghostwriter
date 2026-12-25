@@ -1,6 +1,7 @@
 /**
- * El diálogo «Nuevo texto»: qué se va a escribir, de qué tipo y con qué se empieza. Una novela o un relato pueden seguir
- * un Word de la carpeta; un ensayo empieza por sus documentos, y un poema, por su forma.
+ * El diálogo «Nuevo texto»: qué se va a escribir, de qué tipo y con qué se empieza. Se elige a mano o se cuenta con
+ * palabras corrientes y la IA lo propone (encargo.js). Una novela o un relato pueden seguir un Word de la carpeta; un
+ * ensayo empieza por sus documentos, y un poema, por su forma.
  */
 
 import { api } from '../base/api.js';
@@ -9,6 +10,7 @@ import { $, decir, el } from '../base/dom.js';
 import { estado, libre } from '../base/estado.js';
 import { ADMITE, anadirDocumentos } from '../fuentes/anadir.js';
 import { abrir, archivos } from './abrir.js';
+import { leerEncargo } from './encargo.js';
 
 export function preparar() {
   $('nueva').onclick = nuevoTexto;
@@ -36,16 +38,19 @@ function elegirGenero(generos, alElegir) {
       ...opciones.map((o) => o.tarjeta),
     ),
     elegido: () => opciones.find(({ boton }) => boton.checked).boton.value,
+    elegir: (clave) => opciones.forEach(({ boton }) => (boton.checked = boton.value === clave)),
   };
 }
 
 /** Su subgénero: con cada uno, la IA escribe de una manera. */
-function elegirTipo({ clave, nombre, tipos }) {
-  const lista = elegirDeLista([
-    [clave, `${nombre}, sin más`],
-    ...tipos.map((tipo) => [tipo.clave, `${tipo.nombre}: ${enMinuscula(tipo.para)}`]),
-  ]);
+function elegirTipo({ clave, nombre, tipos }, alElegir) {
+  const lista = elegirDeLista(
+    [[clave, `${nombre}, sin más`], ...tipos.map((tipo) => [tipo.clave, `${tipo.nombre}: ${enMinuscula(tipo.para)}`])],
+    alElegir,
+  );
   return {
+    tiene: (clase) => [...lista.options].some(({ value }) => value === clase),
+    elegir: (clase) => (lista.value = clase),
     caja: el('div', {}, tipos.length ? el('label', {}, 'De qué tipo (se cambia cuando quieras)', lista) : null),
     elegido: () => lista.value,
   };
@@ -71,17 +76,31 @@ async function nuevoTexto() {
       ensayo: deEnsayo(),
       poema: dePoema(formas),
     },
-    tipos = Object.fromEntries(generos.map((genero) => [genero.clave, elegirTipo(genero)])),
+    tipos = Object.fromEntries(generos.map((genero) => [genero.clave, elegirTipo(genero, () => ajustar())])),
+    encargo = leerEncargo({
+      nombreDeForma: (clave) => formas.find((forma) => forma.clave === clave)?.nombre ?? clave,
+      alProponer: ({ clase, forma }) => {
+        if (!clase) return;
+        const suyo = Object.keys(tipos).find((clave) => tipos[clave].tiene(clase));
+        genero.elegir(suyo);
+        tipos[suyo].elegir(clase);
+        deCadaGenero[suyo].elegirForma?.(forma);
+        conIA.checked = true;
+        ajustar();
+      },
+    }),
     genero = elegirGenero(generos, () => ajustar()),
     ajustar = () => {
       for (const [clave, tipo] of Object.entries(tipos))
         tipo.caja.hidden = deCadaGenero[clave].campo.hidden = clave !== genero.elegido();
       comoSeParte.textContent = deCadaGenero[genero.elegido()].comoSeParte ?? POR_CAPITULOS;
+      encargo.para(tipos[genero.elegido()].elegido());
     };
   ajustar();
   const crear = await preguntar(
     'Nuevo texto',
     'Crear',
+    encargo.campo,
     genero.campo,
     ...Object.values(tipos).map(({ caja }) => caja),
     el('label', {}, 'Título', titulo),
@@ -97,9 +116,11 @@ async function nuevoTexto() {
       titulo: titulo.value,
       genero: tipos[genero.elegido()].elegido(),
       texto: !datos.word && texto.files[0] ? await texto.files[0].text() : '',
+      pide: encargo.pide(),
       ...datos,
     });
     await archivos();
+    estado.encargos[archivo] = encargo.texto();
     estado.vista = conIA.checked ? 'escritor' : vista;
     await abrir(archivo);
     await alCrear?.();
@@ -171,6 +192,7 @@ function dePoema(formas) {
     campo: el('div', {}, el('label', {}, 'Forma (se cambia cuando quieras)', forma)),
     comoSeParte:
       'Un .txt o .md, con cada verso en su línea. Una línea con # y un título, o con ***, empieza otro poema.',
+    elegirForma: (clave) => (forma.value = clave === 'libre' ? '' : clave),
     elegido: () => ({ datos: { forma: forma.value } }),
   };
 }

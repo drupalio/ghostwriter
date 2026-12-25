@@ -13,14 +13,14 @@ from ghostwriter.escritor.planificador import Planificador
 from ghostwriter.fuentes import respaldo
 from ghostwriter.lenguaje import generos, instrucciones, lectura
 from ghostwriter.lenguaje.modelo import ErrorGhost
+from ghostwriter.lenguaje.peticiones import CUANTO
 from ghostwriter.manuscrito import anotaciones
 from ghostwriter.textos.avisos import CLASES as DEL_TEXTO
 
 CORTADA = "Esta frase tiene una palabra cortada por la mitad y no se entiende: escríbela entera."
 DE_FUENTES = (respaldo.FALSO, respaldo.SIN_FUENTE)  # avisos que dicen en qué frase está el problema
 MUY_CORTA = 40  # palabras: el modelo se ha quedado a medias, salvo que se le pidieran pocas
-PALABRAS = 500  # las de una escena, si no se dice otra cosa
-VERSOS = 16  # los de un poema, si no lo dice su forma
+PALABRAS, VERSOS = CUANTO["palabras"][-1], CUANTO["versos"][-1]  # los de una parte, si no se dice otra cosa
 SIN_CAMBIOS = "la IA no ha cambiado nada: prueba a pedirlo de otra manera, más concreta"
 
 

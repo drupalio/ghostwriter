@@ -12,17 +12,16 @@ import re
 from ghostwriter.arnes import respuestas, texto
 from ghostwriter.escritor import encargo, oficios, retoques
 from ghostwriter.escritor.borrador import NOMBRE, Borrador, Original, exigir_en_blanco
-from ghostwriter.escritor.escritor import PALABRAS, VERSOS, Escritor
+from ghostwriter.escritor.escritor import Escritor
 from ghostwriter.escritor.estado import ERROR, ESPERA, PARADA, PARADAS, PENSANDO, Estado
 from ghostwriter.escritor.modelo import Modelo
 from ghostwriter.escritor.planificador import Idea, Propuesta
 from ghostwriter.lenguaje import frases, lectura, sintaxis
 from ghostwriter.lenguaje.modelo import ErrorGhost
+from ghostwriter.lenguaje.peticiones import CUANTO
 from ghostwriter.manuscrito import anotaciones
 from ghostwriter.textos import lo_pedido
 
-# Lo que se puede elegir en la app, si su clase no dice otra cosa: (mínimo, máximo, lo normal)
-CUANTO = {"partes": (1, 40, 6), "palabras": (50, 3000, PALABRAS), "versos": (3, 80, VERSOS)}
 # Lo que pide que lo lea el autor aunque haya dicho «sigue mientras no dudes»: el texto no cuenta lo que dice el plan, o
 # cuenta algo que no estaba previsto; en un ensayo, algo que la fuente quizá no dice. Lo demás son mejoras de estilo.
 SON_DUDAS = {"auditor", "sin anotar", "no lo apoya", "sin fuente"}

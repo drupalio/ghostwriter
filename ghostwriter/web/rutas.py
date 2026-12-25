@@ -80,6 +80,7 @@ def acciones(taller, por_pasos):
 
     return {
         # escribir
+        "/api/encargo": taller.encargos.proponer,
         "/api/crear": taller.historias.crear,
         "/api/cambiar": taller.cambios.cambiar,
         "/api/como": taller.historias.cambiar_como,
