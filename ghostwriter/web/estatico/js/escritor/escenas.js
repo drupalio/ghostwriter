@@ -1,7 +1,7 @@
 /** Las escenas que ha escrito la IA y esperan tu aprobación: se leen, se corrigen ahí mismo o se piden de otra forma. */
 
 import { el, plural } from '../base/dom.js';
-import { conSuNombre, segunGenero } from '../base/genero.js';
+import { conSuNombre, enVozAlta, segunGenero } from '../base/genero.js';
 import { confirmarDescarte, crecer, decidirSobre, pieDeDecidir } from './decidir.js';
 
 /**
@@ -57,7 +57,7 @@ const DICHO = {
     avisos: 'No cumple su forma',
     cuenta: 'El plan le pide',
     unidad: ['verso', 'versos'],
-    cuantas: (texto) => texto.split('\n').filter((linea) => linea.trim()).length,
+    cuantas: (texto) => texto.split('\n').filter((linea) => linea.trim() && !/^\s*\[.*\]\s*$/.test(linea)).length,
   },
 };
 
@@ -86,7 +86,10 @@ function unaEscena(parte, textos, { hacer, corregir }, varias) {
     } = parte,
     cuantas = el('small', {}),
     dicho = segunGenero(DICHO),
-    contar = () => (cuantas.textContent = plural(dicho.cuantas(area.value), ...dicho.unidad)),
+    contar = () => {
+      const son = dicho.cuantas(area.value);
+      cuantas.textContent = [plural(son, ...dicho.unidad), enVozAlta(son)].filter(Boolean).join(' · ');
+    },
     area = el('textarea', {
       class: 'es-prosa',
       'aria-label': conSuNombre(`Texto de la escena ${escena}`),

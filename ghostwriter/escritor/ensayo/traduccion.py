@@ -17,6 +17,8 @@ class Traduccion:
     """El plan en lenguaje .ghost, con lo que está mal en él dicho de forma que el modelo lo pueda corregir. Lo que el
     autor ya había declarado (fuentes, notas, tesis, ideas) se queda como estaba."""
 
+    MARGEN = 0  # cuántas secciones puede haber de más o de menos sobre las que se piden
+
     def __init__(self, plan, idea, modelo, pedidas=None):
         """`pedidas`: cuántas secciones se pidieron, si se pidió un número."""
         self.plan = plan if isinstance(plan, dict) else {}
@@ -59,16 +61,23 @@ class Traduccion:
         self._exigir_cifras(tesis, range(1, len(self.lista) + 1), "La tesis")
         return tesis or "?"
 
+    def por_capitulos(self):
+        """[(el título de su capítulo, la sección)]. Un ensayo no los tiene."""
+        return [(None, seccion) for seccion in self.plan.get("secciones") or []]
+
     def _secciones(self, pedidas):
-        secciones = self.plan.get("secciones") or []
+        secciones = self.por_capitulos()
         if not secciones:
             self.errores.append("El plan no tiene secciones.")
-        if pedidas and secciones and len(secciones) != pedidas:
+        if pedidas and secciones and abs(len(secciones) - pedidas) > self.MARGEN:
             self.errores.append(f"El plan tiene {len(secciones)} secciones y tienen que ser {pedidas}.")
         self.hay_de_sobra = len(self.lista) >= MINIMO * len(secciones)
-        for n, seccion in enumerate(secciones, 1):
+        previo = None
+        for n, (capitulo, seccion) in enumerate(secciones, 1):
             titulo = _linea(seccion.get("titulo"), 120) or f"Sección {n}"
-            self.de_secciones += ["", f'escena {n} "{titulo}"']
+            abre = [f'capitulo "{capitulo}"'] if capitulo and capitulo != previo else []
+            self.de_secciones += ["", *abre, f'escena {n} "{titulo}"']
+            previo = capitulo
             que_cuenta = _linea(seccion.get("que_cuenta"), 600)
             if que_cuenta:
                 self.de_secciones.append(f"  # qué pasa: {que_cuenta}")
@@ -77,13 +86,20 @@ class Traduccion:
                 self.errores.append(f"La sección «{titulo}» no tiene ninguna idea.")
             usadas = [numero for idea in ideas for numero in self._numeros(idea, titulo)]
             self._exigir_cifras(que_cuenta, usadas, f"Lo que cuenta la sección «{titulo}»")
-            if ideas and len(set(usadas)) < MINIMO and self.hay_de_sobra:
-                self.errores.append(
-                    f"La sección «{titulo}» solo tiene {len(set(usadas))} notas: con tan poco se queda en palabras. Dale "
-                    f"al menos {MINIMO}, aunque sea con otra idea."
-                )
+            if ideas and self.hay_de_sobra:
+                self._exigir_notas(titulo, len(set(usadas)))
             for idea in ideas:
                 self.de_secciones.append(f"  debe sostiene {self._idea(idea, titulo)}")
+
+    def _exigir_notas(self, titulo, cuantas):
+        """Sin ninguna, la sección se queda en palabras. Con pocas solo sale corta: que lo decida el autor."""
+        if cuantas == 0:
+            self.errores.append(f"La sección «{titulo}» no tiene ninguna nota: apoya sus ideas en las que te he dado.")
+        elif cuantas < MINIMO:
+            self.dudas.append(
+                f"La sección «{titulo}» solo tiene una nota, y saldrá corta. Dale otra, aunque sea con otra idea, o júntala "
+                "con la de al lado."
+            )
 
     def _idea(self, idea, titulo):
         """El nombre de la idea. Si es nueva, se declara."""

@@ -22,6 +22,7 @@ const DE_ESCENA = [
   'soliloquio',
   'propio',
   'licencia',
+  'estribillo',
   'mas',
 ];
 

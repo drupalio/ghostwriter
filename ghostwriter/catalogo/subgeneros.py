@@ -39,6 +39,7 @@ DE_NOVELA = (
         "novela",
         "Una pregunta desde el principio, pistas a la vista y una respuesta al final.",
         es="una novela de misterio",
+        se_dice=("novela negra", "novela policíaca"),
         reglas=(
             _al_planear(
                 "misterio",
@@ -263,6 +264,40 @@ DE_ENSAYO = (
         ),
     ),
 )
+DE_TESIS = (
+    Clase(
+        "fin-de-carrera",
+        "Trabajo de fin de grado o de máster",
+        "tesis",
+        "Más corto que una tesis, y con una pregunta más pequeña.",
+        es="un TFG",
+        se_dice=("TFM", "trabajo de fin de grado", "trabajo de fin de máster", "trabajo de fin de carrera"),
+        valores={"partes": 6},
+        reglas=(
+            _al_planear(
+                "fin-de-carrera",
+                "La pregunta es pequeña: se puede contestar entera con estos documentos y no pide otros.",
+            ),
+        ),
+    ),
+    Clase(
+        "revision",
+        "Revisión bibliográfica",
+        "tesis",
+        "Qué se sabe de un tema: en qué coinciden tus documentos y en qué no.",
+        es="una revisión bibliográfica",
+        reglas=(
+            _al_planear(
+                "revision", "Cada capítulo es una cuestión y reúne lo que dicen de ella varios documentos, no uno solo."
+            ),
+            _al_escribir(
+                "quien-dice-que",
+                "Di quién dice cada cosa, en qué coinciden los documentos y en qué no se ponen de acuerdo.",
+                anula=("opinion-es-opinion",),  # aquí las opiniones son de los documentos
+            ),
+        ),
+    ),
+)
 DE_POEMA = (  # la forma es otra cosa: una elegía puede ser un soneto
     Clase(
         "oda",
@@ -291,6 +326,65 @@ DE_POEMA = (  # la forma es otra cosa: una elegía puede ser un soneto
         ),
     ),
 )
+DE_CANCION = (
+    Clase(
+        "corrido",
+        "Corrido",
+        "cancion",
+        "Cuenta un suceso, con su día, su lugar y sus nombres. No lleva estribillo.",
+        es="un corrido",
+        parte=("corrido", "corridos"),
+        masculino=True,
+        valores={"versos": 24},
+        reglas=(
+            _al_planear(
+                "corrido", "Es un suceso contado en orden: cuándo, dónde y a quién le pasó, qué hizo y cómo acabó."
+            ),
+            _al_escribir(
+                "como-testigo",
+                "Lo cuenta un testigo: la primera estrofa dice el día, el lugar y el nombre; las demás, lo que pasó, en orden; "
+                "la última se despide.",
+                anula=("el-estribillo", "cada-estrofa-avanza"),
+            ),
+            _al_escribir(
+                "como-paso",
+                "Los hechos son los del encargo: quien se salva, se salva; quien muere, muere; y no se añade a nadie más.",
+            ),
+        ),
+    ),
+    Clase(
+        "nana",
+        "Nana",
+        "cancion",
+        "Para dormir a un niño: versos cortos y palabras que se repiten.",
+        es="una nana",
+        se_dice=("canción de cuna",),
+        parte=("nana", "nanas"),
+        valores={"versos": 12},
+        reglas=(
+            _al_escribir(
+                "arrulla",
+                "Le habla al niño para que se duerma: repite palabras, todo va más despacio cada vez y nada da miedo.",
+            ),
+        ),
+    ),
+    Clase(
+        "himno",
+        "Himno",
+        "cancion",
+        "Para cantarlo muchos a la vez: un equipo, un colegio, un pueblo.",
+        es="un himno",
+        parte=("himno", "himnos"),
+        masculino=True,
+        reglas=(
+            _al_escribir(
+                "nosotros",
+                "Habla de «nosotros»: de dónde somos, qué hacemos juntos y qué no vamos a dejar de hacer. El estribillo se "
+                "puede gritar.",
+            ),
+        ),
+    ),
+)
 DE_CARTA = (
     Clase(
         "reclamacion",
@@ -298,6 +392,7 @@ DE_CARTA = (
         "carta",
         "Algo ha salido mal y pides que lo arreglen.",
         es="una reclamación",
+        se_dice=("carta de reclamación", "queja"),
         reglas=(
             _al_escribir(
                 "lo-que-paso-en-orden",
@@ -312,6 +407,7 @@ DE_CARTA = (
         "carta",
         "Pides algo a quien puede dártelo: una ayuda, un permiso, un trabajo.",
         es="una carta de solicitud",
+        se_dice=("solicitud",),
         reglas=(
             _al_escribir(
                 "por-que-a-mi",
@@ -326,6 +422,7 @@ DE_CARTA = (
         "carta",
         "Breve, con su asunto.",
         es="un correo",
+        se_dice=("email", "correo electrónico"),
         parte=("correo", "correos"),
         masculino=True,
         valores={"palabras": 120, "registro": "correcto y cercano"},
@@ -388,6 +485,7 @@ DE_ARTICULO = (
         "Una columna: dices lo que piensas y por qué.",
         usa=(ARGUMENTAR,),
         es="un artículo de opinión",
+        se_dice=("columna de opinión",),
         valores={"voz": "en primera persona"},
         reglas=(
             _al_planear(
@@ -416,4 +514,158 @@ DE_ARTICULO = (
         ),
     ),
 )
-SUBGENEROS = (*DE_NOVELA, *DE_RELATO, *DE_ENSAYO, *DE_POEMA, *DE_CARTA, *DE_MANUAL, *DE_ARTICULO)
+DE_NOTICIA = (
+    Clase(
+        "cronica",
+        "Crónica",
+        "noticia",
+        "Lo que pasó, en orden y con los detalles de quien estuvo allí.",
+        es="una crónica",
+        valores={"palabras": 400},
+        reglas=(
+            _al_escribir(
+                "como-si-estuvieras",
+                "Cuéntalo en el orden en que pasó, con lo que se vio y se oyó. Si el autor no ha dado un detalle, no lo pongas.",
+                anula=("de-mas-a-menos", "sigue", "algo-nuevo"),
+            ),
+        ),
+    ),
+    Clase(
+        "comunicado",
+        "Nota de prensa",
+        "noticia",
+        "La escribe quien da la noticia (tu empresa, tu asociación) para que la publiquen los periodistas.",
+        es="una nota de prensa",
+        se_dice=("comunicado",),
+        parte=("nota", "notas"),
+        reglas=(
+            _al_escribir(
+                "a-quien-llamar",
+                "Acaba con una línea de contacto: «Contacto: » y a quién llamar o escribir para saber más.",
+                obliga=True,
+                molde="La última línea, aparte: «Contacto: » y el nombre, el teléfono o el correo. Lo que no esté en los "
+                "datos, entre corchetes: [teléfono].",
+                se_ve="una línea de contacto",
+            ),
+        ),
+    ),
+)
+DE_DISCURSO = (
+    Clase(
+        "brindis",
+        "Brindis",
+        "discurso",
+        "Un minuto, una historia y una copa en alto.",
+        es="un brindis",
+        parte=("brindis", "brindis"),
+        masculino=True,
+        valores={"palabras": 130},
+        reglas=(
+            _al_escribir(
+                "la-copa",
+                "Cuenta una sola cosa que os haya pasado y acaba brindando: la última frase dice por qué o por quién.",
+                obliga=True,
+                molde="La primera línea es el saludo. Después, lo que os pasó, contado en un párrafo. La última frase, aparte, es "
+                "el brindis: empieza por «Brindo por» o «Por».",
+                se_ve="un brindis al final",
+            ),
+        ),
+    ),
+    Clase(
+        "homenaje",
+        "Homenaje o despedida",
+        "discurso",
+        "Palabras para alguien que se jubila, que cumple años o que ya no está.",
+        es="un discurso de homenaje",
+        se_dice=("homenaje",),
+        reglas=(
+            _al_escribir(
+                "se-ve-como-es",
+                "Que se vea cómo es esa persona por dos o tres cosas de las que cuenta el autor. Lo que él no cuenta, ni lo hizo ni "
+                "lo dijo. Ningún elogio que valga para cualquiera.",
+            ),
+        ),
+    ),
+    Clase(
+        "agradecimiento",
+        "Agradecimiento",
+        "discurso",
+        "Recoges un premio o cierras algo, y das las gracias.",
+        es="un discurso de agradecimiento",
+        valores={"palabras": 200},
+        reglas=(
+            _al_escribir(
+                "gracias-por-que",
+                "A cada persona se le dan las gracias por su nombre y por algo concreto que ha hecho, nunca en una lista de "
+                "nombres.",
+            ),
+        ),
+    ),
+)
+DE_ANUNCIO = (
+    Clase(
+        "redes",
+        "Publicación para redes",
+        "anuncio",
+        "Muy corta: se lee en diez segundos.",
+        es="una publicación para redes sociales",
+        se_dice=("tuit", "post de Instagram", "post de Facebook", "post de LinkedIn", "publicación de Instagram"),
+        parte=("publicación", "publicaciones"),
+        fija={"palabras": Entre(5, 70)},
+        valores={"palabras": 45},
+        reglas=(
+            _al_escribir(
+                "la-primera-linea-sola", "La primera línea se entiende sola: es lo único que se ve antes de «ver más»."
+            ),
+        ),
+    ),
+    Clase(
+        "web",
+        "Página web",
+        "anuncio",
+        "La portada de tu web o la página de un servicio.",
+        es="un texto para una página web",
+        se_dice=("página web",),
+        parte=("página", "páginas"),
+        valores={"palabras": 150},
+        reglas=(
+            _al_escribir(
+                "que-haces-y-para-quien",
+                "La primera línea dice qué haces y para quién. Debajo, tres motivos para elegirte, sacados de los datos, cada "
+                "uno en su línea y con un guion delante.",
+            ),
+        ),
+    ),
+    Clase(
+        "empleo",
+        "Oferta de empleo",
+        "anuncio",
+        "Buscas a alguien para un puesto.",
+        es="una oferta de empleo",
+        se_dice=("oferta de trabajo",),
+        parte=("oferta", "ofertas"),
+        valores={"palabras": 180},
+        reglas=(
+            _al_escribir(
+                "que-se-hace-y-que-se-cobra",
+                "Di por este orden el puesto y dónde es, qué se hace en un día normal, qué hace falta saber, qué se ofrece y "
+                "cómo apuntarse. El sueldo y el horario, siempre: si no están en los datos, [sueldo] y [horario]. De la edad, "
+                "el sexo y el aspecto no se habla.",
+            ),
+        ),
+    ),
+)
+SUBGENEROS = (
+    *DE_NOVELA,
+    *DE_RELATO,
+    *DE_ENSAYO,
+    *DE_TESIS,
+    *DE_POEMA,
+    *DE_CANCION,
+    *DE_CARTA,
+    *DE_MANUAL,
+    *DE_ARTICULO,
+    *DE_NOTICIA,
+    *DE_DISCURSO,
+    *DE_ANUNCIO,
+)

@@ -76,7 +76,7 @@ def _medidas(dicho, genero):
         cuantos, dice = dicho["capítulos"]
         partes = (cuantos * (ESCENAS_POR_CAPITULO if genero.cuenta else 1), dice)
     pide = {"partes": (round(partes[0]), partes[1])} if partes else {}
-    if largo := cantidades.en_palabras(dicho):
+    if largo := cantidades.en_palabras(dicho, genero.se_oye):
         _repartir(largo, pide, suya)
     tope = CUANTO["partes"][1]
     if pide.get("partes", (0,))[0] > tope:

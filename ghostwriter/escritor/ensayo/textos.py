@@ -72,11 +72,11 @@ piden una recomendación, di de cuál de ellas sale.
 CONSERVA = "lo que sostiene, las pruebas y sus números entre corchetes"
 
 
-def encargar(idea):
-    """El tema y las notas, contados al que planea."""
+def encargar(idea, repartidas=""):
+    """El tema y las notas, contados al que planea. `repartidas`: entre cuántos capítulos van las secciones."""
     historia = lectura.leer(idea.ghost)
     lineas = [f"El título: «{idea.titulo}»."] if idea.titulo else []
-    lineas += [f"El tema: {idea.texto}", f"Tendrá {idea.escenas} secciones."]
+    lineas += [f"El tema: {idea.texto}", f"Tendrá {idea.escenas} secciones{repartidas}."]
     if historia.tesis:
         lineas.append(f"La tesis ya la ha decidido el autor, no la cambies: «{historia.tesis}».")
     if historia.ideas:

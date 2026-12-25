@@ -1,4 +1,4 @@
-"""El plan de una carta, un manual o un artículo (un JSON), llevado al lenguaje .ghost."""
+"""El plan de lo que sale de los datos del autor (una carta, una noticia, un anuncio…), del JSON al lenguaje .ghost."""
 
 from __future__ import annotations
 

@@ -8,15 +8,17 @@ import json
 import pytest
 from test_por_pasos import Banco, como
 
+from ghostwriter.arnes.arnes import Arnes
 from ghostwriter.arnes.plan import con_lo_del_autor
 from ghostwriter.escritor.ensayo import lectura as leer_documentos
 from ghostwriter.escritor.ensayo import marcas, pedido
 from ghostwriter.escritor.ensayo.textos import ELEGIDAS
 from ghostwriter.escritor.ensayo.traduccion import Traduccion
-from ghostwriter.escritor.modelo import FRASES
+from ghostwriter.escritor.escritor import Escritor
+from ghostwriter.escritor.modelo import FRASES, Modelo
 from ghostwriter.escritor.planificador import Idea
 from ghostwriter.ia import ollama
-from ghostwriter.lenguaje import lectura
+from ghostwriter.lenguaje import generos, lectura
 from ghostwriter.lenguaje.modelo import ErrorGhost
 from ghostwriter.manuscrito import anotaciones
 from ghostwriter.revision import auditor_de_fuentes, segunda_opinion
@@ -59,7 +61,7 @@ UNA = (
     "perdida ya está pagada, tratada y bombeada cuando se escapa."
 )
 DOS = (
-    "Traer agua nueva no cierra ningún agujero: el trasvase no reduce las pérdidas [2]. Costaría 95 millones de euros "
+    "Según el técnico, traer agua nueva no cierra ningún agujero: el trasvase no reduce las pérdidas [2]. Costaría 95 millones de euros "
     "[1]. Cabe pensar que ese dinero luciría más en los barrios de tuberías viejas, donde las averías se repiten cada "
     "invierno y los vecinos ya saben de memoria el teléfono del servicio."
 )
@@ -187,12 +189,17 @@ def test_el_plan_se_escribe_en_el_lenguaje_del_ensayo(idea):
         (lambda s: s[0]["ideas"][0].update(idea="Las fugas"), "es un tema, no una afirmación"),
         (lambda s: s[0].update(ideas=[]), "no tiene ninguna idea"),
         (lambda s: s[1]["ideas"].append(s[0]["ideas"][0]), "está en dos secciones"),
-        (lambda s: s[0]["ideas"][0].update(notas=[1]), "solo tiene 1 nota"),
+        (lambda s: s[0]["ideas"][0].update(notas=[]), "no tiene ninguna nota"),
         (lambda s: s.pop(), "tiene 1 secciones y tienen que ser 2"),
     ],
 )
 def test_lo_que_esta_mal_en_el_plan_se_le_dice_al_modelo(idea, cambio, dice):
     assert any(dice in error for error in Traduccion(cambiado(cambio), idea, "m", 2).errores)
+
+
+def test_una_seccion_con_una_sola_nota_sale_corta_pero_no_para_el_plan(idea):
+    traduccion = Traduccion(cambiado(lambda s: s[0]["ideas"][0].update(notas=[1])), idea, "m", 2)
+    assert traduccion.errores == [] and "«Lo que se pierde» solo tiene una nota" in traduccion.dudas[0]
 
 
 def test_repetir_notas_en_dos_secciones_es_una_duda_y_no_tumba_el_plan(idea):
@@ -228,7 +235,8 @@ def historia(idea):
 
 
 def test_las_marcas_van_y_vuelven(historia):
-    anotado = marcas.a_citas(historia, "2", "No reduce las pérdidas [2]. Cuesta mucho [1, 2]. Eso creo [propio].")
+    escrito = "No reduce las pérdidas [2]. Cuesta mucho [1, 2]. Eso creo [propio]."
+    anotado = marcas.a_citas(historia, "2", escrito, del_autor=True)
     assert anotado == ("No reduce las pérdidas[[cita acta-2]]. Cuesta mucho[[cita acta-1 acta-2]]. Eso creo[[propio]].")
     assert marcas.a_marcas(historia, "2", anotado + "\n\n:: sostiene trasvase-arregla") == (
         "No reduce las pérdidas [2]. Cuesta mucho [1, 2]. Eso creo [propio]."
@@ -248,6 +256,49 @@ def test_un_dato_sin_marca_que_solo_esta_en_una_prueba_sale_de_ella(historia):
         "Son 95 millones de euros[[cita acta-1]]. Es mucho."
     )
     assert "cita" not in marcas.a_citas(historia, "2", "Son 96 millones de euros.")  # ese no está: lo dirá el respaldo
+    assert marcas.a_citas(historia, "2", "Se pierde el 31 %.") == "Se pierde el 31 %[[cita informe-1]]."  # de la 1
+
+
+@pytest.mark.parametrize(
+    "escribe, queda",
+    [
+        ("El trasvase no arregla nada [2].", "Según «Acta del pleno», el trasvase no arregla nada[[cita acta-2]]."),
+        ("El trasvase no arregla nada. [2]", "Según «Acta del pleno», el trasvase no arregla nada[[cita acta-2]]."),
+        ("Marta lo niega [2].", "Según «Acta del pleno», Marta lo niega[[cita acta-2]]."),
+        ("El técnico explicó que no [2].", "El técnico explicó que no[[cita acta-2]]."),
+        ("El trasvase cuesta 95 millones [1].", "El trasvase cuesta 95 millones[[cita acta-1]]."),
+        ("Es caro y no arregla nada [1, 2].", "Es caro y no arregla nada[[cita acta-1 acta-2]]."),
+    ],
+)
+def test_lo_que_solo_dice_alguien_sale_con_quien_lo_dice(historia, escribe, queda):
+    assert marcas.a_citas(historia, "2", escribe) == queda
+
+
+def test_la_idea_se_le_da_al_modelo_con_quien_la_dice(historia):
+    historia.ideas["trasvase-arregla"].notas[:] = ["acta-2"]
+    pide = pedido(historia, "", "2", {}, 400)
+    assert "- Según «Acta del pleno», " in pide
+
+
+def test_al_pulir_no_se_puede_perder_una_prueba(banco):
+    """La frase con la recomendación principal no gustaba al crítico, y desapareció con su cita."""
+    ensayista(banco)
+    banco.pide("empezar", idea=TEMA, escenas=2)
+    banco.aprobar(banco.pide("aprobar"))
+    escritor = Escritor(Arnes(banco.carpeta), "agua", Modelo(), decir=lambda dicho: None, genero=generos.ENSAYO)
+    borrador = escritor._borrador("1", escritor.prosas()["1"])
+    sin_ella = UNA.replace("El 31 % se pierde por fugas [1]. ", "")
+    assert escritor._estropea(borrador, sin_ella)
+    assert not escritor._estropea(borrador, UNA.replace("vieja", "antigua"))
+
+
+def test_lo_que_ya_dice_otra_seccion_se_quita_si_el_modelo_no_lo_cambia(banco):
+    repite = "Parece razonable empezar por ahí, porque el agua perdida ya está pagada, tratada y bombeada."
+    ensayista(banco, prosas=(UNA, f"{DOS} {repite}"))
+    banco.pide("empezar", idea=TEMA, escenas=2)
+    vista = banco.pide("aprobar")
+    vista = banco.aprobar(vista)
+    assert repite not in vista["por_aprobar"][0]["texto"] and "95 millones" in vista["por_aprobar"][0]["texto"]
 
 
 def test_no_se_piden_mas_palabras_que_las_que_dan_las_pruebas(historia):

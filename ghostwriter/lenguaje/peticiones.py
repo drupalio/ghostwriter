@@ -19,7 +19,7 @@ DE_TODO_EL_TEXTO = {"partes", "proposito"}
 TOPE = 100_000  # de lo que se cuenta
 # Lo que la IA escribe de una vez: (lo mínimo, lo máximo, lo normal si nadie dice otra cosa). Palabras y versos, los de
 # cada parte
-CUANTO = {"partes": (1, 40, 6), "palabras": (50, 3000, 500), "versos": (3, 80, 16)}
+CUANTO = {"partes": (1, 40, 6), "palabras": (20, 3000, 500), "versos": (3, 80, 16)}
 ESCENAS_POR_CAPITULO = 3
 
 

@@ -4,6 +4,7 @@ import { $ } from '../base/dom.js';
 import { estado } from '../base/estado.js';
 import { segunGenero } from '../base/genero.js';
 import { area } from './area.js';
+import { conEstribillos } from './estribillo.js';
 import { aHtml, conSaltos } from './markdown.js';
 import { preferencias } from './preferencias.js';
 
@@ -15,10 +16,13 @@ export function mostrarPrevia() {
 
 export function pintarPrevia() {
   if ($('ed-previa').hidden) return;
-  const preparado = segunGenero({ novela: (texto) => texto, ensayo: conLlamadas, poema: conSaltos, prosa: conSaltos });
+  const preparado = segunGenero({ novela: (texto) => texto, ensayo: conLlamadas, poema: enVerso, prosa: conSaltos });
   $('ed-previa').innerHTML = aHtml(preparado(estado.editor.md.texto));
   llevarPrevia();
 }
+
+/** Cada verso en su línea y, en una canción, el estribillo cada vez que se canta. */
+const enVerso = (texto) => conSaltos(conEstribillos(texto));
 
 /** En un ensayo, cada cita se ve como la llamada de la nota que tendrá al pie. */
 function conLlamadas(texto) {

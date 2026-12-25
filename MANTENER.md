@@ -136,6 +136,7 @@ explique, `nucleo.preguntar`. Si es algo que el libro debe, `nucleo.deber`.
 **Un subgénero** (como la fábula dentro del relato): una `Clase` en [subgeneros.py](ghostwriter/catalogo/subgeneros.py), con sus reglas al
 lado. Nada más: sale solo en la app, en la terminal y en lo que se le dice al modelo. Di solo lo que cambia respecto a su madre; lo demás lo hereda. Si sabe hacer algo que ya sabe otra, usa la misma capacidad en vez de repetir sus
 reglas. Para ver cómo queda, `python -m ghostwriter genero fabula`. Una clase sin nada propio no pasa las pruebas.
+Si la gente lo pide con otro nombre («un tuit», «un TFG»), ponlo en su `se_dice`: así, quien lo diga no depende de que el modelo acierte.
 
 **Una regla de escritura** («No expliques lo que ya se ve»): en [reglas.py](ghostwriter/catalogo/reglas.py), con los momentos en los que
 se le dice al modelo, y en la clase o la capacidad más general a la que le valga, en [arbol.py](ghostwriter/catalogo/arbol.py). Si el
@@ -151,7 +152,14 @@ carpeta en `escritor/` con su `Oficio` ([novela](ghostwriter/escritor/novela/__i
 para el siguiente está en [GENEROS.md](GENEROS.md).
 
 Antes de hacer un oficio nuevo, mira si vale el de [escritor/prosa](ghostwriter/escritor/prosa/__init__.py): escribe cualquier texto que
-salga solo de lo que cuenta el autor. La carta, el manual y el artículo son tres clases con reglas distintas y el mismo oficio.
+salga solo de lo que cuenta el autor. La carta, el manual, el artículo, la noticia, el discurso y el anuncio son seis clases con reglas
+distintas y el mismo oficio. Y si se parece a otro, tómalo y cambia solo lo suyo con `replace`:
+[tesis](ghostwriter/escritor/tesis/__init__.py) son los capítulos sobre el ensayo, y nada más.
+
+En «Nueva…» sale solo, en el grupo que toca según con qué se empieza (`Genero.empieza`). Lo que se le pregunta al autor va en `EMPEZAR` de
+[escritor.js](ghostwriter/web/estatico/js/escritor/escritor.js); sin eso, se le pregunta lo de su familia.
+
+**Algo que un anuncio no puede prometer** («gratis»): una línea en `PROMESAS` de [promesas.py](ghostwriter/textos/promesas.py).
 
 **Que el texto salga con una forma** (pasos numerados, un saludo): el `molde` de su regla, que se le repite al modelo lo último. Si el
 programa puede ver si está, su `se_ve`, con su función en `SE_VE` de [lo_pedido.py](ghostwriter/textos/lo_pedido.py).

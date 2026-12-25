@@ -20,11 +20,13 @@ from ghostwriter.terminal import principal
 def dice(monkeypatch):
     """Pone lo que contesta el modelo: si se sabe qué quiere, la clase que elige, por dónde baja y lo que pide."""
 
-    def poner(clase="novela", *, se_sabe=True, baja=None, **dichos):
+    def poner(clase="novela", *, se_sabe=True, es_historia=False, baja=None, **dichos):
         def sondear(pregunta, contexto, opciones, *_):
             de_que = {clasificar.QUE_ES.format(trozo=trozo): que for que, trozo in dichos.items()}
             if pregunta == clasificar.QUE_DICE:
                 elegida = 0 if se_sabe else 1
+            elif pregunta == clasificar.QUE_HACE:
+                elegida = 1 if es_historia else 0
             elif pregunta in de_que:
                 dice = {**clasificar.DIMENSION, "nada": clasificar.NADA}[de_que[pregunta]]
                 elegida = opciones.index(dice) if dice in opciones else len(opciones) - 1
@@ -66,6 +68,64 @@ def test_baja_por_el_arbol_desde_el_genero_de_la_que_elige(dice):
     assert clasificar.leer("un cuento").clase == "relato"
 
 
+@pytest.mark.parametrize(
+    "cuenta, clase",
+    [
+        ("una noticia de que abren la biblioteca", "noticia"),
+        ("Nota de prensa del festival", "comunicado"),
+        ("quiero escribir un discurso para la graduación", "discurso"),
+        ("la letra de una canción de amor", "cancion"),
+        ("una canción de cuna para mi sobrino", "nana"),
+        ("mi TFM, sobre riego por goteo", "fin-de-carrera"),
+        ("un tuit para avisar de que cerramos", "redes"),
+        ("dos cuentos sobre una carta", "relato"),  # manda lo que va delante
+    ],
+)
+def test_si_el_autor_dice_que_quiere_no_se_lo_pregunta_al_modelo(dice, cuenta, clase):
+    dice("terror")  # lo que elegiría el modelo
+    assert clasificar.leer(cuenta).clase == clase
+
+
+@pytest.mark.parametrize(
+    "cuenta", ["una carta de mi abuelo aparece en un cajón", "una receta de la abuela esconde un crimen"]
+)
+def test_si_lo_que_nombra_sale_en_la_historia_no_es_lo_que_pide(dice, cuenta):
+    dice("misterio", es_historia=True)
+    assert clasificar.leer(cuenta).clase == "novela"
+
+
+@pytest.mark.parametrize(
+    "cuenta", ["una carta para mi abuelo", "un anuncio: vendo el coche", "un cuento de un faro que se apaga"]
+)
+def test_hay_encargos_que_no_dejan_duda(dice, cuenta):
+    dice("novela", es_historia=True)  # el modelo diría que es una historia, pero no se le pregunta
+    assert clasificar.leer(cuenta).clase in ("carta", "anuncio", "relato")
+
+
+def test_si_es_una_historia_solo_se_elige_entre_las_que_cuentan_algo(dice, monkeypatch):
+    dice("novela", es_historia=True)
+    ofrecidas = []
+    pedir = ollama.pedir
+    monkeypatch.setattr(ollama, "pedir", lambda *a: ofrecidas.append(a[2]) or pedir(*a))
+    clasificar.leer("una carta llega con cuarenta años de retraso")
+    entre = ofrecidas[0]["properties"]["clase"]["enum"]
+    assert {"novela", "relato", "misterio"} <= set(entre) and not {"carta", "poema", "contrato"} & set(entre)
+
+
+def test_dos_clases_no_se_llaman_igual():
+    de_quien = {}
+    for nombre, clave in clasificar._como_se_llaman():
+        otra = de_quien.setdefault(nombre, clave)  # «Carta o correo» y el correo sí: gana la hija
+        madres = [clase.clave for clase in CATALOGO.linaje(clave)] if clave in CATALOGO.clases else []
+        assert otra in [clave, *madres], nombre
+        de_quien[nombre] = clave
+
+
+def test_de_lo_que_aun_no_se_sabe_escribir_tambien_vale_su_nombre(dice):
+    dice("carta")
+    assert clasificar.leer("el contrato de mi pintor").aun_no == "contrato"
+
+
 def test_en_un_poema_la_forma_va_aparte(dice):
     dice("soneto", baja="Elegía")
     leido = clasificar.leer("un soneto por mi abuela")
@@ -82,8 +142,8 @@ def test_si_no_se_sabe_que_quiere_no_se_inventa(dice):
 
 
 def test_lo_que_aun_no_se_escribe_se_dice(dice):
-    dice("noticia")
-    assert encargos.proponer(clasificar.leer("la noticia de la inauguración")) == {"aun_no": "una noticia"}
+    dice("contrato")
+    assert encargos.proponer(clasificar.leer("el contrato del alquiler")) == {"aun_no": "un contrato"}
     assert not set(AUN_NO) & set(CATALOGO.clases)  # al entrar en el árbol, se quita de la lista
 
 
@@ -214,8 +274,8 @@ def test_desde_la_terminal(dice, capsys):
     assert principal.main(["genero", "--para", "una fábula irónica sobre un burro"]) == 0
     dicho = capsys.readouterr().out
     assert "una fábula" in dicho and "Tono: irónica" in dicho and "genero fabula" in dicho
-    dice("noticia")
-    assert principal.main(["genero", "--para", "la noticia de la inauguración"]) == 1
+    dice("contrato")
+    assert principal.main(["genero", "--para", "el contrato del alquiler"]) == 1
     assert "Todavía no" in capsys.readouterr().out
 
 

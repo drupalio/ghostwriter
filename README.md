@@ -2,10 +2,11 @@
 
 Tú escribes la historia. El fantasma vigila que no se contradiga.
 
-Vale para una novela, un cuento, una fábula o un microrrelato. También para un [ensayo o un informe](#ensayos-e-informes),
-donde vigila que cada cita y cada dato salgan de tus documentos; para una [carta, un manual o un
-artículo](#cartas-manuales-y-artículos), donde vigila que no se invente datos tuyos; y para un [poema](#poemas), donde cuenta las
-sílabas y te busca rimas.
+Vale para una novela, un cuento, una fábula o un microrrelato. También para un [ensayo, una tesis o un
+informe](#ensayos-tesis-e-informes), donde vigila que cada cita y cada dato salgan de tus documentos; para lo que
+[escribe con lo que le cuentas](#cartas-manuales-noticias-discursos-y-anuncios) (una carta, un manual, una noticia, un discurso, un
+anuncio), donde vigila que no se invente nada tuyo; y para un [poema o una canción](#poemas-y-canciones), donde cuenta las sílabas
+y te busca rimas.
 
 ## Instalar en un Mac
 
@@ -133,9 +134,9 @@ en una que sigue un Word.
 En un Mac con chip de Apple, un plan tarda alrededor de un minuto y una escena de 400 palabras, entre tres y cinco. Con un
 modelo de este tamaño, lo que sale es un primer borrador: coherente, pero de prosa plana. Cuenta con reescribirlo.
 
-### Ensayos e informes
+### Ensayos, tesis e informes
 
-En **Nueva…**, elige «Ensayo», si defiendes algo, o «Informe», si cuentas lo que hay. Añade tus documentos: Word, PDF o texto. Se copian en la carpeta `fuentes`, junto a
+En **Nueva…**, elige «Ensayo», si defiendes algo; «Tesis», si además va por capítulos; o «Informe», si cuentas lo que hay. Añade tus documentos: Word, PDF o texto. Se copian en la carpeta `fuentes`, junto a
 tu ensayo, y no salen de tu equipo. Quedan cuatro pestañas: **Escribir · Escribir con IA · Secciones · Fuentes**.
 
 1. **Fuentes.** En un ensayo, escribe qué quieres demostrar. Selecciona una frase de un documento y pulsa «Copiar como nota»: esa frase es lo
@@ -149,7 +150,8 @@ tu ensayo, y no salen de tu equipo. Quedan cuatro pestañas: **Escribir · Escri
    como tiene que salir: Ghostwriter no la adivina.
 
 Lo que comprueba sin IA, y es seguro: que cada nota esté tal cual en su documento, que lo que va entre comillas sea literal y
-que cada cifra lleve una cita, o tu «lo digo yo», y salga en ella. Lo que solo opina la IA, con «Revisar con IA», y es un
+que cada cifra lleve una cita, o tu «lo digo yo», y salga en ella. También avisa si das por probado algo que en el documento solo
+afirma una persona («el concejal asegura que…») o si pones algo en boca de un documento sin citarlo. Lo que solo opina la IA, con «Revisar con IA», y es un
 aviso: si la fuente apoya de verdad lo que dices, y si das algo por cierto sin citarlo.
 
 Lo que no hace: no ve las cifras escritas con letras («un tercio»), no lee un PDF escaneado, porque no tiene texto, y no sabe
@@ -158,10 +160,10 @@ si tus documentos dicen la verdad. Para leer un PDF fuera de un Mac hace falta `
 En un Mac con chip de Apple, el plan de un ensayo con tres documentos cortos tarda entre uno y cinco minutos: los lee, y si
 algo no cuadra lo vuelve a pensar. Con documentos largos tarda más.
 
-### Cartas, manuales y artículos
+### Cartas, manuales, noticias, discursos y anuncios
 
-En **Nueva…**, elige «Carta o correo», «Manual o instrucciones» o «Artículo», y su tipo: reclamación, solicitud, correo, receta,
-artículo de opinión… Quedan tres pestañas: **Escribir · Escribir con IA** y la de sus partes.
+En **Nueva…**, elige qué es, y su tipo: reclamación, correo, receta, artículo de opinión, crónica, nota de prensa, brindis, homenaje,
+oferta de empleo, publicación para redes… Quedan tres pestañas: **Escribir · Escribir con IA** y la de sus partes.
 
 - **Tus datos.** Nombres, fechas, cantidades: lo único que la IA puede dar por cierto. Salen de lo que cuentas en la idea, y añades o
   quitas los que quieras a la derecha del texto.
@@ -171,12 +173,20 @@ artículo de opinión… Quedan tres pestañas: **Escribir · Escribir con IA** 
   de electricidad ni de cocina. En las pruebas escribió instrucciones para cambiar un enchufe que eran peligrosas, y muy seguro de sí.
 - **En un artículo**, avisa de las cifras, las fechas y los nombres que no son tuyos. Lo demás que dé por cierto te lo señala para que lo compruebes.
 
+- **En una noticia o un discurso**, avisa también de lo que alguien dice entre comillas si no lo has contado tú.
+- **En un discurso**, debajo del texto ves cuánto dura en voz alta. Al pedirlo en **Nueva…** puedes decir los minutos: «un brindis de dos
+  minutos».
+- **En un anuncio**, avisa de lo que promete sin que lo hayas dicho: «gratis», «garantizado», «los mejores», «últimas plazas».
+
+Una noticia, una carta o un anuncio salen tan largos como dan de sí tus datos: con tres datos, tres frases. Si quieres más, cuenta más.
+
 Lo que se comprueba sin IA son las cifras, las fechas («en septiembre», «el curso anterior»), los nombres, las direcciones y los huecos.
-Lo demás que se dé por cierto («desde hace varios años») lo mira la IA, y se le escapan cosas: lee la carta antes de mandarla.
+Lo demás que se dé por cierto («desde hace varios años», «con la participación de todo el barrio») lo mira la IA, y se le escapan cosas:
+lee el texto entero antes de mandarlo o publicarlo.
 
 Una carta tarda alrededor de un minuto. Al exportarla, cada renglón va en su sitio y su título no sale: es solo para ti.
 
-### Poemas
+### Poemas y canciones
 
 En **Nueva…**, elige «Poema» y su forma: soneto, romance, haiku, décima, copla, lira… o verso libre. La forma se cambia cuando
 quieras. Quedan tres pestañas: **Escribir · Escribir con IA · Poemas**. Un libro de poemas es una historia con varios.
@@ -197,6 +207,13 @@ varias maneras: si el tuyo mide lo que toca con una pausa o una diéresis, lo da
 En un Mac con chip de Apple, un poema en verso libre tarda menos de medio minuto; con medida y rima, unos cuarenta segundos por
 verso, así que un soneto se lleva entre diez y doce minutos. El verso libre es lo que mejor le sale. Con rima, la medida cuadra casi
 siempre, pero algunos versos salen forzados: cuenta con reescribirlos.
+
+**Una canción** es lo mismo, con un estribillo. Pon el cursor en la estrofa que se repite y pulsa **Estribillo**: encima sale
+`[Estribillo]`. Donde se vuelva a cantar, pulsa otra vez y basta con esa línea. Al exportar sale entero cada vez, y si lo cambias, cambia
+en todas partes. Un corrido no lo lleva.
+
+La IA escribe la letra entera en menos de un minuto. **Rima poco**: si quieres rima y medida, elige una forma, como la copla; tarda lo que un
+poema y pierde bastante el hilo.
 
 ### El análisis de la prosa
 
@@ -669,7 +686,7 @@ Antes de las escenas:
 
 | Línea | Significado |
 |---|---|
-| `genero terror` | Qué clase de texto es: `novela`, `relato`, `ensayo`, `informe`, `carta`, `manual`, `articulo`, `poema` o [uno de sus tipos](GENEROS.md#de-lo-general-a-lo-particular). Va en la primera línea; sin ella, es una novela. Las órdenes de los que no son novelas están en [GENEROS.md](GENEROS.md#el-lenguaje-de-un-ensayo) |
+| `genero terror` | Qué clase de texto es: `novela`, `relato`, `ensayo`, `tesis`, `informe`, `carta`, `manual`, `articulo`, `noticia`, `discurso`, `anuncio`, `poema`, `cancion` o [uno de sus tipos](GENEROS.md#de-lo-general-a-lo-particular). Va en la primera línea; sin ella, es una novela. Las órdenes de los que no son novelas están en [GENEROS.md](GENEROS.md#el-lenguaje-de-un-ensayo) |
 | `pide tono "irónico"` | Cómo quieres el texto: `tono`, `voz`, `estilo`, `registro`, `proposito`, `palabras`… Dentro de una escena, solo para ella |
 | `historia "título"` · `manuscrito "valdemora.md"` | Título y texto donde se buscan las citas |
 | `personaje Marta [nace 1992-05-02]` | La fecha puede ser año, mes o día, o aproximada: `nace hacia 1992` |

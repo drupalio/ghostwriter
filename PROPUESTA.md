@@ -1,7 +1,7 @@
 # Propuesta: escribir de lo general a lo particular
 
-Responde al requerimiento «Motor de escritura General-to-Specific». **Estado: hechas las cinco fases.** Lo que queda para después está al final
-del plan de migración.
+Responde al requerimiento «Motor de escritura General-to-Specific». **Estado: hechas seis fases de ocho.** Lo que queda está en el plan de
+migración.
 Los números salen del código de antes de empezar (commit `f91d41f`) y de un prototipo desechable, hecho fuera del proyecto y probado con el
 modelo local (qwen3:8b).
 
@@ -209,7 +209,7 @@ ensayo expositivo. Por eso **nunca decide solo**: la clase sale en «Nueva…»,
 
 ## 7. Plan de migración
 
-Cinco fases. Cada una acaba con todas las pruebas pasando y se puede usar sin esperar a la siguiente.
+Ocho fases; las tres últimas se añadieron al acabar la quinta. Cada una acaba con todas las pruebas pasando y se puede usar sin esperar a la siguiente.
 
 | Fase | Qué se hace | Qué notas tú |
 |---|---|---|
@@ -218,6 +218,9 @@ Cinco fases. Cada una acaba con todas las pruebas pasando y se puede usar sin es
 | **3. Subgéneros** (hecha) | Los de novela, relato, ensayo y poesía. `genero fabula`, `pide`, conflictos y crítico. En la página, una tarjeta «Así se va a escribir» con cada valor y su origen | Lo eliges y lo ves |
 | **4. Clasificación** (hecha) | «Cuenta qué quieres» y propone la clase | No hace falta saber el nombre del género |
 | **5. Prosa general** (hecha) | Un oficio de prosa sin fichas ni fuentes: carta, manual, artículo. El informe se separa del ensayo | Géneros nuevos sin motor nuevo |
+| **6. Cinco tipos más** (hecha) | Noticia, discurso, anuncio, canción y tesis, sobre lo que ya hay | Los eliges en «Nueva…» |
+| **7. Los que piden algo propio** | Contrato, guion y biografía, con sus fichas y sus comprobaciones | Tres géneros más |
+| **8. Que escriba mejor** | Artículos y manuales, un modelo local más grande, y publicar | Una versión nueva para descargar |
 
 **Lo que salió en la fase 3**, con fábulas, microrrelatos, un relato, una elegía y un cuento de terror escritos por la IA y leídos enteros:
 
@@ -247,7 +250,54 @@ personajes pasa a depender de la capacidad de narrar, y así vale también para 
 Lo que sigue flojo es del modelo: las cartas y los correos se pueden mandar con pocos retoques; los artículos dan vueltas a lo mismo, y
 los manuales repiten pasos de un apartado a otro y hay que comprobarlos enteros.
 
-Después vienen el contrato y el guion, que sí necesitan fichas y comprobaciones propias.
+**Lo que salió en la fase 6**, con once clases de texto escritas por la IA varias veces y leídas enteras:
+
+| Qué pasaba | Qué se hizo |
+|---|---|
+| La noticia inventaba un alcalde y sus motivos para llegar a las palabras pedidas | El largo sale de lo que dan de sí los datos. Las frases entre comillas que no ha dado el autor se avisan |
+| Con el largo justo, la crónica copiaba las notas del autor | Se le dice que son apuntes, no frases para copiar. A un discurso se le deja casi el doble de sitio |
+| El homenaje contaba lo que la persona «siempre decía», y nadie lo había dicho | La propia regla hablaba de lo que decía: cambiada |
+| La canción, verso a verso, tardaba ocho minutos y perdía el hilo; el estribillo no decía lo del plan | La letra se pide entera, unos veinte segundos. De varias, se queda la que menos repite |
+| «A la octava no volvió» se tomaba por la octava real, y el corrido salía en estrofas medidas | Una forma cuenta si el autor habla de ella, no si la palabra coincide |
+| En el corrido, los treinta que salvó el barquero acababan muertos | Los hechos del encargo no se cambian: una regla suya |
+
+**La tesis** no se había escrito nunca entera, porque se quedaba sin plan. Se escribió cinco veces, con tres documentos cortos, y cada lectura
+enseñó algo:
+
+| Qué pasaba | Qué se hizo |
+|---|---|
+| El plan se rechazaba cinco veces porque una sección solo tenía una nota | Es una duda, y la decide el autor |
+| «El concejal asegura que el trasvase no sirve» acababa siendo «el trasvase no sirve», con su cita | El programa le pone «Según el acta…», y avisa si el autor se lo deja |
+| «Los autores consideran que ahorra en mantenimiento», y no lo dice ningún documento | Poner algo en boca de un documento sin citarlo también avisa, sin IA |
+| Al corregir, el modelo borraba lo que no gustaba, y contaba como mejora: así se perdió la recomendación principal | Un arreglo que pierde una cita, o casi medio texto, se deshace |
+| Una sección acababa copiando el final de la anterior | Si el modelo no lo cambia, lo quita el programa |
+
+La última salió completa: ocho secciones en cuatro capítulos, 800 palabras, unos veinte minutos, y con cada cifra citada. Es un borrador corto,
+no una tesis para entregar: da de sí lo que dan los documentos. Repite en la sección 6 lo de la 5 y dice que arreglar la red sale más barato sin
+una cuenta que lo demuestre; eso último lo señala la revisión. También traía la frase inventada de «los autores consideran»: el aviso se hizo
+después de leerla, y ahora la señala. En total deja unas veinte cosas por pulir.
+
+**¿Sigue acertando el tipo de texto?** Sí, y ahora mejor, con cinco géneros más entre los que elegir:
+
+| Encargos | Antes | Ahora |
+|---|---|---|
+| Los 129 de las fases 4 y 5 | 98 | 108 |
+| 26 de los géneros nuevos | 19 | 25 |
+| 30 que no se usaron para ajustar nada | | **27** |
+
+Lo que más ayudó fue no preguntarle al modelo lo que el autor ya ha dicho: si empieza por «una canción de cuna…» o «mi TFG…», es eso. Los
+nombres que usa la gente van en el catálogo (`se_dice`), así que un género nuevo trae los suyos. De los 25 que quedan mal, 10 son «no me
+queda claro», y eliges tú. Tarda unos 7 segundos.
+
+Al mirarlo salió otro fallo: «una receta de la abuela esconde un crimen» es una novela, y proponía una receta. De 12 principios así, acertaba 1. Con una
+pregunta más («¿pide un texto, o cuenta algo que pasa?») acierta 10, y 9 de otros 10 que no había visto. A cambio, «la noticia de la inundación
+del mercado» la toma por una novela.
+
+Algunas respuestas de los encargos viejos se cambiaron antes de medir, porque su género ya existe: «mi TFG» antes solo podía contestar que aún no
+sabía escribirlo.
+
+Lo que sigue flojo: la canción casi no rima si no se pide una forma, y con forma sale peor. La noticia y los anuncios se pueden usar con
+pocos retoques. En los discursos se cuelan frases hechas, y en un homenaje, algún elogio que no ha dado el autor.
 
 **Lo que no recomiendo:** meter de golpe todos los nombres de tu catálogo. Una clase sin ninguna regla ni valor propio solo es una
 etiqueta. Entrará cuando tenga algo que decir, y una prueba lo exigirá.

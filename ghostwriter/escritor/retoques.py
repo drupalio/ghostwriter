@@ -189,6 +189,27 @@ def copiadas(prosa, otras):
     return [(todas[n], escena) for n, escena in sorted(halladas.items())]
 
 
+def repetidas(prosa):
+    """Las frases que vuelven a decir, con ocho palabras seguidas iguales, lo que ya ha dicho otra de antes."""
+    dichas, salida = set(), []
+    for _, frase in en_frases(prosa):
+        suyos = set(_trozos(re.findall(r"\w+", frase.lower())))
+        if suyos & dichas:
+            salida.append(frase)
+        dichas |= suyos
+    return salida
+
+
+def sin_repetidas(prosa, frases):
+    """La prosa sin esas frases. La única que lleva una cita se queda: sin ella, no se sabría de dónde sale."""
+    todas, sobran = [frase for _, frase in en_frases(prosa)], {}
+    for n in reversed([n for n, frase in enumerate(todas) if frase in frases]):
+        quedan = " ".join(frase for otra, frase in enumerate(todas) if otra != n and otra not in sobran)
+        if all(marca in quedan for marca in re.findall(r"\[[^\]]+\]", todas[n])):
+            sobran[n] = ""
+    return sustituir(prosa, sobran) if sobran else prosa
+
+
 def _trozos(palabras):
     """Todas las tiras de ocho palabras seguidas, en orden."""
     return [" ".join(palabras[i : i + COPIA]) for i in range(len(palabras) - COPIA + 1)]

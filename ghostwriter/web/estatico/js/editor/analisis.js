@@ -224,7 +224,7 @@ const irAEscena = (id) =>
 // El verso
 
 function deVerso({ poema, mas_usadas: masUsadas }) {
-  if (!poema) return [dato('Este poema aún no tiene versos.')];
+  if (!poema) return [dato('Aún no tiene versos.')];
   const { versos, forma, parece } = poema,
     estrofas = new Set(versos.map(({ estrofa }) => estrofa)).size;
   return [

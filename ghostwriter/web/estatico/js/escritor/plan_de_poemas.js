@@ -1,7 +1,8 @@
-/** El plan de un poema o de un libro de ellos: de qué va cada uno y con qué forma. */
+/** El plan de un poema, de un libro de ellos o de una canción: de qué va cada uno, con qué forma y qué se repite. */
 
 import { el } from '../base/dom.js';
 import { estado } from '../base/estado.js';
+import { conSuNombre } from '../base/genero.js';
 import { campo, confirmarDescarte, losProblemas, pieDeDecidir } from './decidir.js';
 
 export function pintarPlanDePoemas({ plan, problemas }, cambios, { hacer, corregir }) {
@@ -16,7 +17,7 @@ export function pintarPlanDePoemas({ plan, problemas }, cambios, { hacer, correg
       el(
         'p',
         { class: 'es-nota' },
-        'Lee y corrige lo que quieras, también la forma. Lo que veas aquí es de lo que hablará el poema.',
+        conSuNombre('Lee y corrige lo que quieras, también la forma. Lo que veas aquí es de lo que hablará la escena.'),
       ),
       ...losProblemas(problemas),
       ...(mio.poemas ?? []).map((poema, i) => unPoema(poema, varios ? `${i + 1}.` : '')),
@@ -24,7 +25,7 @@ export function pintarPlanDePoemas({ plan, problemas }, cambios, { hacer, correg
     pieDeDecidir({
       aprobar: problemas.length ? 'Aprobarlo así y empezar' : 'Aprobar y empezar a escribir',
       alAprobar: () => hacer('aprobar', { aunque_choque: problemas.length > 0 }),
-      ejemplo: 'Qué cambiarías: «que hable la abuela», «mejor un haiku», «en la playa»…',
+      ejemplo: 'Qué cambiarías: «que hable la abuela», «que pase en la playa», «el final, más triste»…',
       alPedir: (peticion) => hacer('cambiar', { peticion }),
       otra: 'Otro plan',
       alOtra: () => hacer('rehacer'),
@@ -37,8 +38,21 @@ const unPoema = (poema, numero) =>
   el(
     'section',
     { class: 'es-escena' },
-    el('div', { class: 'es-titulo' }, el('span', {}, numero), campo(poema, 'titulo', 'Título del poema')),
-    campo(poema, 'de_que_va', 'De qué va el poema'),
+    el(
+      'div',
+      { class: 'es-titulo' },
+      el('span', {}, numero),
+      campo(poema, 'titulo', conSuNombre('Título de la escena')),
+    ),
+    campo(poema, 'de_que_va', conSuNombre('De qué va la escena')),
+    'estribillo' in poema
+      ? el(
+          'label',
+          { class: 'es-estribillo' },
+          'Lo que dice el estribillo',
+          campo(poema, 'estribillo', 'Lo que dice el estribillo'),
+        )
+      : null,
     eligeForma(poema),
   );
 

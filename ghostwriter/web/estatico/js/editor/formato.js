@@ -5,6 +5,7 @@ import { anotarHecho, quienEsta } from './anotar.js';
 import { area } from './area.js';
 import { pintarBotones } from './botones.js';
 import { loDigoYo } from './citar.js';
+import { ponerEstribillo } from './estribillo.js';
 import { comentar } from './lineas.js';
 import { partirCapitulo, partirEscena } from './partir.js';
 import { cursiva, raya } from './prosa.js';
@@ -27,6 +28,7 @@ const OPCIONES = {
   mas: () => anotarHecho(null),
   propio: loDigoYo,
   licencia: darLicencia,
+  estribillo: ponerEstribillo,
 };
 
 export function usar(opcion) {

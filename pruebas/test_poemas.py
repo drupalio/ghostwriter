@@ -197,7 +197,10 @@ class Musa:
         campos = formato["properties"]
         if "poemas" in campos:
             de_que_va = "Quien habla está preso y no sabe cuándo es de día hasta que oye cantar una avecilla."
-            datos = {"titulo": "Otro", "poemas": [{"titulo": "Otro", "forma": self.forma, "de_que_va": de_que_va}]}
+            uno = {"titulo": "Otro", "forma": self.forma, "de_que_va": de_que_va}
+            if "estribillo" in campos["poemas"]["items"]["properties"]:
+                uno["estribillo"] = "Canta, que ya viene el día"
+            datos = {"titulo": "Otro", "poemas": [uno]}
         elif "palabras" in campos:
             datos = {"palabras": campos["palabras"]["items"]["enum"][:3]}
         elif "cambios" in campos:
@@ -221,10 +224,10 @@ def poemas(tmp_path, monkeypatch):
     monkeypatch.setattr("ghostwriter.revision.critico.criticar_poema", lambda *a: [])
     monkeypatch.setattr(taller_del_verso, "INTENTOS", 4)
 
-    def crear(musa, forma=""):
+    def crear(musa, forma="", genero="poema"):
         monkeypatch.setattr(ollama, "charlar", musa)
         banco = Banco(tmp_path, monkeypatch)
-        crea = {"titulo": "Prisión", "genero": "poema", "forma": forma, "texto": ""}
+        crea = {"titulo": "Prisión", "genero": genero, "forma": forma, "texto": ""}
         banco.archivo = banco.taller.historias.crear(crea)["archivo"]
         return banco
 
@@ -284,7 +287,7 @@ def test_la_forma_la_decide_el_autor(idea, peticiones, desde, forma):
 def test_un_plan_con_problemas_los_dice():
     poema = {"titulo": "Mar", "forma": "sonetillo", "de_que_va": "del mar"}
     errores = " ".join(Traduccion({"titulo": "x", "poemas": [poema, poema]}, Idea("x", 3), "m", 3).errores)
-    for dice in ("tienen que ser 3", "se titulan «Mar»", "no dice de qué va", "sonetillo"):
+    for dice in ("tienen que ser 3", "se titula «Mar»", "no dice de qué va", "sonetillo"):
         assert dice in errores
     assert set(PLAN["properties"]) == {"titulo", "poemas"}
 

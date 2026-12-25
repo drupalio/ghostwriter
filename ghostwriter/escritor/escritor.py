@@ -20,6 +20,7 @@ from ghostwriter.textos.avisos import CLASES as DEL_TEXTO
 
 CORTADA = "Esta frase tiene una palabra cortada por la mitad y no se entiende: escríbela entera."
 DE_FUENTES = (respaldo.FALSO, respaldo.SIN_FUENTE)  # avisos que dicen en qué frase está el problema
+ENCOGE = 0.6  # si al corregirlo se queda en menos de esto, no lo ha corregido: lo ha borrado
 MUY_CORTA = 40  # palabras: el modelo se ha quedado a medias, salvo que se le pidieran pocas
 PALABRAS, VERSOS = CUANTO["palabras"][-1], CUANTO["versos"][-1]  # los de una parte, si no se dice otra cosa
 SIN_CAMBIOS = "la IA no ha cambiado nada: prueba a pedirlo de otra manera, más concreta"
@@ -40,6 +41,12 @@ class Borrador:
 def _pesan(problemas):
     """Lo que falta va antes que lo demás: vale la pena tenerlo aunque luego haya que pulir su frase."""
     return sum(problema.falta for problema in problemas), len(problemas)
+
+
+def _borra(borrador, nueva):
+    """Quitar lo que no gusta es la manera más fácil de no dejar fallos. Si el texto era demasiado largo, se puede."""
+    antes, ahora = len(borrador.prosa.split()), len(nueva.split())
+    return ahora < min(antes, borrador.corrector.palabras) * ENCOGE
 
 
 def _igual(una, otra):
@@ -135,9 +142,8 @@ class Escritor:
             f"{len(problemas)} cosa{'s' if len(problemas) != 1 else ''} por pulir."
         )
         respuesta = self._corregir(borrador, respuesta, problemas)
-        if not respuesta["compila"]:
-            motivos = "; ".join(aviso["motivo"] for aviso in respuesta.get("en_esta_escena", []))
-            self.problemas.append(f"La escena {escena} no compila: {motivos}")
+        if motivos := [aviso["motivo"] for aviso in respuesta.get("en_esta_escena", [])]:
+            self.problemas.append(f"La escena {escena} no compila: {'; '.join(motivos)}")
         return borrador
 
     def _autor(self, escena, semilla):
@@ -206,7 +212,19 @@ class Escritor:
             else:
                 self.decir(f"  {como}, no mejora ({len(quedan)}): me quedo con la anterior.")
                 respuesta, problemas = self.poner(borrador, borrador.prosa)
+        if self.genero.argumenta:  # en una historia o en una receta, repetir puede ser a propósito
+            nueva = retoques.sin_repetidas(borrador.prosa, [frase for frase, _ in self._repite(borrador)])
+            if nueva != borrador.prosa and not _borra(borrador, nueva):
+                self.decir("  Quitado lo que ya estaba dicho.")
+                borrador.prosa, respuesta = nueva, self.poner(borrador, nueva)[0]
         return respuesta
+
+    def _repite(self, borrador, prosa=None):
+        """Lo que ya dice otra escena, o esta misma si es un texto que argumenta: [(frase, en qué escena)]."""
+        prosa, escena = borrador.prosa if prosa is None else prosa, borrador.escena
+        otras = {ident: anotaciones.limpiar(otra) for ident, otra in self.prosas().items() if ident != escena}
+        de_aqui = [(frase, escena) for frase in retoques.repetidas(prosa)] if self.genero.argumenta else []
+        return list(dict(de_aqui + retoques.copiadas(prosa, otras)).items())
 
     def poner(self, borrador, prosa):
         """Escribe la escena con sus anotaciones y devuelve (respuesta del arnés, problemas que puede arreglar)."""
@@ -227,12 +245,12 @@ class Escritor:
             if "presentes" in pista and not pista.startswith("Sin anotar")
         ]
         problemas += [Problema(estorbo["motivo"], estorbo.get("cita")) for estorbo in respuesta.get("estilo", [])]
-        otras = {ident: anotaciones.limpiar(otra) for ident, otra in self.prosas().items() if ident != escena}
         problemas += [
             Problema(
-                f"Esta frase repite casi igual otra de la escena {donde}: di otra cosa, o devuélvela vacía.", frase
+                f"Esta frase repite casi igual otra de la escena {donde}: di otra cosa, o devuélvela vacía.",
+                frase,
             )
-            for frase, donde in retoques.copiadas(prosa, otras)
+            for frase, donde in self._repite(borrador, prosa)
         ]
         problemas += [Problema(CORTADA, frase) for frase in retoques.cortadas(prosa)]
         return respuesta, [problema._replace(motivo=self.genero.decir(problema.motivo)) for problema in problemas]
@@ -266,9 +284,7 @@ class Escritor:
             nueva, como = borrador.corrector.arreglar(borrador.mensajes, borrador.prosa, problemas, semilla=7 + ronda)
             if not nueva.strip():
                 continue
-            _, problemas = self.poner(borrador, nueva)
-            pierde = any(problema.falta for problema in problemas)  # al pulir se llevó algo que su clase lleva siempre
-            quedan = None if pierde else self._que_puede_arreglar(borrador.escena)
+            quedan = None if self._estropea(borrador, nueva) else self._que_puede_arreglar(borrador.escena)
             if quedan is not None and len(quedan) < len(abiertos):
                 self.decir(f"  {como} tras la revisión: {len(abiertos)} → {len(quedan)} hallazgos.")
                 borrador.prosa, abiertos = nueva, quedan
@@ -281,6 +297,17 @@ class Escritor:
                 f"La escena {borrador.escena} queda con {len(abiertos)} hallazgo(s) abiertos: los tienes en la app, "
                 "en «Pulir»."
             )
+
+    def _estropea(self, borrador, nueva):
+        """Escribe el arreglo y dice si, al pulir, se ha llevado por delante algo que ya estaba bien."""
+        chocaban = len(self.arnes.libro(self.proyecto).avisos_de(borrador.escena))
+        respuesta, problemas = self.poner(borrador, nueva)
+        return (
+            any(problema.falta for problema in problemas)  # algo que su clase lleva siempre
+            or len(respuesta.get("en_esta_escena", [])) > chocaban  # la cita de una prueba
+            or _borra(borrador, nueva)
+            or len(self._repite(borrador, nueva)) > len(self._repite(borrador))
+        )
 
     def _que_puede_arreglar(self, escena):
         """Los hallazgos, menos los que solo puede resolver el autor. None si la revisión no termina."""

@@ -184,6 +184,7 @@ p.es-aviso {
   padding: 6px 0;
 }
 .es-fichas textarea,
+.es-capitulo textarea,
 .es-escena textarea {
   font: inherit;
   margin: 4px 0;

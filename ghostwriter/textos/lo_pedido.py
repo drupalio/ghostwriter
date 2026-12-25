@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 
 from ghostwriter.catalogo.configuracion import AUTOR
-from ghostwriter.manuscrito import anotaciones, partes, prosa, versos
+from ghostwriter.manuscrito import anotaciones, estribillo, partes, prosa, versos
 from ghostwriter.manuscrito.avisos import Aviso
 
 NO_CABE = "no cabe"  # dos cosas pedidas no pueden ir juntas
@@ -16,7 +16,6 @@ SE_SALE = "se sale"  # el texto se sale de los límites de su clase
 OTRO_LARGO = "otro largo"  # no es lo largo que pedía el autor
 LE_FALTA = "le falta"  # algo que su clase lleva siempre al final, y no está: con añadirlo basta
 NO_LLEVA = "no lleva"  # lo mismo, pero va dentro: el saludo de una carta, los pasos de una receta
-AL_FINAL = "una frase aparte al final"
 CORTO = 8  # palabras de un saludo o de una firma
 MAS_O_MENOS = 1 / 3  # cuánto se puede apartar de las palabras que pide el autor: «800» son unas 800
 
@@ -75,15 +74,19 @@ def _largos(historia, md):
 
 
 def _lo_que_falta(historia, md):
-    """Lo que obliga su clase, cuando se puede ver sin leer: que una fábula acabe con su moraleja."""
+    """Lo que obliga su clase, cuando se puede ver sin leer: que una fábula acabe con su moraleja. Y el estribillo."""
     for ident, desde, hasta in partes.tramos(md or ""):
         parte = historia.escenas.get(ident)
         texto = anotaciones.limpiar(md[desde:hasta]).strip()
         if not parte or not texto:
             continue
+        if historia.genero.versifica and estribillo.sin_escribir(texto):
+            yield Aviso(
+                NO_LLEVA, "Dices dónde va el estribillo y no está escrito: ponlo debajo de [Estribillo]", [], ident
+            )
         for puesta in historia.genero.en(parte).configuracion().reglas.values():
             if puesta.obliga and puesta.es.se_ve and not SE_VE[puesta.es.se_ve](texto):
-                clase = LE_FALTA if puesta.es.se_ve == AL_FINAL else NO_LLEVA
+                clase = LE_FALTA if puesta.es.se_ve in AL_FINAL else NO_LLEVA
                 yield Aviso(clase, f"«{puesta.de}» lo lleva siempre, y no está. {puesta.es.dice}", [], ident)
 
 
@@ -99,6 +102,18 @@ def _saludo_y_despedida(texto):
     return len(renglones) > 2 and all(len(renglones[donde].split()) <= CORTO for donde in (0, -1))
 
 
+def _contacto(texto):
+    """Si la última línea dice a quién llamar."""
+    return bool(re.match(r"\W*contacto\b", texto.rstrip().split("\n")[-1], re.I))
+
+
+def _brindis(texto):
+    """Si en el último párrafo se levanta la copa."""
+    final = texto.rstrip().split("\n")[-1]
+    ultima = re.split(r"(?<=[.!?…])\s+", final)[-1]
+    return bool(re.search(r"(?i)\b(brind\w+|salud|copas?)\b", final) or re.match(r"\W*Por\b", ultima))
+
+
 def hay_pasos(texto):
     return bool(re.search(r"(?m)^\s*2[.)] ", texto))
 
@@ -107,8 +122,13 @@ def _lista_y_pasos(texto):
     return hay_pasos(texto) and bool(re.search(r"(?m)^\s*[-•*] ", texto))
 
 
+AL_FINAL = {
+    "una frase aparte al final": _frase_aparte,
+    "una línea de contacto": _contacto,
+    "un brindis al final": _brindis,
+}
 SE_VE = {
-    AL_FINAL: _frase_aparte,
+    **AL_FINAL,
     "un saludo y una despedida": _saludo_y_despedida,
     "una lista y unos pasos": _lista_y_pasos,
 }

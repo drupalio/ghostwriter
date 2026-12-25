@@ -2,6 +2,7 @@
 
 import { decirUnRato, el } from '../base/dom.js';
 import { estado } from '../base/estado.js';
+import { conSuNombre } from '../base/genero.js';
 import { cambiarLineas } from './anotar.js';
 import { poemaMedido } from './medida.js';
 import { escenaDelCursor } from './textos.js';
@@ -24,7 +25,7 @@ export function laForma() {
 }
 
 const cuandoNoHay = () =>
-  el('p', { class: 'dato' }, 'Escribe el primer verso y aquí podrás elegir la forma del poema.');
+  el('p', { class: 'dato' }, conSuNombre('Escribe el primer verso y aquí podrás elegir la forma de la escena.'));
 
 function elegirForma(id, poema, actual) {
   const { formas, escenas } = estado.historia,
@@ -32,15 +33,21 @@ function elegirForma(id, poema, actual) {
     suya = formas.find(({ clave }) => clave === actual),
     elegir = (clave) => ponerForma(id, clave);
   return [
-    el('h2', {}, titulo ? `Forma de «${titulo}»` : `Forma del poema ${id}`),
+    el('h2', {}, titulo ? `Forma de «${titulo}»` : conSuNombre(`Forma de la escena ${id}`)),
     el(
       'select',
-      { class: 'elegir-forma', 'aria-label': 'Forma del poema', onchange: ({ target }) => elegir(target.value) },
+      {
+        class: 'elegir-forma',
+        'aria-label': conSuNombre('Forma de la escena'),
+        onchange: ({ target }) => elegir(target.value),
+      },
       el('option', { value: LIBRE, selected: !suya }, 'Verso libre'),
       ...formas.map(({ clave, nombre }) => el('option', { value: clave, selected: clave === actual }, nombre)),
     ),
     el('p', { class: 'dato' }, suya ? `${suya.dice}.` : 'Sin medida ni rima fijas. Al margen, cuánto mide cada verso.'),
-    laDelLibro() !== LIBRE && !laEscrita(id) ? el('p', { class: 'dato' }, 'Es la de todo el libro.') : null,
+    laDelLibro() !== LIBRE && !laEscrita(id)
+      ? el('p', { class: 'dato' }, 'Es la de todo el texto, si no eliges otra.')
+      : null,
     ...(poema?.de_todos ?? []).map((falta) => el('p', { class: 'falta' }, `${falta}.`)),
     poema?.parece
       ? el(
@@ -99,4 +106,4 @@ function sitioEnElPlan(id) {
   };
 }
 
-const primerVerso = (id) => poemaMedido(id)?.versos[0].texto.replace(/[\s.,;:…]+$/, '') ?? `Poema ${id}`;
+const primerVerso = (id) => poemaMedido(id)?.versos[0].texto.replace(/[\s.,;:…]+$/, '') ?? conSuNombre(`Escena ${id}`);

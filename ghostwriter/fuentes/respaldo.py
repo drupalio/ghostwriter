@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 
-from ghostwriter.fuentes import cifras, documentos, literal
+from ghostwriter.fuentes import cifras, documentos, literal, notas
 from ghostwriter.lenguaje import sintaxis
 from ghostwriter.lenguaje.modelo import ErrorGhost
 from ghostwriter.manuscrito import anotaciones, partes
@@ -97,12 +97,15 @@ class _Parrafo:
     def __init__(self, respaldo, parte, escrito, inicio):
         self.respaldo, self.parte, self.inicio = respaldo, parte, inicio
         self.notas, self.propio = [], False
+        self.citas = []  # (dónde está la cita, sus notas)
         for m in ANOTADO.finditer(escrito):
             if m[1] == "propio":
                 self.propio = True
             else:
                 nombres = [pieza for pieza, _ in sintaxis.trocear(m[2])]
-                self.notas += [respaldo.historia.notas[n] for n in nombres if n in respaldo.historia.notas]
+                suyas = [respaldo.historia.notas[n] for n in nombres if n in respaldo.historia.notas]
+                self.notas += suyas
+                self.citas.append((m.start(), suyas))
         # lo que no lee el lector, en blanco: así las posiciones siguen valiendo
         self.texto = anotaciones.en_blanco(escrito)
 
@@ -110,11 +113,13 @@ class _Parrafo:
         if self.propio:
             return
         yield from self._comillas()
+        yield from self._sin_decir_quien()
         fuera = ENTRE_COMILLAS.sub(lambda m: anotaciones.tapar(m) if _es_cita(m) else m[0], self.texto)
         halladas = cifras.en(fuera)
         if self.notas:
             yield from self._cifras_citadas(halladas)
         else:
+            yield from self._dicho_por_nadie()
             datos = [cifra for cifra in halladas if cifra.es_dato]
             if datos:
                 cuales = sintaxis.con_y(f"«{cifra.escrita}»" for cifra in datos)
@@ -123,11 +128,35 @@ class _Parrafo:
                                   "dónde sale" + ("n" if len(datos) > 1 else ""), datos[0])  # fmt: skip
 
     def _comillas(self):
-        """Lo que va entre comillas tiene que estar en algún documento."""
+        """Lo que va entre comillas tiene que estar en algún documento, si no es el título de uno."""
+        titulos = {sintaxis.llano(fuente.como_se_cita) for fuente in self.respaldo.historia.fuentes.values()}
         for m in filter(_es_cita, ENTRE_COMILLAS.finditer(self.texto)):
             dicho = m[1] or m[2] or m[3]
+            if sintaxis.llano(dicho) in titulos:
+                continue
             if not any(literal.buscar(dicho, documento) is not None for documento in self.respaldo.documentos.values()):
                 yield self._aviso(FALSO, f"Las palabras «{dicho}» no están en ninguna fuente", m)
+
+    def _dicho_por_nadie(self):
+        """En un párrafo sin citas, lo que se pone en boca de un documento."""
+        for m in re.finditer(r"[^.!?…]+[.!?…]*", self.texto):
+            if notas.se_lo_atribuye_a_un_documento(m[0]):
+                yield self._aviso(SIN_FUENTE, "Dices que lo dice un documento, y no lo citas: pon la cita o quítalo", m)
+
+    def _sin_decir_quien(self):
+        """Lo que una persona dice en un documento no se puede dar por probado: hay que decir que lo dice alguien."""
+        for donde, suyas in self.citas:
+            de_oidas = [nota for nota in suyas if notas.solo_lo_dice_alguien(nota.texto)]
+            frase = en_que_frase(self.texto, max(0, donde - 1))
+            if not frase or len(de_oidas) < len(suyas) or notas.LO_ATRIBUYE.search(frase) or not de_oidas:
+                continue
+            fuente = self.respaldo.historia.fuentes[de_oidas[0].fuente].como_se_cita
+            desde = self.texto.rfind(frase, 0, donde)
+            motivo = f"Esto lo dice alguien en «{fuente}», y el texto lo da por probado: di quién lo dice"
+            yield Aviso(
+                SIN_FUENTE, motivo, [], self.parte, frase,
+                sitio(self.respaldo.md, self.inicio + max(0, desde), self.inicio + donde),
+            )  # fmt: skip
 
     def _cifras_citadas(self, halladas):
         """Una cifra junto a una cita tiene que salir en ella."""

@@ -1,4 +1,4 @@
-"""Lo largo que quiere alguien un texto, leído de sus palabras: «unas 200 palabras», «doce capítulos», «media página»."""
+"""Lo largo que quiere alguien un texto, leído de sus palabras: «unas 200 palabras», «doce capítulos», «tres minutos»."""
 
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ SUELTOS = {
 }  # fmt: skip
 UNIDADES = {
     "palabras": "palabras palabra",
+    "minutos": "minutos minuto",
     "páginas": "paginas pagina hojas hoja cuartillas cuartilla folios folio",
     "versos": "versos verso",
     "poemas": "poemas sonetos haikus",
@@ -29,6 +30,7 @@ UNIDADES = {
     "secciones": "secciones seccion apartados apartado",
 }
 POR_PAGINA = 300  # palabras
+POR_MINUTO = 130  # palabras, dichas en voz alta y sin prisa
 DE_QUE = {nombre: unidad for unidad, nombres in UNIDADES.items() for nombre in nombres.split()}
 CIFRAS = re.compile(r"\d{1,3}(?:[.,]\d{3})+|\d+")
 UNEN = {"y", "de"}  # «treinta y cinco», «un par de páginas»
@@ -51,14 +53,11 @@ def leer(dicho):
     return salida
 
 
-def en_palabras(medidas):
-    """(las palabras de todo el texto, cómo lo dice el autor), o None si no lo dice."""
-    if "palabras" in medidas:
-        return medidas["palabras"]
-    if "páginas" in medidas:
-        cuantas, dice = medidas["páginas"]
-        return cuantas * POR_PAGINA, dice
-    return None
+def en_palabras(medidas, se_oye=False):
+    """(las palabras de todo el texto, cómo lo dice el autor), o None si no lo dice. Los minutos solo dicen lo largo de lo
+    que `se_oye`: los de una receta son otra cosa."""
+    por = {"palabras": 1, "páginas": POR_PAGINA, **({"minutos": POR_MINUTO} if se_oye else {})}
+    return next((((medidas[de][0] * cada), medidas[de][1]) for de, cada in por.items() if de in medidas), None)
 
 
 def _numero(palabra):

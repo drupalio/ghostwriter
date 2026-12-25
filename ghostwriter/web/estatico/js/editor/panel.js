@@ -58,6 +58,7 @@ const EN_LAS_FICHAS = {
   ensayo: 'Aquí están la tesis, las fuentes, las notas y las ideas. En «Fuentes» se cambian sin escribir la sintaxis.',
   prosa:
     'Aquí están tus datos y de qué trata cada parte. Los datos se cambian a la izquierda, sin escribir la sintaxis.',
+  cancion: 'Aquí están tus canciones y, si la quieres con medida, la forma de cada una: forma copla.',
   poema: 'Aquí están tus poemas y la forma de cada uno. Las tuyas se declaran arriba: forma mia "7a 11B 7a 7b 11B".',
 };
 

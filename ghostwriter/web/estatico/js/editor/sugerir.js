@@ -58,7 +58,7 @@ const DE_POEMA = [
   { palabra: 'licencia', dice: 'este verso se sale de la forma a propósito', ejemplo: 'licencia' },
 ];
 
-/** Lo de una carta, un manual o un artículo. */
+/** Lo de una carta, una noticia o un anuncio. */
 const DE_PROSA = [
   { palabra: 'dato', dice: 'algo cierto que el texto puede decir', ejemplo: 'dato "Me llamo Ana Ruiz"', esFicha: true },
 ];

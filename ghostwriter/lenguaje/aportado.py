@@ -1,4 +1,4 @@
-"""Los datos que da el autor para una carta, un manual o un artículo: lo único que la IA puede dar por cierto.
+"""Los datos que da el autor para una carta, una noticia o un anuncio: lo único que la IA puede dar por cierto.
 
     dato "Me cobraron 45 euros el 3 de marzo"
 

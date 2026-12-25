@@ -7,12 +7,14 @@ from __future__ import annotations
 
 import re
 
-from ghostwriter.fuentes import cifras, documentos, literal
+from ghostwriter.fuentes import cifras, documentos, literal, notas
 from ghostwriter.lenguaje import sintaxis
 from ghostwriter.lenguaje.modelo import ErrorGhost
 from ghostwriter.manuscrito import anotaciones
 
 MARCA = re.compile(r"\s*\[((?:\d+|propio)(?:\s*(?:,|;|y)\s*\d+)*)\]", re.IGNORECASE)
+FUERA_DE_SU_FRASE = re.compile(r"([.!?…])((?:\s*\[\d[\d\s,;y]*\])+)(?=\s|$)")  # «…las pérdidas. [2]»
+FRASES = re.compile(r"(?<=[.!?…])(?=\s)")
 CITA = re.compile(r"\s*\[\[\s*(cita|propio)\b([^\]]*)\]\]")
 FINAL = re.compile(r"[.!?…]*[»”\")]*\s*$")
 # Lo que algunos modelos añaden al acabar: su propia lista de fuentes
@@ -74,10 +76,11 @@ def a_marcas(historia, escena, anotado):
 
 def a_citas(historia, escena, prosa, anotado="", del_autor=False):
     """El texto con marcas, listo para el manuscrito. Al autor se le dice si una marca no existe; al modelo se le quita,
-    y si da un dato de una prueba sin decir de cuál, se le pone."""
+    y se le pone lo que se deja: de qué prueba sale un dato, y quién dice lo que solo dice alguien."""
     lista = pruebas(historia, escena, anotado)
     if not del_autor:
-        prosa = _atribuir(historia, lista, _sin_aparato(prosa, historia.escenas[escena].titulo))
+        prosa = FUERA_DE_SU_FRASE.sub(r"\2\1", _sin_aparato(prosa, historia.escenas[escena].titulo))
+        prosa = _decir_quien(historia, lista, _atribuir(historia, lista, prosa))
 
     def cita(m):
         if m[1].lower() == "propio":
@@ -117,21 +120,44 @@ def _sin_aparato(prosa, titulo):
 
 
 def _atribuir(historia, lista, prosa):
-    """Un dato que está en una sola de las pruebas, en un párrafo que no cita ninguna, sale de ella."""
-    valores = {n: cifras.valores_de(historia.notas[nombre].texto) for n, nombre in enumerate(lista, 1)}
+    """Un dato que está en una sola de las pruebas, en un párrafo que no cita ninguna, sale de ella. Si no está en las de
+    su sección, puede venir de otra: el modelo ve cómo acaba la anterior."""
+    de_todas = {nota: cifras.valores_de(historia.notas[nota].texto) for nota in historia.notas}
+    valores = {f" [{n}]": de_todas[nombre] for n, nombre in enumerate(lista, 1)}
+    de_otras = {
+        f"[[cita {sintaxis.entrecomillar(nota)}]]": suyos for nota, suyos in de_todas.items() if nota not in lista
+    }
     parrafos = []
     for parrafo in prosa.split("\n"):
         if not MARCA.search(parrafo):
-            frases = re.split(r"(?<=[.!?…])(?=\s)", parrafo)
-            parrafo = "".join(_con_su_prueba(frase, valores) for frase in frases)
+            frases = [_con_su_prueba(_con_su_prueba(frase, valores), de_otras) for frase in FRASES.split(parrafo)]
+            parrafo = "".join(frases)
         parrafos.append(parrafo)
     return "\n".join(parrafos)
 
 
+def _decir_quien(historia, lista, prosa):
+    """«Explica que no arregla nada» lo cuenta un documento, pero no lo prueba: la frase que lo cita dice de quién es."""
+
+    def dicha(frase):
+        numeros = {int(n) for m in MARCA.finditer(frase) for n in re.findall(r"\d+", m[1])}
+        nombres = [lista[n - 1] for n in sorted(numeros) if 1 <= n <= len(lista)]
+        nombres += [nombre for m in CITA.finditer(frase) for nombre in _nombres(m) if nombre in historia.notas]
+        suyas = [historia.notas[nombre] for nombre in nombres]
+        if not suyas or not all(notas.solo_lo_dice_alguien(nota.texto) for nota in suyas):
+            return frase
+        return notas.con_quien_lo_dice(frase, [historia.fuentes[nota.fuente].como_se_cita for nota in suyas])
+
+    return "\n".join("".join(map(dicha, FRASES.split(parrafo))) for parrafo in prosa.split("\n"))
+
+
 def _con_su_prueba(frase, valores):
+    """`valores`: {la cita, tal como se escribe: los datos que da}"""
+    if CITA.search(frase) or MARCA.search(frase):
+        return frase
     datos = [cifra for cifra in cifras.en(frase) if cifra.es_dato]
     de_quien = {n for cifra in datos for n, suyos in valores.items() if cifra.valores & suyos}
     if not datos or len(de_quien) != 1:
         return frase
     final = FINAL.search(frase)
-    return f"{frase[: final.start()]} [{de_quien.pop()}]{final[0]}"
+    return f"{frase[: final.start()]}{de_quien.pop()}{final[0]}"

@@ -15,7 +15,7 @@ from xml.etree import ElementTree
 import pytest
 from comun import docx
 
-from ghostwriter.fuentes import cifras, documentos, literal, publicar, respaldo
+from ghostwriter.fuentes import cifras, documentos, literal, notas, publicar, respaldo
 from ghostwriter.fuentes.documentos import Documento
 from ghostwriter.lenguaje import frases, lectura
 from ghostwriter.lenguaje.modelo import ErrorGhost
@@ -57,6 +57,42 @@ def dice(carpeta, prosa, fichas=FICHAS, secciones=SECCION):
     return [(aviso.clase, aviso.motivo) for aviso in respaldo.comprobar(historia, md, carpeta)]
 
 
+@pytest.mark.parametrize(
+    "prosa, avisa",
+    [
+        ("Los autores consideran que esta estrategia permite un ahorro.", True),
+        ("Según el informe, la red es vieja.", True),
+        ("Los autores consideran que ahorra[[cita plan-1]].", False),
+        ("Los autores consideran que ahorra[[propio]].", False),
+        ("Es un informe largo. Las pérdidas pueden crecer.", False),
+        ("Mi abuela dice que antes no pasaba.", False),  # no es un documento
+    ],
+)
+def test_lo_que_se_pone_en_boca_de_un_documento_lleva_su_cita(carpeta, prosa, avisa):
+    assert any("no lo citas" in motivo for _, motivo in dice(carpeta, prosa)) == avisa
+
+
+@pytest.mark.parametrize(
+    "frase", ["Las pérdidas van a crecer", "Es una red sostenible", "Un gasto considerable", "Lo dicho"]
+)
+def test_hay_palabras_que_se_parecen_a_un_verbo_de_decir(frase):
+    assert not notas.LO_ATRIBUYE.search(frase)
+
+
+@pytest.mark.parametrize(
+    "frase", ["Señala que sí", "Añadió que no", "El técnico cree que no", "Concluye que sirve", "Sostuvo que era caro"]
+)
+def test_lo_que_dice_alguien(frase):
+    assert notas.solo_lo_dice_alguien(frase) and notas.LO_ATRIBUYE.search(frase)
+
+
+def test_el_titulo_de_un_documento_entre_comillas_no_es_una_cita(carpeta):
+    fichas = FICHAS.replace("Ayuntamiento, Plan del agua (2019)", "Plan general del agua de la ciudad")
+    dicho = "Según «Plan general del agua de la ciudad», se pierde el 31 %[[cita plan-1]]."
+    assert dice(carpeta, dicho, fichas) == []
+    assert "no están en ninguna fuente" in dice(carpeta, dicho.replace("Plan general", "Plan antiguo"), fichas)[0][1]
+
+
 # El lenguaje
 
 
@@ -68,6 +104,24 @@ def test_un_ensayo_se_lee_y_se_cuenta_en_espanol():
     assert frases.de_linea("sostiene fugas", historia) == "Sostiene que «La red pierde demasiada agua»"
     assert "El 31 %" in frases.de_linea("cita plan-1", historia)
     assert [falta for _, falta, _ in Nucleo(historia).por_escribir] == ["sostiene fugas", "cita plan-1"]
+
+
+@pytest.mark.parametrize(
+    "prosa, avisa",
+    [
+        ("El trasvase no reduce las pérdidas[[cita plan-2]].", True),
+        ("Según el técnico, el trasvase no reduce las pérdidas[[cita plan-2]].", False),
+        ("El técnico municipal explica que no reduce las pérdidas[[cita plan-2]].", False),
+        ("Se pierde el 31 %[[cita plan-1]].", False),  # lo dice el documento, no una persona
+        ("El trasvase no arregla nada, y se pierde el 31 %[[cita plan-1 plan-2]].", False),  # hay otra prueba
+    ],
+)
+def test_lo_que_solo_dice_alguien_no_se_da_por_probado(carpeta, prosa, avisa):
+    dicho = "Explica que el trasvase no reduce las pérdidas"
+    (carpeta / "fuentes" / "plan.txt").write_text(f"{PLAN}\n\n{dicho}.", encoding="utf-8")
+    fichas = FICHAS.replace("idea fugas", f'nota plan-2 de plan "{dicho}"\nidea fugas')
+    avisos = [motivo for clase, motivo in dice(carpeta, prosa, fichas) if clase == "sin_fuente"]
+    assert any("di quién lo dice" in motivo for motivo in avisos) == avisa
 
 
 def test_una_idea_queda_sostenida_al_citar_una_de_sus_notas():

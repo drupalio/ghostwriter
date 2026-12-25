@@ -1,4 +1,4 @@
-/** El plan de un ensayo o un informe: qué defiende (un informe, nada) y, sección a sección, con qué ideas y qué frase de los documentos las respalda. */
+/** El plan de un ensayo, una tesis o un informe: qué defiende (un informe, nada) y, sección a sección, con qué ideas y qué frase de los documentos las respalda. */
 
 import { el } from '../base/dom.js';
 import { estado } from '../base/estado.js';
@@ -22,7 +22,7 @@ export function pintarPlanDeEnsayo({ plan, problemas, dudas }, notas, cambios, {
       ...lasDudas(dudas),
       ...(defiende() ? laTesis(mio) : []),
       el('h2', {}, 'Las secciones'),
-      ...(mio.secciones ?? []).map((seccion, i) => unaSeccion(seccion, i + 1, notas)),
+      ...(mio.capitulos ? porCapitulos(mio.capitulos, notas) : lasSecciones(mio.secciones, 1, notas)),
     ),
     pieDeDecidir({
       aprobar: problemas.length ? 'Aprobarlo así y empezar' : 'Aprobar y empezar a escribir',
@@ -36,9 +36,30 @@ export function pintarPlanDeEnsayo({ plan, problemas, dudas }, notas, cambios, {
   ];
 }
 
+const lasSecciones = (secciones, desde, notas) =>
+  (secciones ?? []).map((seccion, i) => unaSeccion(seccion, desde + i, notas));
+
+/** Una tesis: cada capítulo con su título y, debajo, sus secciones, que se numeran seguidas. */
+function porCapitulos(capitulos, notas) {
+  let van = 1;
+  return capitulos.flatMap((capitulo, i) => {
+    const desde = van;
+    van += capitulo.secciones?.length ?? 0;
+    return [
+      el(
+        'h3',
+        { class: 'es-capitulo' },
+        `Capítulo ${i + 1}`,
+        campo(capitulo, 'titulo', `Título del capítulo ${i + 1}`),
+      ),
+      ...lasSecciones(capitulo.secciones, desde, notas),
+    ];
+  });
+}
+
 const laTesis = (mio) => [
   el('h2', {}, 'Lo que defiende'),
-  estado.historia.tesis ? el('p', {}, estado.historia.tesis) : campo(mio, 'tesis', 'Lo que defiende el ensayo'),
+  estado.historia.tesis ? el('p', {}, estado.historia.tesis) : campo(mio, 'tesis', 'Lo que defiende'),
 ];
 
 const lasDudas = (dudas) =>

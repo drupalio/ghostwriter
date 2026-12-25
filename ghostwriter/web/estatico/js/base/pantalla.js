@@ -7,7 +7,7 @@
 
 import { $, plural } from './dom.js';
 import { editorSucio, estado, libre } from './estado.js';
-import { rotular, segunGenero } from './genero.js';
+import { conSuNombre, rotular, segunGenero } from './genero.js';
 
 /** Vista → lo que enseña de index.html. Su botón es «v» y su nombre. */
 const PARTES = {
@@ -115,11 +115,11 @@ function resumenDeEnsayo({ avisos }) {
     .join(', ');
 }
 
-/** En un poemario: cuántos poemas y versos hay, y qué versos no cumplen su forma. */
+/** En un poemario o unas canciones: cuántos hay, con sus versos, y qué versos no cumplen su forma. */
 function resumenDePoemas({ poemas, avisos }) {
   const versos = poemas.reduce((suma, poema) => suma + poema.versos.length, 0);
   return [
-    plural(poemas.length, 'poema', 'poemas'),
+    plural(poemas.length, conSuNombre('escena'), conSuNombre('escenas')),
     plural(versos, 'verso', 'versos'),
     avisos.length ? plural(avisos.length, 'aviso', 'avisos') : null,
   ]

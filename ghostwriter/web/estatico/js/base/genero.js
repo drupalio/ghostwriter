@@ -22,6 +22,7 @@ const NOVELA = {
   argumenta: false,
   defiende: false,
   versifica: false,
+  por_minuto: null,
 };
 
 const genero = () => estado.historia?.genero ?? NOVELA;
@@ -38,11 +39,21 @@ export const defiende = () => genero().defiende;
 /** ¿Está en verso? */
 export const versifica = () => genero().versifica;
 
+/** Lo que dura leído ante gente, si es para eso. */
+export function enVozAlta(palabras) {
+  const { por_minuto: porMinuto } = genero();
+  if (!porMinuto || !palabras) return null;
+  const minutos = Math.round(palabras / porMinuto);
+  return minutos < 1
+    ? 'menos de un minuto en voz alta'
+    : `${minutos === 1 ? 'un minuto' : `unos ${minutos} minutos`} en voz alta`;
+}
+
 /** ¿Se parte en escenas, secciones, apartados? Una carta va de una pieza. */
 export const porPartes = () => genero().familia.includes('por-partes');
 
 /** Lo que toque de una tabla con una entrada para cada género: segunGenero({ novela, relato, ensayo, poema, prosa }). «prosa»
- * es una carta, un manual, un artículo: lo que sale de los datos del autor. */
+ * es todo lo que sale de los datos del autor: una carta, un manual, una noticia. */
 export const segunGenero = (tabla) => tabla[genero().familia.find((clave) => clave in tabla)];
 
 /** Cómo se llama el botón del archivo .ghost. */

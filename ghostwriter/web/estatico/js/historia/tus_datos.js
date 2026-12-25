@@ -1,5 +1,5 @@
 /**
- * «Tus datos», en una carta, un manual o un artículo: lo que cuenta el autor y la IA puede dar por cierto. Lo demás que
+ * «Tus datos», en una carta, una noticia o un anuncio: lo que cuenta el autor y la IA puede dar por cierto. Lo demás que
  * salga en el texto (una fecha, un nombre) se avisa.
  */
 

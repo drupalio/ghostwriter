@@ -1,6 +1,7 @@
-"""Los datos de una carta, un manual o un artículo, comprobados sin IA contra los que ha dado el autor.
+"""Los datos de una carta, un manual o una noticia, comprobados sin IA contra los que ha dado el autor.
 
-- Que no salga ninguno que él no haya dicho: una cifra, una fecha, un nombre, una dirección. Al modelo se le escapan.
+- Que no salga ninguno que él no haya dicho: una cifra, una fecha, un nombre, unas palabras entre comillas. Al modelo se
+  le escapan.
 - Que no falte ninguno de los suyos.
 - Que no quede ningún hueco por rellenar: [número de contrato].
 
@@ -42,6 +43,9 @@ CUANDO = re.compile(  # «en septiembre», «el viernes», «desde el curso ante
 MAYUSCULA = r"[A-ZÁÉÍÓÚÑ][\wáéíóúüñ]+"
 NOMBRE = re.compile(rf"{MAYUSCULA}(?:\s+(?:(?:de|del|de la|de los|y)\s+)?{MAYUSCULA})*")
 FIRMA = re.compile(rf",[ \t]*\n\s*({NOMBRE.pattern})\s*\Z")  # «Un saludo,» y, debajo, un nombre
+QUIEN_HABLA = re.compile(r"(?:soy|me llamo|hablo)\b", re.I)  # en voz alta, ya se le ve: no tiene que decir su nombre
+ENTRE_COMILLAS = re.compile(r"«([^«»\n]+)»|“([^“”\n]+)”|\"([^\"\n]+)\"")
+SE_CITA = 4  # palabras entre comillas: menos puede ser un título, un apodo o una palabra dicha con retintín
 EMPIEZA = re.compile(r"(?:^|[.?!…:;—«“\"(\n]|\d[.)]|[-*•])\s*[¿¡«“\"(]*$")  # detrás de esto, la mayúscula no dice nada
 # Se escriben con mayúscula en una carta y no son datos
 DE_CORTESIA = frozenset(
@@ -100,7 +104,11 @@ def _los_que_sobran(historia, md, leido):
                 donde = medidas[0][1:3]
                 yield Aviso(POR_COMPROBAR, motivo, [], parte, _frase(leido, donde[0]), sitio(md, *donde), cosas)
             continue
-        nuevas = [marca for marca in _marcas(leido[:hasta], desde) if marca not in suyos]
+        marcas = [*_dichos(leido[:hasta], desde), *_marcas(leido[:hasta], desde)]
+        if sale_todo_del_autor(historia.genero):
+            ocupado = {letra for marca in marcas for letra in range(marca.desde, marca.desde + len(marca.escrita))}
+            marcas += [marca for marca in _pequenas(leido[:hasta], desde) if marca.desde not in ocupado]
+        nuevas = sorted((marca for marca in marcas if marca not in suyos), key=lambda marca: marca.desde)
         for frase, juntas in _por_frases(leido, nuevas).items():
             cosas = tuple(dict.fromkeys(marca.escrita for marca in juntas))
             motivo = f"{_en_fila(cosas)} no {'sale' if len(cosas) == 1 else 'salen'} en los datos que has dado"
@@ -115,7 +123,7 @@ def _los_que_faltan(historia, md, leido):
     hay = _Dichas(leido)
     parte = next(iter(escritas)) if len(escritas) == 1 else None
     for dato, hecho in historia.aportado:
-        if dato.startswith(COMPROBADO):
+        if dato.startswith(COMPROBADO) or historia.genero.se_oye and QUIEN_HABLA.match(dato):
             continue
         faltan = tuple(dict.fromkeys(marca.escrita for marca in _marcas(dato) if marca not in hay))
         if faltan:
@@ -212,6 +220,15 @@ def _marcas(texto, desde=0):
     return sorted([*codigos, *marcas, *cuando], key=lambda marca: marca.desde)
 
 
+def _dichos(texto, desde):
+    """Lo que alguien dice con sus palabras: si no las ha dado el autor, se las ha inventado la IA."""
+    for m in ENTRE_COMILLAS.finditer(texto, desde):
+        dicho = next(filter(None, m.groups())).strip(" .,;")
+        palabras = re.findall(r"\w+", llano(dicho))
+        if len(palabras) >= SE_CITA:
+            yield Marca(dicho, *m.span(), frozenset(palabras))
+
+
 def _medidas(texto, desde):
     """Todas las cantidades, también las pequeñas: «4 patatas» y «10 minutos» hay que comprobarlas igual."""
     leido = desde
@@ -221,6 +238,12 @@ def _medidas(texto, desde):
         escrita = _con_lo_que_cuenta(texto, cifra)
         leido = cifra.desde + len(escrita)
         yield Marca(escrita, cifra.desde, cifra.hasta, cifra.valores)
+
+
+def _pequenas(texto, desde):
+    """Las que se escriben con números: «10 kilómetros» es un dato; «dos veces», una manera de hablar."""
+    puestos = {m.start(1) for m in re.finditer(r"(?m)^[ \t]*(\d+)[.)] ", texto)}  # los de una lista
+    return [marca for marca in _medidas(texto, desde) if marca.escrita[0].isdigit() and marca.desde not in puestos]
 
 
 def _que_mide(marca):

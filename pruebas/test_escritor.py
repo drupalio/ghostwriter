@@ -282,6 +282,16 @@ def test_arregla_frase_a_frase_lo_que_tiene_cita(tmp_path, falso):
     assert como == "Reescrita"
 
 
+def test_lo_que_se_repite_en_la_misma_seccion_se_quita_si_su_cita_esta_en_otra_frase():
+    una = "La muestra no abarca ciudades con escasez, donde una nueva captación puede ser imprescindible [2]."
+    otra = "No sirve en ciudades con escasez, donde una nueva captación puede ser imprescindible {}."
+    assert retoques.repetidas(f"{una} {otra.format('[2]')}") == [otra.format("[2]")]
+    assert retoques.sin_repetidas(f"{una} {otra.format('[2]')}", [otra.format("[2]")]) == una
+    con_la_suya = f"{una} {otra.format('[3]')}"
+    assert retoques.sin_repetidas(con_la_suya, [otra.format("[3]")]) == con_la_suya
+    assert retoques.repetidas("Cuesta mucho. Tarda siete años. Cuesta mucho.") == []
+
+
 def test_frases_copiadas_de_otra_escena():
     antes = {"2": "Rafael se alejó. —Porque ella se fue y porque no quería que nadie la buscara —dijo."}
     prosa = "Lina lo miró. —Porque ella se fue y porque no quería que nadie la buscara —repitió Rafael. Fuera nevaba."
@@ -366,7 +376,7 @@ def test_la_revision_vuelve_al_modelo_y_se_deshace_si_empeora(tmp_path, falso, m
 
     monkeypatch.setattr(e.arnes, "revisar", revisar)
     e.modelo.prosa = lambda mensajes, palabras, semilla=1: (
-        "TERCERA versión, peor."
+        "TERCERA versión, peor. Marcos no dijo nada de la casa y Elena se marchó sin preguntar por la carta."
         if "no cuenta la venta" in mensajes[-1]["content"]
         else "Marcos abrió la puerta. Elena cogió el sobre. —Vendí la casa —dijo Marcos. —La carta es mía."
     )
@@ -374,6 +384,25 @@ def test_la_revision_vuelve_al_modelo_y_se_deshace_si_empeora(tmp_path, falso, m
     assert llamadas.count("2") == 3  # revisa, revisa la reescritura, y vuelve a revisar la buena
     assert "TERCERA" not in (tmp_path / "carta.md").read_text(encoding="utf-8")
     assert any("hallazgo(s) abiertos" in p for p in e.problemas)
+
+
+def test_borrar_lo_que_no_gusta_no_es_corregirlo(tmp_path, falso, monkeypatch):
+    """Sin explicaciones no queda nada que criticar, y la sección se quedaba en dos frases copiadas."""
+    falso([plan()])
+    e = escritor(tmp_path, revisar=True, rondas=1)
+    assert not e.planificador.planear(Idea("x", 2)).problemas
+    entera = "Marcos abrió la puerta. Elena cogió el sobre. —Vendí la casa —dijo Marcos. —La carta es mía."
+
+    def revisar(proyecto, escena, ia=True):
+        abierto = {"id": "b", "tipo": "crítico", "motivo": "no se entiende", "cita": "x"}
+        return {"abiertos": [abierto] if entera in e.prosas()[escena] else [], "sin_revisar": []}
+
+    monkeypatch.setattr(e.arnes, "revisar", revisar)
+    e.modelo.prosa = lambda mensajes, palabras, semilla=1: (
+        "Marcos abrió." if "no se entiende" in mensajes[-1]["content"] else entera
+    )
+    e.escribir_todo()
+    assert e.prosas()["2"].count("Elena cogió el sobre") == 1
 
 
 def test_sigue_donde_lo_dejo(tmp_path, falso):

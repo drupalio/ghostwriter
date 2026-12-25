@@ -138,8 +138,7 @@ dialog .casilla input {
 /* Qué se va a escribir */
 .generos {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 10px;
   margin: 0;
   padding: 0;
   border: 0;
@@ -148,10 +147,17 @@ dialog .casilla input {
   margin-bottom: 4px;
   padding: 0;
 }
+.generos [role='group'] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.generos [role='group'] small {
+  flex-basis: 100%;
+}
 dialog .generos label {
-  display: block;
   margin: 0;
-  padding: 10px 12px;
+  padding: 6px 12px;
   border: 1px solid var(--raya);
   border-radius: 8px;
   cursor: pointer;

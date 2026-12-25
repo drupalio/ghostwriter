@@ -1,4 +1,4 @@
-"""Lo que se le pide al modelo que escribe una carta, un manual o un artículo."""
+"""Lo que se le pide al modelo que escribe con los datos del autor: una carta, una noticia, un anuncio…"""
 
 from __future__ import annotations
 

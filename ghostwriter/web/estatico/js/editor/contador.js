@@ -2,6 +2,7 @@
 
 import { $ } from '../base/dom.js';
 import { edicion, estado } from '../base/estado.js';
+import { enVozAlta } from '../base/genero.js';
 import { sinAnotaciones } from './markdown.js';
 import { preferencias } from './preferencias.js';
 
@@ -14,6 +15,7 @@ export function contar() {
     palabras = texto.match(PALABRA)?.length || 0;
   $('ed-cuenta').textContent = [
     preferencias.palabras && `${palabras.toLocaleString('es')} palabras`,
+    cual === 'md' && enVozAlta(palabras),
     preferencias.caracteres && `${texto.length.toLocaleString('es')} caracteres`,
   ]
     .filter(Boolean)

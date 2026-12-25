@@ -17,7 +17,7 @@ from dataclasses import dataclass, replace
 
 from ghostwriter.catalogo.arbol import CATALOGO
 from ghostwriter.catalogo.configuracion import configurar
-from ghostwriter.catalogo.piezas import ARGUMENTAR, CITAR, INFORMAR, NARRAR, VERSIFICAR
+from ghostwriter.catalogo.piezas import ARGUMENTAR, CITAR, HABLAR, INFORMAR, NARRAR, VERSIFICAR
 from ghostwriter.lenguaje.vocabulario import APORTADO, ARGUMENTOS, FUENTES, VERSOS
 
 DEL_AUTOR = re.compile(r"(«[^»]*»|“[^”]*”|\"[^\"]*\")")  # lo que un mensaje cita: no es nuestro
@@ -120,6 +120,19 @@ class Genero:
         return not self.cuenta and self.admite("dato")
 
     @property
+    def empieza(self):
+        """Con qué se empieza a escribir: es por lo que se pregunta al crear el texto."""
+        return next(con for con, lo_es in self._empieza_con() if lo_es)
+
+    def _empieza_con(self):
+        return ("forma", self.versifica), ("documentos", self.argumenta), ("datos", self.informa), ("historia", True)
+
+    @property
+    def se_oye(self):
+        """Si se escribe para decirlo en voz alta: importa lo que dura."""
+        return HABLAR in self.configuracion().capacidades
+
+    @property
     def versifica(self):
         """Si está en verso."""
         return self.admite("forma")
@@ -178,10 +191,15 @@ NOVELA, ENSAYO, POEMA = (GENEROS[clave] for clave in ("novela", "ensayo", "poema
 
 
 def para_elegir():
-    """[{clave, nombre, para, tipos}]: los géneros, cada uno con sus subgéneros. Las formas de un poema no salen: se
-    eligen aparte, y así una elegía puede ser un soneto."""
+    """[{clave, nombre, para, tipos, empieza…}]: los géneros, cada uno con sus subgéneros. Las formas de un poema no salen:
+    se eligen aparte, y así una elegía puede ser un soneto."""
     return [
-        {**_ficha(clase), "tipos": [_ficha(hija) for hija in CATALOGO.hijas(clase.clave) if "forma" not in hija.fija]}
+        {
+            **_ficha(clase),
+            "tipos": [_ficha(hija) for hija in CATALOGO.hijas(clase.clave) if "forma" not in hija.fija],
+            "empieza": GENEROS[clase.clave].empieza,
+            "de_una_pieza": GENEROS[clase.clave].de_una_pieza,
+        }
         for clase in CATALOGO.clases.values()
         if not clase.agrupa and CATALOGO.clases[clase.de].agrupa
     ]

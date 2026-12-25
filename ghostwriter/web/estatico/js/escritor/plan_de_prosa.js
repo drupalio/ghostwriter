@@ -1,4 +1,4 @@
-/** El plan de una carta, un manual o un artículo: de qué trata cada parte. */
+/** El plan de lo que sale de tus datos (una carta, un manual, una noticia): de qué trata cada parte. */
 
 import { el } from '../base/dom.js';
 import { conSuNombre } from '../base/genero.js';

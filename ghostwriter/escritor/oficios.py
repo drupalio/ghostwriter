@@ -4,18 +4,22 @@ otra manera."""
 from __future__ import annotations
 
 from ghostwriter.escritor import encargo
+from ghostwriter.escritor.cancion import LETRISTA
 from ghostwriter.escritor.ensayo import ENSAYISTA, INFORMADOR
 from ghostwriter.escritor.novela import CUENTISTA, NOVELISTA
 from ghostwriter.escritor.poema import POETA
 from ghostwriter.escritor.prosa import REDACTOR
+from ghostwriter.escritor.tesis import INVESTIGADOR
 
 OFICIOS = {
     "novela": NOVELISTA,
     "relato": CUENTISTA,
     "ensayo": ENSAYISTA,
+    "tesis": INVESTIGADOR,
     "informe": INFORMADOR,
     "poema": POETA,
-    **dict.fromkeys(("carta", "manual", "articulo"), REDACTOR),
+    "cancion": LETRISTA,
+    **dict.fromkeys(("carta", "manual", "articulo", "noticia", "discurso", "anuncio"), REDACTOR),
 }
 
 

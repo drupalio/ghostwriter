@@ -1,4 +1,4 @@
-"""¿Sale de lo que ha contado el autor lo que da por cierto una carta, un manual o un artículo?
+"""¿Sale de lo que ha contado el autor lo que da por cierto una carta, una noticia o un anuncio?
 
 Las cifras y los nombres los mira `textos/los_datos.py`, sin IA. Esto es lo otro: «mi mujer trabaja a media jornada desde
 hace varios años», cuando el autor no ha dicho desde cuándo. Es una opinión del modelo, y puede equivocarse.

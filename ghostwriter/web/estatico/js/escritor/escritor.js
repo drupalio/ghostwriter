@@ -90,6 +90,7 @@ const EN_PROSA = {
   largo: 'palabras',
   elPlan: 'De qué trata cada parte. Lo cambias a tu gusto.',
 };
+const DE_UNA_PIEZA = { ...EN_PROSA, porParte: 'Palabras, más o menos' };
 
 /** Lo que se pregunta para empezar, en cada género. `largo`: con qué se mide lo que ocupa cada parte. */
 const EMPEZAR = {
@@ -132,6 +133,25 @@ const EMPEZAR = {
     largo: 'versos',
     elPlan: 'De qué va cada poema y con qué forma. Lo cambias a tu gusto.',
   },
+  cancion: {
+    pregunta: 'De qué va: quién canta, a quién y qué ha pasado',
+    ejemplo:
+      'Por ejemplo: Alguien espera en la parada del autobús a una persona que ya no va a venir, y se le enfría el café.',
+    cuantas: 'Cuántas canciones',
+    porParte: 'Versos por canción, sin contar cuando se repite el estribillo',
+    largo: 'versos',
+    elPlan: 'De qué va, qué dice el estribillo y con qué forma. Lo cambias a tu gusto.',
+  },
+  tesis: {
+    pregunta: 'Qué investigas, qué crees que es verdad y qué hiciste para saberlo',
+    ejemplo:
+      'Por ejemplo: Si abrir la biblioteca de noche sirve a los estudiantes que trabajan. Creo que sí. Tengo dos encuestas ' +
+      'y las cuentas del ayuntamiento.',
+    cuantas: 'Cuántas secciones, entre todos los capítulos',
+    porParte: 'Palabras por sección, como mucho',
+    largo: 'palabras',
+    elPlan: 'Qué capítulos tiene y qué frase de tus documentos respalda cada idea. Lo cambias a tu gusto.',
+  },
   informe: {
     pregunta: 'Qué hay que averiguar y quién lo va a leer',
     ejemplo:
@@ -146,8 +166,32 @@ const EMPEZAR = {
     ejemplo:
       'Por ejemplo: El 3 de marzo el Banco Sol me cobró 45 euros por una transferencia que es gratis. Llamé dos veces y ' +
       'no me hacen caso. Quiero que me los devuelvan. Me llamo Ana Ruiz.',
-    ...EN_PROSA,
-    cuantas: 'Cuántas cartas',
+    ...DE_UNA_PIEZA,
+    elPlan: 'Qué va a decir. Lo cambias a tu gusto.',
+  },
+  noticia: {
+    pregunta: 'Qué ha pasado o va a pasar: quién, qué, cuándo, dónde y por qué',
+    ejemplo:
+      'Por ejemplo: La biblioteca de Vallecas abrirá hasta las 2 de la madrugada desde el 15 de enero. Es una prueba de ' +
+      'tres meses. Lo pidieron 1.200 vecinos.',
+    ...DE_UNA_PIEZA,
+    elPlan: 'Qué se cuenta. Lo cambias a tu gusto.',
+  },
+  discurso: {
+    pregunta: 'Quién habla, ante quién, para qué y qué recuerdos o datos quieres que salgan',
+    ejemplo:
+      'Por ejemplo: Hablo en la boda de mi hermano Jorge con Irene. De niños me enseñó a montar en bici y me ' +
+      'soltó sin avisar.',
+    ...DE_UNA_PIEZA,
+    porParte: 'Palabras, más o menos (unas 130 por minuto)',
+    elPlan: 'Qué vas a decir. Lo cambias a tu gusto.',
+  },
+  anuncio: {
+    pregunta: 'Qué ofreces, a quién, cuánto cuesta y qué tiene que hacer quien lo quiera',
+    ejemplo:
+      'Por ejemplo: Clases de guitarra en mi casa, en el centro de Granada, para adultos que empiezan de cero. 15 euros ' +
+      'la hora. Se me escribe al 600 111 222.',
+    ...DE_UNA_PIEZA,
     elPlan: 'Qué va a decir. Lo cambias a tu gusto.',
   },
   prosa: {

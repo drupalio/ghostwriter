@@ -81,6 +81,15 @@ MULETILLAS = [
     "por un momento",
     "por un instante",
     "sin decir nada",
+    "esto sugiere",
+    "esto indica",
+    "esto muestra",
+    "esto significa",
+    "esto implica",
+    "esto demuestra",
+    "lo que sugiere",
+    "lo que indica",
+    "lo que refuerza",
 ]
 VERBOS_HABLA = [
     "susurró",

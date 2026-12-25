@@ -14,20 +14,28 @@ from dataclasses import dataclass, field
 
 from ghostwriter.catalogo.arbol import CATALOGO
 from ghostwriter.catalogo.aun_no import AUN_NO
+from ghostwriter.catalogo.piezas import NARRAR, VERSIFICAR
 from ghostwriter.ia import ollama
 from ghostwriter.ia.esquemas import lista, obj, uno_de
-from ghostwriter.lenguaje import cantidades
+from ghostwriter.lenguaje import cantidades, versos
 from ghostwriter.lenguaje.sintaxis import llano
 
 RESPONDE = "Lees el encargo de un autor. Responde solo con la letra."
+LEE = "Lees una frase. Responde solo con la letra."
 QUE_DICE = "¿Qué dice el encargo?"  # medida contra otras cuatro: es la que mejor separa «algo sobre el mar»
 DICE_LA_CLASE = (
     "dice qué escribir: nombra una clase de texto (cuento, novela, poema, ensayo, carta…) o cuenta lo que pasa en él"
 )
 DICE_EL_TEMA = "solo dice un tema"
+QUE_HACE = (
+    "¿Qué hace esa frase?"  # medida contra otras seis: reconoce diez de doce historias, y casi nunca duda de un encargo
+)
+PIDE, CUENTA = "pide {} y dice de qué trata", "cuenta algo que le pasa a alguien o a algo"
+ES_HISTORIA = 0.9  # a partir de aquí, se le cree
 ELIGE = "Dices qué clase de texto pide un autor. Elige la más concreta que encaje.\nClases:\n"
 QUE_CLASE = "¿Qué clase de texto pide el autor?"
 NINGUNA = "ninguna de esas en particular, o no lo dice"
+SIN_MAS = "{}, sin más: no dice de qué tipo"  # si ya ha nombrado su género, acierta más que con «ninguna»
 SENALA = """Lees el encargo de un autor y copias, tal cual, los trozos que dicen CÓMO quiere el texto: cómo tiene que sonar,
 quién lo cuenta, con qué lenguaje, cómo son las frases, qué tiene que conseguir en quien lo lee. Cada trozo, lo más corto
 posible. De qué trata no se copia. Si no dice nada de eso, la lista va vacía."""
@@ -46,15 +54,19 @@ ALGUIEN_CUENTA = re.compile(r"\b(cont|cuent|narr|desde|voz|habl|persona\b)")
 # Quien empieza así ya ha dicho para qué es el texto, aunque no nombre su clase: «reclamar al gimnasio que…»
 PARA_ALGO = re.compile(
     r"\W*(?:(?:quiero|quisiera|necesito|tengo que|hay que|para)\s+)?"
-    r"(?:reclamar|quejar|solicitar|pedir|avisar|responder|contestar|agradecer|devolver|explicar|como\s+(?:se\s+)?\w+)"
+    r"(?:reclamar|quejar|solicitar|pedir|avisar|responder|contestar|agradecer|devolver|explicar|como\s+(?:se\s+)?\w+"
+    r"|anunciar|vender|alquilar|brindar|felicitar|despedir|dar las gracias)"
+)
+LO_PIDE = re.compile(  # «quiero escribir una…», «mi…»: lo que va delante del nombre
+    r"^\W*(?:(?:quiero|quisiera|necesito|escrib\w+|haz\w*|hacer|redact\w+)\s+)*(?:(?:un|una|unos|unas|dos|tres|el|la|los|las|mis?|otr[oa])\s+)?"
+)
+SEGURO = (
+    r"\W*$|\s*[,.:;(]|\s+(?:sobre|para)\b"  # «una carta para…» ya no puede ser una carta que aparece en una historia
 )
 TROZOS, PALABRAS = 4, 8  # cuántos señala como mucho, y lo largo que puede ser uno
 ARTICULOS = frozenset("un una unos unas el la los las sea escribe escribeme hazme haz quiero necesito".split())
 SUELTAS = ARTICULOS | frozenset("de que con en y muy algo pero lo".split())
-DE_CLASE = frozenset(
-    """texto historia libro cuento relato novela verso versos poema poemas ensayo informe articulo carta trabajo
-    microrrelato fabula leyenda oda elegia soneto correo reclamacion solicitud manual instrucciones receta columna""".split()
-)
+DE_CUALQUIERA = frozenset("texto historia libro columna trabajo".split())  # los demás nombres los dice el catálogo
 
 
 @dataclass(frozen=True)
@@ -69,15 +81,22 @@ class Encargo:
 def leer(cuenta, modelo=ollama.MODELO):
     """El Encargo de lo que cuenta el autor."""
     clase, forma, medidas = None, None, cantidades.leer(cuenta)
-    if _nombra_una_clase(cuenta) or _cual(QUE_DICE, cuenta, [DICE_LA_CLASE, DICE_EL_TEMA], modelo) == 0:
-        elegida = _de_golpe(cuenta, medidas, modelo)
+    nombrada, es_historia = _lo_que_nombra(cuenta, modelo)
+    if (
+        nombrada
+        or es_historia
+        or _nombra_una_clase(cuenta)
+        or _cual(QUE_DICE, cuenta, [DICE_LA_CLASE, DICE_EL_TEMA], modelo) == 0
+    ):
+        elegida = nombrada or _de_golpe(cuenta, medidas, modelo, es_historia)
         if elegida in AUN_NO:
             return Encargo(aun_no=elegida)
         linaje = CATALOGO.linaje(elegida)
         genero = next(clase for clase in linaje if not clase.agrupa)
-        clase = _bajar(genero, cuenta, medidas, modelo)
-        if _formas(genero):
-            forma = _la_que_nombra(cuenta, _formas(genero)) or linaje[-1].fija.get("forma")
+        desde, ninguna = (linaje[-1], SIN_MAS.format(linaje[-1].nombre)) if nombrada else (genero, NINGUNA)
+        clase = _bajar(desde, cuenta, medidas, modelo, ninguna)
+        if VERSIFICAR in genero.usa:
+            forma = versos.nombrada(cuenta) or linaje[-1].fija.get("forma")  # las de los poemas le valen a una canción
     return Encargo(clase, forma, None, _como_lo_quiere(cuenta, medidas, modelo), medidas)
 
 
@@ -88,6 +107,47 @@ def _cual(pregunta, cuenta, opciones, modelo):
 
 
 # Qué clase de texto es
+
+
+def _lo_que_nombra(cuenta, modelo):
+    """(la clase que pide, si es una historia). «Una nota de prensa del festival» la pide: lo que ya ha dicho no se
+    pregunta. «Una carta aparece en un cajón» no pide una carta: cuenta lo que pasa."""
+    clave, seguro = _por_su_nombre(cuenta)
+    if clave is None or seguro or _narra(clave):
+        return clave, False
+    opciones = [PIDE.format(_es(clave)), CUENTA]
+    pesos = ollama.pesar(ollama.sondear(QUE_HACE, f"El autor escribe: «{cuenta}»", opciones, modelo, LEE), 1)
+    return (None, True) if pesos[1] > ES_HISTORIA else (clave, False)
+
+
+def _por_su_nombre(cuenta):
+    """(la clave de la clase con la que empieza, si es seguro que la pide)"""
+    nombres, dicho = dict(_como_se_llaman()), LO_PIDE.sub("", llano(cuenta))
+    for nombre in sorted(nombres, key=len, reverse=True):  # «canción de cuna» antes que «canción»
+        if empieza := re.match(rf"{re.escape(nombre)}(?:e?s)?\b", dicho):
+            return nombres[nombre], bool(re.match(SEGURO, dicho[empieza.end() :]))
+    return None, False
+
+
+def _narra(clave):
+    return clave in CATALOGO.clases and any(NARRAR in clase.usa for clase in CATALOGO.linaje(clave))
+
+
+def _es(clave):
+    """«una carta»"""
+    return AUN_NO[clave][0] if clave in AUN_NO else CATALOGO.clases[clave].es
+
+
+def _como_se_llaman():
+    """(nombre, clave) de cada clase, con todos los suyos. Si una madre y su hija se llaman igual, después va la hija."""
+    yield from ((llano(es.split(" ", 1)[1]), clave) for clave, (es, _) in AUN_NO.items())
+    for clase in CATALOGO.clases.values():
+        if clase.agrupa or "forma" in clase.fija:
+            continue
+        del_genero = clase.nombre.split(" o ") if _es_genero(clase) else ()
+        yield from (
+            (nombre, clase.clave) for nombre in {*map(llano, [clase.es.split(" ", 1)[1], *clase.se_dice, *del_genero])}
+        )
 
 
 def _nombra_una_clase(cuenta):
@@ -121,31 +181,24 @@ def _puede_ser(clase, cuenta, medidas):
     return largo is not None and tope.cabe(round(largo[0]))
 
 
-def _de_golpe(cuenta, medidas, modelo):
+def _de_golpe(cuenta, medidas, modelo, es_historia=False):
     posibles = [c for c in CATALOGO.clases.values() if not c.agrupa and _puede_ser(c, cuenta, medidas)]
     clases = {clase.clave: f"{clase.nombre}. {clase.dice}" for clase in posibles}
     clases |= {clave: que_es for clave, (_, que_es) in AUN_NO.items()}
+    if es_historia:
+        clases = {clave: dice for clave, dice in clases.items() if _narra(clave)}
     manda = ELIGE + "\n".join(f"{clave}: {dice}" for clave, dice in clases.items())
     return ollama.pedir(manda, cuenta, obj(clase=uno_de(clases)), modelo)["clase"]
 
 
-def _bajar(clase, cuenta, medidas, modelo):
+def _bajar(clase, cuenta, medidas, modelo, ninguna):
     """La más particular que encaja, desde esa. Las formas de un poema no cuentan: una elegía puede ser un soneto."""
     de_ella = [hija for hija in CATALOGO.hijas(clase.clave) if "forma" not in hija.fija]
     hijas = [hija for hija in de_ella if _puede_ser(hija, cuenta, medidas)]
     if not hijas:
         return clase.clave
-    cual = _cual(QUE_CLASE, cuenta, [*(f"{hija.nombre}: {hija.dice}" for hija in hijas), NINGUNA], modelo)
-    return clase.clave if cual == len(hijas) else _bajar(hijas[cual], cuenta, medidas, modelo)
-
-
-def _formas(genero):
-    return {llano(hija.nombre): hija.fija["forma"] for hija in CATALOGO.hijas(genero.clave) if "forma" in hija.fija}
-
-
-def _la_que_nombra(cuenta, formas):
-    dicho = llano(cuenta)
-    return next((forma for nombre, forma in formas.items() if re.search(rf"\b{re.escape(nombre)}s?\b", dicho)), None)
+    cual = _cual(QUE_CLASE, cuenta, [*(f"{hija.nombre}: {hija.dice}" for hija in hijas), ninguna], modelo)
+    return clase.clave if cual == len(hijas) else _bajar(hijas[cual], cuenta, medidas, modelo, NINGUNA)
 
 
 # Cómo lo quiere
@@ -184,9 +237,13 @@ def _trozos(cuenta):
 
 def _pelar(trozo):
     """Sin lo que solo dice la clase de texto: de «un ensayo formal», «formal»."""
-    palabras = trozo.split()
-    while palabras and llano(palabras[0]) in DE_CLASE | ARTICULOS:
+    palabras, nombres = (
+        trozo.split(),
+        DE_CUALQUIERA | _nombres() | {nombre.split()[0] for nombre, _ in _como_se_llaman()},
+    )
+    nombres |= {f"{nombre}s" for nombre in nombres}
+    while palabras and llano(palabras[0]) in nombres | ARTICULOS:
         palabras.pop(0)
-    while palabras and llano(palabras[-1]) in DE_CLASE | SUELTAS:
+    while palabras and llano(palabras[-1]) in nombres | SUELTAS:
         palabras.pop()
     return " ".join(palabras)

@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import NamedTuple
 
-from ghostwriter.manuscrito import anotaciones
+from ghostwriter.manuscrito import anotaciones, estribillo
 from ghostwriter.verso.silabas import PALABRA
 
 LICENCIA = re.compile(r"\[\[\s*licencia\b[^\]]*\]\]")  # «este verso va así a propósito»
@@ -31,8 +31,9 @@ def de_un_poema(md, desde, hasta):
     for k, escrito in enumerate(trozo.split("\n")):
         antes = columna if k == 0 else 0
         limpio = anotaciones.EN_FRASE.sub("", escrito)
-        if NO_ES_VERSO.match(escrito) or not PALABRA.search(limpio):
-            hueco = hueco or not escrito.strip()
+        etiqueta = estribillo.ETIQUETA.match(limpio)
+        if etiqueta or NO_ES_VERSO.match(escrito) or not PALABRA.search(limpio):
+            hueco = hueco or etiqueta or not escrito.strip()
             continue
         if hueco and salida:
             estrofa += 1
@@ -45,7 +46,9 @@ def de_un_poema(md, desde, hasta):
 
 
 def para_leer(trozo):
-    """Un poema en Markdown: dos espacios al final de un verso son un salto de línea."""
-    lineas = [linea.strip() for linea in anotaciones.limpiar(trozo).strip().split("\n")]
+    """Un poema en Markdown: dos espacios al final de un verso son un salto de línea. Una canción, con el estribillo cada vez
+    que se canta."""
+    limpio = estribillo.desplegar(anotaciones.limpiar(trozo).strip())
+    lineas = [linea.strip() for linea in limpio.split("\n")]
     con_salto = (f"{linea}  " if linea and sigue else linea for linea, sigue in zip(lineas, [*lineas[1:], ""]))
     return "\n".join(con_salto)

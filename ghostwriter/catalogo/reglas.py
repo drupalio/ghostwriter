@@ -176,6 +176,66 @@ SIN_DATOS_NUEVOS = Regla(
     obliga=True,
 )
 
+# De una noticia
+
+DE_MAS_A_MENOS = Regla(
+    "de-mas-a-menos",
+    "El primer párrafo dice qué ha pasado, a quién, cuándo y dónde. Los demás dan los detalles, del que más importa al que "
+    "menos: se tiene que poder cortar por el final.",
+    anula=("sigue", "algo-nuevo"),  # es una sola parte
+)
+SIN_OPINAR = Regla(
+    "sin-opinar",
+    "Cuenta lo que ha pasado sin opinar: ni si es bueno o malo, ni lo que habría que hacer.",
+    (ESCRIBIR, CRITICAR),
+    falta=("opina", "una frase que juzga o recomienda, en vez de contar lo que ha pasado."),
+)
+SIN_DECLARACIONES = Regla(
+    "sin-declaraciones",
+    "Nadie dice, opina ni promete nada que no haya contado el autor, y no hay más motivos, consecuencias ni ambiente que los "
+    "que él da. Entre comillas, solo palabras suyas.",
+    (ESCRIBIR, PULIR, REESCRIBIR),
+    obliga=True,
+)
+
+# De un discurso
+
+SE_OYE = Regla(
+    "se-oye",
+    "Se va a decir en voz alta: frases cortas, pero seguidas, como quien cuenta algo; palabras fáciles de pronunciar, y nada "
+    "de listas, paréntesis ni abreviaturas.",
+    (ESCRIBIR, CRITICAR),
+    falta=("no se puede decir", "una frase tan larga o tan enredada que quien la diga en voz alta se queda sin aire."),
+)
+DEL_SALUDO_AL_FINAL = Regla(
+    "del-saludo-al-final",
+    "Saluda a quien escucha, di pronto a qué vienes, cuenta algo concreto y acaba con la frase que quieres que recuerden.",
+    anula=("sigue", "algo-nuevo", "sin-moraleja"),
+    molde="La primera línea es el saludo a quien escucha. Después, párrafos de tres a cinco frases seguidas, con una línea en "
+    "blanco entre ellos: nunca una frase en cada línea. La última frase es la que quieres que recuerden.",
+)
+
+# De un anuncio
+
+UNA_COSA_QUE_HACER = Regla(
+    "una-cosa-que-hacer",
+    "La primera línea dice qué es y qué gana quien lo lee. Después, lo que hay que saber para decidirse. Acaba con una sola "
+    "cosa que hacer: llamar, escribir, venir.",
+    anula=("sigue", "algo-nuevo", "sin-moraleja"),
+    molde="La última línea dice qué hacer y dónde. Si el teléfono, el correo o la dirección no están en los datos, "
+    "[teléfono].",
+)
+SIN_PROMETER = Regla(
+    "sin-prometer",
+    "No prometas nada que no haya dicho el autor: ni «el mejor», ni garantías, ni descuentos, ni prisas.",
+    (ESCRIBIR, PULIR, REESCRIBIR, CRITICAR),
+    obliga=True,
+    falta=(
+        "adorno de vendedor",
+        "una frase que valdría para vender cualquier cosa («calidad y confianza a tu alcance»).",
+    ),
+)
+
 # De una carta
 
 DE_PRINCIPIO_A_FIN = Regla(
@@ -290,6 +350,26 @@ QUE_SE_SIGA = Regla(
     falta=("no se sigue", "se saca una conclusión que lo dicho no permite, o que dice mucho más que los datos."),
 )
 
+# De una tesis
+
+POR_CAPITULOS = Regla(
+    "por-capitulos",
+    "El primer capítulo plantea la pregunta y por qué importa; el segundo, lo que ya se sabe; los siguientes la contestan, "
+    "cada uno en una cosa; el último da la respuesta, lo que no se ha podido saber y qué faltaría por estudiar.",
+    (PLANEAR,),
+)
+EL_METODO_ES_EL_TUYO = Regla(
+    "el-metodo-es-el-tuyo",
+    "Lo que se ha hecho para investigar (encuestas, entrevistas, experimentos) solo se cuenta si lo dicen los documentos. "
+    "No digas que se ha hecho nada más.",
+    (PLANEAR, ESCRIBIR),
+    obliga=True,
+)
+CADA_TERMINO = Regla(
+    "cada-termino",
+    "La primera vez que sale un término importante, di qué significa, con la prueba que lo diga si la hay.",
+)
+
 # De un poema
 
 CADA_UNO_LO_SUYO = Regla(
@@ -316,6 +396,28 @@ UNA_SOLA_COSA = Regla(
     anula=("sigue",),  # un poema se entiende sin el anterior
 )
 SIN_REPETIR = Regla("sin-repetir", "No empieces varios versos igual ni repitas palabras.")
+
+# De una canción
+
+SE_CANTA = Regla(
+    "se-canta",
+    "Se canta: palabras de todos los días, como se las dirías a alguien a la cara, y frases que acaban donde acaba el verso.",
+    (FRASEAR,),
+)
+EL_ESTRIBILLO = Regla(
+    "el-estribillo",
+    "El estribillo dice en pocas palabras de qué va la canción: se entiende solo y vale después de cualquier estrofa.",
+    (PLANEAR, ESCRIBIR),
+)
+CADA_ESTROFA_AVANZA = Regla(
+    "cada-estrofa-avanza",
+    "Cada estrofa cuenta un paso más: lo que se canta en la última no se podía cantar en la primera.",
+    (PLANEAR, ESCRIBIR),
+    anula=("sigue",),  # una canción se entiende sin la anterior
+)
+
+# Del verso libre
+
 DONDE_SE_CORTA = Regla(
     "donde-se-corta",
     "Cada verso se corta donde uno respira o donde el corte sorprende. Una frase puede ocupar varios.",

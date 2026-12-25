@@ -31,19 +31,31 @@ OTRO_LARGO = (  # lo que dice el autor, sin tildes -> por cuánto se multiplican
 
 
 class Poeta:
+    CIERRA_ESTROFAS = False  # si la frase tiene que acabar con la estrofa, y no puede seguir en la de después
+
     def __init__(self, modelo, parte, decir, semilla):
         self.modelo, self.decir, self.semilla = modelo, decir, semilla
         historia, escena = parte.historia, parte.historia.escenas[parte.escena]
         self.titulo, self.forma, self.cuantos = escena.titulo, escena.forma, parte.versos
-        de_que_va = encargo.bloque(parte.ghost, parte.escena).get("que_pasa")
-        self.encargo = f"El poema se titula «{self.titulo}»." + (f" Va de esto: {de_que_va}" if de_que_va else "")
+        self.plan = encargo.bloque(parte.ghost, parte.escena)
         otros = [otro.titulo for otro in historia.escenas.values() if otro is not escena]
-        if otros:
-            self.encargo += f"\nEs parte de «{historia.titulo}», con otros poemas: {', '.join(otros[:12])}."
         self.peticion = ""
+        self.finales = set()  # los puestos de los versos que acaban su frase, si CIERRA_ESTROFAS
         self.genero = (historia.genero if self.forma else historia.genero.con("forma", LIBRE)).en(escena)
+        self.encargo = self.de_que_va()
+        if otros:
+            self.encargo += self.genero.decir(f"\nEs parte de «{historia.titulo}», con otras escenas: ") + ", ".join(
+                otros[:12]
+            )
         self.papel = textos.ESCRIBE.format(reglas=" ".join(instrucciones.reglas(self.genero, FRASEAR)))
         self.taller = TallerDelVerso(modelo, semilla, self.papel)
+
+    def de_que_va(self):
+        """El encargo, contado al modelo."""
+        de_que_va = self.plan.get("que_pasa")
+        return self.genero.decir(f"La escena se titula «{self.titulo}».") + (
+            f" Va de esto: {de_que_va}" if de_que_va else ""
+        )
 
     def escribir(self):
         if self.forma is None:
@@ -89,7 +101,7 @@ class Poeta:
 
     def _por_estrofas(self, largos, silabas, estaba=""):
         """Un poema sin medir con las estrofas justas, o [] si el modelo no lo acaba."""
-        claves = [f"estrofa_{n}" for n in range(1, len(largos) + 1)]
+        claves = [self._se_llama(n) for n in range(len(largos))]
         esquema = obj(**{clave: {**lista(TXT, largo), "minItems": largo} for clave, largo in zip(claves, largos)})
         cuantos = f"{largos[0]} versos"
         if len(largos) > 1:
@@ -103,10 +115,16 @@ class Poeta:
         dichos = [[str(verso).strip() for verso in datos.get(clave) or []] for clave in claves]
         return dichos if [len(estrofa) for estrofa in dichos] == largos else []
 
+    def _se_llama(self, n):
+        """Cómo se le nombra al modelo la estrofa de ese puesto."""
+        return f"estrofa_{n + 1}"
+
     def _a_medida(self, pide, borrador, viejos=(), cambian=None):
         """El poema con sus versos medidos. `viejos`: los que ya tenía, si solo `cambian` algunos."""
         uno_a_uno = [uno for estrofa in pide for uno in estrofa]
         tramos = _tramos(pide)
+        if self.CIERRA_ESTROFAS:
+            self.finales = {sum(map(len, pide[: k + 1])) - 1 for k in range(len(pide))}
         faltan = range(len(uno_a_uno)) if cambian is None else sorted(cambian)
         escritos = [None if n in faltan else viejos[n] for n in range(len(uno_a_uno))]
         for n in faltan:
@@ -140,7 +158,7 @@ class Poeta:
             ultima_palabra(ya) if ya else None,
             self.forma.rima,
             0 if ya else len(con),
-            "el último verso, el que cierra el poema" if n == len(pide) - 1 else "el verso que sigue",
+            self._cual_es(n, len(pide)),
             self.peticion,
             viejo,
         )
@@ -149,6 +167,11 @@ class Poeta:
             raise ErrorGhost("el modelo no ha dado ningún verso que se entienda: vuelve a intentarlo")
         escritos[n] = verso
         self.decir(f"{n + 1} de {len(pide)}: {verso}")
+
+    def _cual_es(self, n, cuantos):
+        if n == cuantos - 1:
+            return self.genero.decir("el último verso, el que cierra la escena")
+        return "el último verso de la estrofa: la frase acaba en él" if n in self.finales else "el verso que sigue"
 
     def _guion(self, borrador, tramos, n):
         """El borrador, por partes y con la del verso `n` señalada."""
@@ -176,11 +199,12 @@ class Poeta:
     def _puntuar(self, dichos):
         """Cada verso llega con su mayúscula y su coma, sin saber cómo seguía: se ponen al final, con todo delante."""
         salida, empieza = [], True
-        for verso, sigue in zip(dichos, [*dichos[1:], None]):
+        for n, (verso, sigue) in enumerate(zip(dichos, [*dichos[1:], None])):
             suyo = _sin_puntuar(verso)
             if empieza:
                 suyo = suyo[0].upper() + suyo[1:]
-            final = verso[-1] if verso[-1] in "?!" else "." if sigue is None else self._como_acaba(verso, sigue)
+            ahi_acaba = sigue is None or n in self.finales
+            final = verso[-1] if verso[-1] in "?!" else "." if ahi_acaba else self._como_acaba(verso, sigue)
             salida.append(suyo + final)
             empieza = final in (*".?!",)
         return salida

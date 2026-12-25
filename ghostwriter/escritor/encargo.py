@@ -21,9 +21,9 @@ def bloque(ghost, escena):
     for linea in ghost[m.end() :].split("\n")[1:]:
         if linea.strip() and not linea[:1].isspace():
             break
-        c = re.match(r"\s*#\s*(cuando|qué pasa|que pasa):\s*(.+)$", linea)
+        c = re.match(r"\s*#\s*(cuando|qué pasa|que pasa|estribillo):\s*(.+)$", linea)
         if c:
-            datos["cuando" if c[1] == "cuando" else "que_pasa"] = c[2].strip()
+            datos["que_pasa" if c[1].startswith("qu") else c[1]] = c[2].strip()
     return datos
 
 

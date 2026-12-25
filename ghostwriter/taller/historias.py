@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from ghostwriter.lenguaje import generos, lectura, sintaxis
+from ghostwriter.lenguaje import cantidades, generos, lectura, sintaxis
 from ghostwriter.lenguaje.modelo import ErrorGhost
 from ghostwriter.manuscrito import anotaciones, citas, importar, partes
 from ghostwriter.saga.formato import EXTENSION
@@ -199,4 +199,5 @@ def _genero(genero):
         "argumenta": genero.argumenta,
         "defiende": genero.defiende,
         "versifica": genero.versifica,
+        "por_minuto": cantidades.POR_MINUTO if genero.se_oye else None,  # palabras: para decir cuánto dura
     }

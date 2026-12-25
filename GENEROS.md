@@ -19,11 +19,16 @@ apruebas, y se puede deshacer.
 | Novela | escenas | personajes, lugares, secretos | que no se contradiga | hecho |
 | Cuento o relato | escenas | las de una novela, sin capítulos | que no se contradiga | hecho |
 | Ensayo | secciones | fuentes, notas, ideas y una tesis | que cada cita y cada dato tengan su fuente | hecho |
+| Tesis | secciones, en capítulos | las de un ensayo | lo mismo | hecho |
 | Informe | secciones | fuentes, notas e ideas, sin tesis | lo mismo | hecho |
 | Carta o correo | una sola | tus datos | que no diga nada que no hayas dado tú | hecho |
 | Manual o instrucciones | apartados | tus datos | que compruebes los pasos y las medidas que pone la IA | hecho |
 | Artículo | apartados | tus datos | que no salgan cifras, fechas ni nombres nuevos | hecho |
+| Noticia | una sola | tus datos | que nadie diga nada que no hayas contado tú | hecho |
+| Discurso | una sola | tus datos | lo mismo, y cuánto dura en voz alta | hecho |
+| Anuncio | una sola | tus datos | que no prometa nada que no hayas dicho | hecho |
 | Poema | poemas | su forma | que cada verso mida y rime como pide su forma | hecho |
+| Canción | canciones | su forma, si la pides | lo mismo, y que el estribillo esté escrito | hecho |
 | Contrato | cláusulas | partes, plazos, importes | que todo esté definido y cuadre | el siguiente |
 
 En el ensayo, la IA solo puede citar documentos que le das tú: un modelo local se inventa las fuentes si le dejas. Por eso no
@@ -32,7 +37,7 @@ copia las frases, las elige por su número, y el programa pone el texto del docu
 En el poema pasa algo parecido: un modelo así no sabe contar sílabas. Propone muchos versos, el programa mide y tira, y entre
 los que quedan el modelo elige. La forma la decides tú: si no dices ninguna, verso libre.
 
-En una carta, un manual o un artículo no hay fuentes ni personajes: lo único cierto es lo que cuentas tú. En una carta, lo que
+En una carta, una noticia o un anuncio no hay fuentes ni personajes: lo único cierto es lo que cuentas tú. En una carta, lo que
 falte sale como un hueco, `[número de contrato]`, en vez de inventado. En un manual la IA sí propone, porque si no, no serviría de nada, y
 por eso te pide que lo compruebes.
 
@@ -62,7 +67,15 @@ escena 1 "Cuánta agua se pierde"
 En el texto, `[[cita informe-1]]` detrás de lo que esa nota respalda, y `[[propio]]` detrás de lo que dices tú. Al citar una
 nota de una idea, la sección ya la sostiene; si es una idea propia, dilo con `:: sostiene prudencia`.
 
-## El lenguaje de una carta, un manual o un artículo
+Si la nota cuenta lo que dijo alguien («Explica que…», «El concejal asegura que…»), la frase tiene que decir de quién es: «Según el
+acta…». Si no, avisa: un documento que recoge una opinión no la demuestra. Y al revés: «los autores consideran que…», en un párrafo sin
+ninguna cita, también avisa.
+
+Una tesis es igual y va por capítulos: `capitulo "La pregunta"` delante de la primera sección de cada uno.
+
+## El lenguaje de lo que sale de tus datos
+
+Vale para una carta, un manual, un artículo, una noticia, un discurso y un anuncio.
 
 ```
 genero reclamacion
@@ -107,6 +120,20 @@ cuarteta, copla, cuarteto, serventesio, tercetos, lira, octava, alejandrinos, se
 En el texto, cada verso va en su línea y una línea vacía empieza otra estrofa. `[[licencia]]` al final de un verso dice que se
 salta la norma a propósito.
 
+En una canción (`genero cancion`), el estribillo se escribe una vez debajo de su etiqueta, y donde se repite basta con ella:
+
+```
+[Estribillo]
+Me quedan grandes tus botas,
+pero ya sé andar con ellas.
+
+Otra estrofa.
+
+[Estribillo]
+```
+
+También valen `[Estrofa 2]`, `[Puente]` o `[Final]`: son para ti, no cuentan como versos y no salen al exportar.
+
 ## De lo general a lo particular
 
 Cada clase de texto cuelga de otra y hereda lo suyo: un soneto es un poema, y un poema es literario. Lo que comparten clases que no
@@ -137,10 +164,15 @@ escena 1 "La puerta"
 | Novela | `romantica`, `misterio`, `terror`, `suspense`, `fantastica`, `ciencia-ficcion`, `historica` |
 | Cuento o relato | `microrrelato`, `fabula`, `leyenda` |
 | Ensayo | `argumentativo`, `expositivo`, `comparativo`, `critico`, `filosofico` |
+| Tesis | `fin-de-carrera`, `revision` |
 | Carta o correo | `reclamacion`, `solicitud`, `correo`, `personal` |
 | Manual | `receta` |
 | Artículo | `opinion`, `divulgativo` |
+| Noticia | `cronica`, `comunicado` |
+| Discurso | `brindis`, `homenaje`, `agradecimiento` |
+| Anuncio | `redes`, `web`, `empleo` |
 | Poema | `oda`, `elegia` y cada forma: `soneto`, `haiku`… |
+| Canción | `corrido`, `nana`, `himno` |
 
 **`pide`** dice lo que quieres distinto. Delante de las escenas vale para todo el texto; dentro de una, solo para ella.
 
@@ -163,7 +195,7 @@ En la app, todo esto está en la pestaña **Escribir con IA**, en **Así se va a
 
 La IA elige una clase entre todas y luego baja por el árbol desde su género. De cómo lo quieres (tono, voz, registro, estilo,
 propósito) solo puede señalar palabras tuyas, así que no se inventa peticiones. Lo largo y la forma se leen sin IA. Lo que todavía
-no se sabe escribir, como una noticia, lo dice en vez de hacerlo pasar por otra cosa. Decides tú: es una propuesta.
+no se sabe escribir, como un contrato, lo dice en vez de hacerlo pasar por otra cosa. Decides tú: es una propuesta.
 
 **Lo que se le dice a la IA sale de ahí.** Cada clase y cada capacidad tienen sus *reglas* («No acabes con una moraleja…», «Los datos
 salen solo de las pruebas»), y al planear, escribir, corregir o criticar se juntan las que tocan: primero las obligatorias, después las
@@ -191,10 +223,14 @@ más particulares y al final las que valen para todos los textos. El crítico le
   cuelga. El de la novela y el del relato están en [escritor/novela](ghostwriter/escritor/novela/__init__.py).
 - **[oficio.py](ghostwriter/escritor/oficio.py)**: lo que tiene que saber hacer un oficio. El del ensayo está en
   [escritor/ensayo](ghostwriter/escritor/ensayo/__init__.py).
-  El de cartas, manuales y artículos, en [escritor/prosa](ghostwriter/escritor/prosa/__init__.py). Es uno para los tres: lo que los
-  distingue son sus reglas.
+  El de todo lo que sale de tus datos, en [escritor/prosa](ghostwriter/escritor/prosa/__init__.py). Es uno para los seis, de la carta al
+  anuncio: lo que los distingue son sus reglas. El de la [tesis](ghostwriter/escritor/tesis/__init__.py) es el del ensayo con capítulos, y el
+  de la [canción](ghostwriter/escritor/cancion/__init__.py), el del poema con un estribillo.
 - **[los_datos.py](ghostwriter/textos/los_datos.py)**: los datos del autor contra el texto, sin IA. Lo que no es una cifra ni un nombre
   («desde hace varios años») lo mira la IA en [auditor_de_datos.py](ghostwriter/revision/auditor_de_datos.py), y puede equivocarse.
+- **[promesas.py](ghostwriter/textos/promesas.py)**: lo que promete un anuncio y no ha dicho el autor, sin IA.
+- **[estribillo.py](ghostwriter/manuscrito/estribillo.py)**: dónde va el estribillo y cómo se repite al exportar. En la vista previa lo hace
+  [estribillo.js](ghostwriter/web/estatico/js/editor/estribillo.js).
 - **[fuentes](ghostwriter/fuentes/__init__.py)**: leer los documentos, comprobar las citas y los datos, y poner las notas al pie.
 - **[verso](ghostwriter/verso/__init__.py)**: sílabas, rimas y formas; no sabe nada de Ghostwriter. Quien mira un poema con ello es
   [metrica.py](ghostwriter/textos/metrica.py), y quien lo escribe, [escritor/poema](ghostwriter/escritor/poema/__init__.py).
