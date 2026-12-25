@@ -8,9 +8,12 @@ from __future__ import annotations
 
 from ghostwriter.catalogo import reglas
 from ghostwriter.catalogo.piezas import (
+    ACTUAR,
     ARGUMENTAR,
     CITAR,
     DIALOGAR,
+    FECHAR,
+    FIRMAR,
     HABLAR,
     INFORMAR,
     NARRAR,
@@ -54,6 +57,11 @@ CAPACIDADES = (
     Capacidad(ARGUMENTAR, (reglas.UN_PARRAFO_POR_IDEA, reglas.POR_QUE_LO_PRUEBA, reglas.QUE_SE_SIGA)),
     Capacidad(INFORMAR, (reglas.TUS_DATOS,)),  # con los datos que da el autor: que no falten ni aparezcan otros
     Capacidad(HABLAR, (reglas.SE_OYE,)),  # lo que se escribe para decirlo en voz alta: se sabe cuánto dura
+    Capacidad(FECHAR, (reglas.SIN_HACER_CUENTAS,)),  # la vida de alguien: que las edades y los años cuadren
+    Capacidad(FIRMAR, (reglas.SIEMPRE_IGUAL,)),  # un acuerdo entre varios, cada uno con el nombre que lleva en él
+    Capacidad(  # lo que se representa: solo existe lo que se ve y se oye
+        ACTUAR, (reglas.SOLO_LO_QUE_SE_VE, reglas.EN_PRESENTE, reglas.CADA_UNO_HABLA_A_SU_MANERA)
+    ),
     Capacidad(VERSIFICAR),  # versos con su medida y su rima: eso no se le dice al modelo, lo mide el programa
 )
 EN_TERCERA = {"voz": "en tercera persona y en pasado, salvo que la idea del libro pida otra cosa"}
@@ -122,6 +130,18 @@ CLASES = (
         es="un relato",
     ),
     Clase(
+        "guion",
+        "Guion",
+        "literario",
+        "De cine, de una serie o de teatro: lo que se ve y lo que se dice. Vigila que nadie hable si no está en la escena.",
+        usa=(NARRAR, ACTUAR),
+        valores={"partes": 6, "palabras": 220},
+        reglas=(reglas.POCOS_Y_BIEN,),
+        parte=("escena", "escenas"),
+        es="un guion",
+        se_dice=("guion de cine", "guion de película", "película", "largometraje"),
+    ),
+    Clase(
         "ensayo",
         "Ensayo",
         "academico",
@@ -165,6 +185,25 @@ CLASES = (
         es="una carta",
         parte=("carta", "cartas"),
         con_titulo=False,
+    ),
+    Clase(
+        "contrato",
+        "Contrato",
+        "profesional",
+        "Un acuerdo entre dos o más, por cláusulas. Vigila que los nombres, los plazos y los importes cuadren. Antes de "
+        "firmarlo, que lo lea un abogado.",
+        usa=(INFORMAR, FIRMAR),
+        valores={"voz": "en tercera persona y en presente", "registro": "formal y claro", "partes": 7, "palabras": 70},
+        reglas=(
+            reglas.CLAUSULAS,
+            reglas.SOLO_LO_ACORDADO,
+            reglas.SOLO_ESTA_CLAUSULA,
+            reglas.QUIEN_HACE_QUE,
+            reglas.SIN_LEYES,
+        ),
+        es="un contrato",
+        se_dice=("acuerdo",),
+        parte=("cláusula", "cláusulas"),
     ),
     Clase(
         "manual",
@@ -215,6 +254,31 @@ CLASES = (
         parte=("discurso", "discursos"),
         masculino=True,
         con_titulo=False,
+    ),
+    Clase(
+        "biografia",
+        "Biografía",
+        "no-ficcion",
+        "La vida de alguien de verdad, por etapas. Vigila que las edades y las fechas cuadren y que no se invente nada.",
+        usa=(INFORMAR, FECHAR),
+        valores={"voz": "en tercera persona y en pasado", "partes": 4, "palabras": 180},
+        reglas=(reglas.POR_ETAPAS, reglas.SIN_NOVELAR, reglas.UNA_COSA_LLEVA_A_OTRA),
+        es="una biografía",
+        se_dice=("vida",),
+        parte=("etapa", "etapas"),
+    ),
+    Clase(
+        "video",
+        "Vídeo o pódcast",
+        "no-ficcion",
+        "El guion de un vídeo: lo que se dice y lo que se ve mientras. Te dice cuánto dura.",
+        usa=(INFORMAR, HABLAR),
+        valores={"voz": "de tú, a quien lo está viendo", "partes": 3, "palabras": 130},
+        reglas=(reglas.LO_QUE_SE_GANA, reglas.SE_VE_Y_SE_DICE, reglas.SOLO_LO_QUE_TE_CUENTAN),
+        es="un guion de vídeo",
+        se_dice=("guion para un vídeo", "guion de un vídeo", "guion de youtube"),
+        parte=("bloque", "bloques"),
+        masculino=True,
     ),
     Clase(
         "anuncio",

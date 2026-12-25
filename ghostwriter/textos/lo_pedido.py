@@ -85,7 +85,7 @@ def _lo_que_falta(historia, md):
                 NO_LLEVA, "Dices dónde va el estribillo y no está escrito: ponlo debajo de [Estribillo]", [], ident
             )
         for puesta in historia.genero.en(parte).configuracion().reglas.values():
-            if puesta.obliga and puesta.es.se_ve and not SE_VE[puesta.es.se_ve](texto):
+            if puesta.es.se_ve and not SE_VE[puesta.es.se_ve](texto):
                 clase = LE_FALTA if puesta.es.se_ve in AL_FINAL else NO_LLEVA
                 yield Aviso(clase, f"«{puesta.de}» lo lleva siempre, y no está. {puesta.es.dice}", [], ident)
 
@@ -122,6 +122,13 @@ def _lista_y_pasos(texto):
     return hay_pasos(texto) and bool(re.search(r"(?m)^\s*[-•*] ", texto))
 
 
+def _lo_que_se_ve(texto):
+    """Si empieza por «Se ve:», y detrás se dice algo."""
+    renglones = [renglon for renglon in texto.split("\n") if renglon.strip()]
+    en_pantalla = [bool(re.match(r"\W*Se ve\b", renglon, re.I)) for renglon in renglones]
+    return en_pantalla[0] and not all(en_pantalla)
+
+
 AL_FINAL = {
     "una frase aparte al final": _frase_aparte,
     "una línea de contacto": _contacto,
@@ -131,6 +138,7 @@ SE_VE = {
     **AL_FINAL,
     "un saludo y una despedida": _saludo_y_despedida,
     "una lista y unos pasos": _lista_y_pasos,
+    "lo que se ve, delante": _lo_que_se_ve,
 }
 
 

@@ -5,7 +5,8 @@ from __future__ import annotations
 import re
 
 from ghostwriter.arnes import texto
-from ghostwriter.manuscrito import anotaciones, citas, partes
+from ghostwriter.lenguaje.vocabulario import APORTADO, ESCENARIO
+from ghostwriter.manuscrito import anotaciones, citas, dialogos, partes
 from ghostwriter.textos.avisos import CLASES
 
 
@@ -120,6 +121,11 @@ def senales(del_libro):
 # Las pistas: avisos baratos, sin IA, de lo que el núcleo no puede ver, porque lo que no se anota no se comprueba.
 
 
+VAN_EN_EL_PLAN = (
+    APORTADO | ESCENARIO
+)  # el dato que cuenta una parte, el encabezado de una escena: no se anotan en el texto
+
+
 def pistas(nucleo, ident, prosa, origen):
     escena = nucleo.historia.escenas[ident]
     limpia = anotaciones.limpiar(prosa)
@@ -129,7 +135,9 @@ def pistas(nucleo, ident, prosa, origen):
         salida += _presentes_que_no_cuadran(nucleo, ident, limpia)
     elif nombrados:
         salida.append(f"El texto nombra a {', '.join(nombrados)}; anota quién está con «presentes».")
-    en_teoria = [hecho.texto for _, _, hecho in escena.lineas if hecho.linea not in origen]
+    en_teoria = [
+        hecho.texto for verbo, _, hecho in escena.lineas if hecho.linea not in origen and verbo not in VAN_EN_EL_PLAN
+    ]
     if en_teoria:
         salida.append(
             f"Afirmado en la teoría y no en el texto: {'; '.join(en_teoria)}. Pásalo al texto, pegado a la frase que "
@@ -159,7 +167,7 @@ def presencias(nucleo, ident, prosa):
     escena, limpia = nucleo.historia.escenas[ident], anotaciones.limpiar(prosa)
     nombrados = [personaje for personaje in nucleo.historia.personajes if _veces(personaje, limpia)]
     # Solo cuenta la narración: en los diálogos se habla de quien no está. Y una sola mención suele ser eso.
-    narra = texto.narracion(limpia)
+    narra = dialogos.solo_la_accion(limpia) if nucleo.historia.genero.se_representa else texto.narracion(limpia)
     muertos = {personaje for personaje, edad, _, _ in nucleo.estado(ident) if edad.startswith("murió")}
     ausentes = [p for p in nombrados if p not in escena.presentes and p not in muertos and _veces(p, narra) >= 2]
     # En una fábula, Cigarra es «la cigarra»: para saber si alguien sale, las mayúsculas dan igual

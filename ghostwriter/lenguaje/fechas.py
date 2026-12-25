@@ -94,6 +94,12 @@ def formato_duracion(minutos):
     return " ".join(f"{cuantos}{unidad}" for cuantos, unidad in partes if cuantos) or "0m"
 
 
+def dentro_de(dia, meses):
+    """El mismo día, unos meses después; si ese mes es más corto, el último."""
+    anio, mes = _mes(dia, meses)
+    return date(anio, mes, min(dia.day, _fin_de_mes(anio, mes).day))
+
+
 def hace_anios(dia, anios):
     if dia.year - anios < 1:
         return date.min

@@ -79,6 +79,8 @@ def test_baja_por_el_arbol_desde_el_genero_de_la_que_elige(dice):
         ("mi TFM, sobre riego por goteo", "fin-de-carrera"),
         ("un tuit para avisar de que cerramos", "redes"),
         ("dos cuentos sobre una carta", "relato"),  # manda lo que va delante
+        ("la vida de mi padre, que fue minero en León", "biografia"),
+        ("el guion de un vídeo para enseñar a podar", "video"),
     ],
 )
 def test_si_el_autor_dice_que_quiere_no_se_lo_pregunta_al_modelo(dice, cuenta, clase):
@@ -123,7 +125,7 @@ def test_dos_clases_no_se_llaman_igual():
 
 def test_de_lo_que_aun_no_se_sabe_escribir_tambien_vale_su_nombre(dice):
     dice("carta")
-    assert clasificar.leer("el contrato de mi pintor").aun_no == "contrato"
+    assert clasificar.leer("un documento legal para la comunidad").aun_no == "legal"
 
 
 def test_en_un_poema_la_forma_va_aparte(dice):
@@ -142,8 +144,8 @@ def test_si_no_se_sabe_que_quiere_no_se_inventa(dice):
 
 
 def test_lo_que_aun_no_se_escribe_se_dice(dice):
-    dice("contrato")
-    assert encargos.proponer(clasificar.leer("el contrato del alquiler")) == {"aun_no": "un contrato"}
+    dice("legal")
+    assert encargos.proponer(clasificar.leer("los estatutos de mi asociación")) == {"aun_no": "un documento legal"}
     assert not set(AUN_NO) & set(CATALOGO.clases)  # al entrar en el árbol, se quita de la lista
 
 
@@ -274,8 +276,8 @@ def test_desde_la_terminal(dice, capsys):
     assert principal.main(["genero", "--para", "una fábula irónica sobre un burro"]) == 0
     dicho = capsys.readouterr().out
     assert "una fábula" in dicho and "Tono: irónica" in dicho and "genero fabula" in dicho
-    dice("contrato")
-    assert principal.main(["genero", "--para", "el contrato del alquiler"]) == 1
+    dice("legal")
+    assert principal.main(["genero", "--para", "los estatutos de mi asociación"]) == 1
     assert "Todavía no" in capsys.readouterr().out
 
 

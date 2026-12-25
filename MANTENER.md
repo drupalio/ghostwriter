@@ -154,7 +154,9 @@ para el siguiente está en [GENEROS.md](GENEROS.md).
 Antes de hacer un oficio nuevo, mira si vale el de [escritor/prosa](ghostwriter/escritor/prosa/__init__.py): escribe cualquier texto que
 salga solo de lo que cuenta el autor. La carta, el manual, el artículo, la noticia, el discurso y el anuncio son seis clases con reglas
 distintas y el mismo oficio. Y si se parece a otro, tómalo y cambia solo lo suyo con `replace`:
-[tesis](ghostwriter/escritor/tesis/__init__.py) son los capítulos sobre el ensayo, y nada más.
+[tesis](ghostwriter/escritor/tesis/__init__.py) son los capítulos sobre el ensayo, y nada más. Para que cada dato vaya en una sola
+parte está [reparto.py](ghostwriter/escritor/prosa/reparto.py): [vídeo](ghostwriter/escritor/video/__init__.py) solo le pone un ejemplo
+y dos frases.
 
 En «Nueva…» sale solo, en el grupo que toca según con qué se empieza (`Genero.empieza`). Lo que se le pregunta al autor va en `EMPEZAR` de
 [escritor.js](ghostwriter/web/estatico/js/escritor/escritor.js); sin eso, se le pregunta lo de su familia.

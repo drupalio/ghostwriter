@@ -16,6 +16,7 @@ from ghostwriter.lenguaje.modelo import ErrorGhost
 from ghostwriter.lenguaje.peticiones import CUANTO
 from ghostwriter.manuscrito import anotaciones
 from ghostwriter.revision.auditor_de_datos import COMPRUEBALO
+from ghostwriter.textos import los_datos, repartidos
 from ghostwriter.textos.avisos import CLASES as DEL_TEXTO
 
 CORTADA = "Esta frase tiene una palabra cortada por la mitad y no se entiende: escríbela entera."
@@ -135,6 +136,9 @@ class Escritor:
             prosa = escribir(borrador.mensajes, semilla + 2) or prosa
         if not prosa.strip():
             raise ErrorGhost(f"el modelo no escribió nada para la escena {escena}")
+        if vueltas := self.oficio.vueltas(prosa):
+            otra = escribir(borrador.mensajes, semilla + 3)
+            prosa = otra if otra.strip() and self.oficio.vueltas(otra) < vueltas else prosa
         borrador.prosa = prosa
         respuesta, problemas = self.poner(borrador, prosa)
         self.decir(
@@ -212,12 +216,18 @@ class Escritor:
             else:
                 self.decir(f"  {como}, no mejora ({len(quedan)}): me quedo con la anterior.")
                 respuesta, problemas = self.poner(borrador, borrador.prosa)
-        if self.genero.argumenta:  # en una historia o en una receta, repetir puede ser a propósito
-            nueva = retoques.sin_repetidas(borrador.prosa, [frase for frase, _ in self._repite(borrador)])
-            if nueva != borrador.prosa and not _borra(borrador, nueva):
-                self.decir("  Quitado lo que ya estaba dicho.")
-                borrador.prosa, respuesta = nueva, self.poner(borrador, nueva)[0]
+        nueva = retoques.sin_repetidas(borrador.prosa, self._ya_dichas(borrador))
+        if nueva != borrador.prosa and not _borra(borrador, nueva):
+            self.decir("  Quitado lo que ya estaba dicho.")
+            borrador.prosa, respuesta = nueva, self.poner(borrador, nueva)[0]
         return respuesta
+
+    def _ya_dichas(self, borrador):
+        """Las frases que sobran seguro. En una historia o en una receta, ninguna: repetir puede ser a propósito."""
+        if self.genero.argumenta:
+            return [frase for frase, _ in self._repite(borrador)]
+        historia, frases = self._historia(), [frase for _, frase in retoques.en_frases(borrador.prosa)]
+        return [frase for frase in frases if repartidos.de_otra(historia, borrador.escena, frase)]
 
     def _repite(self, borrador, prosa=None):
         """Lo que ya dice otra escena, o esta misma si es un texto que argumenta: [(frase, en qué escena)]."""
@@ -276,6 +286,9 @@ class Escritor:
             f"  Revisada: {len(abiertos)} hallazgo{'s' if len(abiertos) != 1 else ''} del auditor, el crítico "
             "y el estilo."
         )
+        solo_lo_dicho = los_datos.mejor_que_falte(self.genero)
+        if abiertos and solo_lo_dicho:
+            abiertos = self._quitar_lo_inventado(borrador, abiertos)
         for ronda in range(self.rondas):
             if not abiertos:
                 break
@@ -292,11 +305,43 @@ class Escritor:
                 self.decir(f"  {como} tras la revisión, no mejora: vuelvo a la anterior.")
                 self.poner(borrador, borrador.prosa)
                 self._hallazgos(borrador.escena)
+        if abiertos and solo_lo_dicho:
+            abiertos = self._quitar_lo_inventado(borrador, abiertos)
         if abiertos:
             self.problemas.append(
                 f"La escena {borrador.escena} queda con {len(abiertos)} hallazgo(s) abiertos: los tienes en la app, "
                 "en «Pulir»."
             )
+
+    def _quitar_lo_inventado(self, borrador, abiertos):
+        """Lo que no ha dicho el autor, fuera: solo la cola de la frase, si es ahí donde está, o la frase entera. Si con eso se
+        fuera también un dato suyo, se queda, y lo decide él."""
+        historia, quitadas = self._historia(), 0
+        datos = [dato for dato, _ in historia.aportado]
+        for hallazgo in abiertos:
+            donde = retoques.localizar(borrador.prosa, hallazgo.get("cita"))
+            if hallazgo.get("tipo") != los_datos.NO_LO_HAS_DICHO or len(donde) != 1:
+                continue
+            _, frase = retoques.en_frases(borrador.prosa)[donde[0]]
+            cortas = (corta for corta in retoques.sin_la_cola(frase) if self.modelo.lo_ha_dicho(corta, datos))
+            for queda in (*cortas, ""):
+                nueva = retoques.sustituir(borrador.prosa, {donde[0]: queda})
+                if nueva.strip() and self._sin_perder_datos(borrador, nueva):
+                    borrador.prosa, quitadas = nueva, quitadas + 1
+                    break
+        if not quitadas:
+            return abiertos
+        self.decir(f"  Quitado lo que no has dicho en {quitadas} frase{'s' if quitadas > 1 else ''}.")
+        return self._que_puede_arreglar(borrador.escena) or []
+
+    def _sin_perder_datos(self, borrador, nueva):
+        """Pone la nueva, y si le falta un dato que la de antes tenía, vuelve a poner la de antes."""
+        faltaban = len(self.arnes.libro(self.proyecto).no_lleva(borrador.escena))
+        self.poner(borrador, nueva)
+        if len(self.arnes.libro(self.proyecto).no_lleva(borrador.escena)) <= faltaban:
+            return True
+        self.poner(borrador, borrador.prosa)
+        return False
 
     def _estropea(self, borrador, nueva):
         """Escribe el arreglo y dice si, al pulir, se ha llevado por delante algo que ya estaba bien."""

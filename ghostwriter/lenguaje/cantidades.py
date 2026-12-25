@@ -11,7 +11,9 @@ SUELTOS = {
     for cuanto, palabras in {
         0.5: "media medio", 1: "un una uno", 2: "dos par", 3: "tres", 4: "cuatro", 5: "cinco", 6: "seis", 7: "siete",
         8: "ocho", 9: "nueve", 10: "diez", 11: "once", 12: "doce docena", 13: "trece", 14: "catorce", 15: "quince",
-        16: "dieciseis", 17: "diecisiete", 18: "dieciocho", 19: "diecinueve", 20: "veinte", 25: "veinticinco",
+        16: "dieciseis", 17: "diecisiete", 18: "dieciocho", 19: "diecinueve", 20: "veinte", 21: "veintiun veintiuno veintiuna",
+        22: "veintidos", 23: "veintitres", 24: "veinticuatro", 25: "veinticinco", 26: "veintiseis", 27: "veintisiete",
+        28: "veintiocho", 29: "veintinueve",
         30: "treinta", 40: "cuarenta", 50: "cincuenta", 60: "sesenta", 70: "setenta", 80: "ochenta", 90: "noventa",
         100: "cien ciento", 200: "doscientas doscientos", 300: "trescientas trescientos",
         400: "cuatrocientas cuatrocientos", 500: "quinientas quinientos", 600: "seiscientas seiscientos",
@@ -31,6 +33,7 @@ UNIDADES = {
 }
 POR_PAGINA = 300  # palabras
 POR_MINUTO = 130  # palabras, dichas en voz alta y sin prisa
+EN_ESCENA = 180  # las de un guion, que también cuenta lo que se ve: una página, un minuto
 DE_QUE = {nombre: unidad for unidad, nombres in UNIDADES.items() for nombre in nombres.split()}
 CIFRAS = re.compile(r"\d{1,3}(?:[.,]\d{3})+|\d+")
 UNEN = {"y", "de"}  # «treinta y cinco», «un par de páginas»
@@ -53,11 +56,25 @@ def leer(dicho):
     return salida
 
 
-def en_palabras(medidas, se_oye=False):
-    """(las palabras de todo el texto, cómo lo dice el autor), o None si no lo dice. Los minutos solo dicen lo largo de lo
-    que `se_oye`: los de una receta son otra cosa."""
-    por = {"palabras": 1, "páginas": POR_PAGINA, **({"minutos": POR_MINUTO} if se_oye else {})}
+def en_un_minuto(genero):
+    """Cuántas palabras suyas caben en un minuto, si importa lo que dura: un discurso, un guion."""
+    return EN_ESCENA if genero.se_representa else POR_MINUTO if genero.se_oye else None
+
+
+def en_palabras(medidas, por_minuto=None):
+    """(las palabras de todo el texto, cómo lo dice el autor), o None si no lo dice. Los minutos solo cuentan si se
+    sabe cuántas palabras caben en uno: los de una receta son otra cosa."""
+    por = {"palabras": 1, "páginas": POR_PAGINA, **({"minutos": por_minuto} if por_minuto else {})}
     return next((((medidas[de][0] * cada), medidas[de][1]) for de, cada in por.items() if de in medidas), None)
+
+
+def cuanto_es(dicho):
+    """«treinta y uno» -> 31; «1.200» -> 1200. None si no es un número."""
+    palabras = [llano(palabra) for palabra in dicho.split()]
+    son = [palabra for palabra in palabras if palabra not in UNEN and palabra != "mil"]
+    if not palabras or any(_numero(palabra) is None for palabra in son) or not (son or "mil" in palabras):
+        return None
+    return _sumar(palabras)
 
 
 def _numero(palabra):

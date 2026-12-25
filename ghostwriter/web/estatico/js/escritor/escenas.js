@@ -31,6 +31,13 @@ export function pintarPorAprobar(escenas, { textos = {} }, { hacer, corregir, fa
 
 /** Lo que se dice de otra manera en cada género. */
 const DICHO = {
+  guion: {
+    ejemplo: 'Qué cambiarías: «más corta», «que hablen menos», «que no se lo diga a la cara»…',
+    avisos: 'Choca con el resto',
+    cuenta: 'El plan pide que se vea',
+    unidad: ['palabra', 'palabras'],
+    cuantas: (texto) => texto.split(/\s+/).filter(Boolean).length,
+  },
   novela: {
     ejemplo: 'Qué cambiarías: «más corta», «que Clara no llore», «con más diálogo»…',
     avisos: 'Choca con el resto',

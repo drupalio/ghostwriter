@@ -68,9 +68,12 @@ def test_y_no_vale_en_lo_demas(clave):
         leida(clave, "Cuesta 45 euros")
 
 
-def test_un_dato_va_delante_de_las_partes():
-    with pytest.raises(ErrorGhost, match="va delante de las escenas"):
-        lectura.leer('genero carta\nescena 1 "Una"\ndato "Cuesta 45 euros"\n')
+def test_un_dato_es_de_todo_el_texto_o_de_la_parte_en_la_que_va():
+    ghost = 'genero manual\ndato "Pesa 3 kilos"\nescena 1 "Una"\n  dato "Cuesta 45 euros"\nescena 2 "Otra"\n'
+    assert [(dato, hecho.escena) for dato, hecho in lectura.leer(ghost).aportado] == [
+        ("Pesa 3 kilos", None),
+        ("Cuesta 45 euros", "1"),
+    ]
 
 
 # Los datos, comprobados sin IA

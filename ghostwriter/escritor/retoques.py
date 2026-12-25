@@ -6,16 +6,27 @@ import re
 
 from ghostwriter.arnes.texto import ESTRUCTURA
 from ghostwriter.lenguaje import frases
+from ghostwriter.manuscrito.dialogos import COMO, NOMBRE
 
 FIN_DE_FRASE = re.compile(r"(?<=[.!?…])\s+(?=[¿¡«\"A-ZÁÉÍÓÚÑ]|—\s*[¿¡«\"A-ZÁÉÍÓÚÑ])")  # «—¿Qué? —dijo» es una
 NUMERO_DE_PASO = re.compile(r"\d{1,2}[.)]")
 DE_PASO = re.compile(r"\s*(?:\d{1,2}[.)]\s+)+")  # también «4. 4. », que se le escapa al modelo
 DE_LISTA = re.compile(r"(?:[-•]|\d{1,2}[.)])\s+")
+DE_QUIEN = re.compile(rf"{NOMBRE}:\s+(?:{COMO}\s+)?")  # «MARTA: », en un guion
 ACABA = re.compile(r"[.!?…][\"»”)\]—]*\s*$")
 ACABADA = re.compile(r"(?s)(?:.*[.!?…][\"»”)\]—]*(?=\s))?")  # hasta la última frase entera
 RAYA_PEGADA = re.compile(r"^(—[^—]*[^—\s])— (?=[a-záéíóúñ])")  # la que abre «—dijo»
 CON_QUIEN = re.compile(r"^—[^—]+—[a-záéíóúñ]")  # la que dice quién habla: «—No —responde»
 RAYA_DE_MAS = re.compile(r"^(—[^—]*[.!?…])—\.?$")  # la que cierra lo que ya ha acabado: «—¿Luis?—.»
+# Un verbo, a ojo: sin él, «Su padre, Anselmo» no es una frase. «En la mercería» acaba igual que «vivía», pero lleva artículo
+DICE_ALGO = re.compile(
+    r"\w(?:ó|aron|ieron|aba|aban|ábamos|íamos|amos|imos)\b|(?<!\bla )(?<!\buna )(?<!\bsu )(?<!\bmi )\b\w+(?:ía|ían)\b"
+    r"|\b(?:es|son|era|eran|fue|fueron|tuvo|tiene|tienen|hizo|hubo|hay|vive|viven|da|dan|ha|han|dio|vino|puso|quiso|dijo|está|están)\b",
+    re.I,
+)
+EXPLICA = re.compile(  # «, a quienes…», «, la cual…»
+    r"\s*(?:(?:a|de|con|en|por|para)\s+)?(?:l[ao]s?\s+|el\s+)?(?:que|quien(?:es)?|cual(?:es)?|cuy[oa]s?|donde)\b", re.I
+)
 COPIA = 8  # palabras seguidas iguales: ya no es casualidad
 A_MEDIAS = 4  # letras: con menos, «mar» sería un trozo de «marea»
 NO_ACABAN_ASI = "bcfghkmpqtv"  # las palabras en español
@@ -46,7 +57,11 @@ def sustituir(prosa, cambios):
         nueva, marca = cambios.get(indice, frase), DE_LISTA.match(frase)
         if marca and nueva and not DE_LISTA.match(nueva):
             nueva = marca[0] + nueva
-        parrafos[parrafo].append(nueva)
+        habla = DE_QUIEN.match(frase)
+        if habla and nueva and not DE_QUIEN.match(nueva):
+            nueva = habla[0] + nueva
+        # Sin su punto se pega a la siguiente: «un poco de levadura La harina es…»
+        parrafos[parrafo].append(con_punto(nueva) if ACABA.search(frase) else nueva)
     quedan = [" ".join(filter(None, frases)) for frases in parrafos if any(frases) or not frases]
     return numerar(_sin_huecos("\n".join(quedan)))
 
@@ -141,7 +156,9 @@ def localizar(prosa, cita, motivo=""):
     """Los índices (en en_frases(prosa)) de las frases que toca una cita: un trozo literal, con «…» en los bordes, o
     una lista de palabras sueltas («lentamente, finalmente»). Vacío si no se encuentra."""
     seguidas = [" ".join(MARCA.sub("", frase).split()) for _, frase in en_frases(prosa)]
-    buscado = " ".join((cita or "").strip().strip("…").strip().split())
+    buscado = " ".join(
+        (cita or "").strip().strip("….").strip().split()
+    )  # el punto se lo puede haber puesto el programa
     if not buscado:
         return []
     donde = " ".join(seguidas).find(buscado)
@@ -243,7 +260,31 @@ def limpiar_prosa(texto):
     texto = re.sub(r"\*\*(.+?)\*\*", r"\1", texto)
     texto = re.sub(r"(?<=\S)[ \t]{2,}", " ", texto)
     texto = "\n".join(linea.replace("*", "") if linea.count("*") % 2 else linea for linea in texto.split("\n"))
-    return _sin_huecos("\n".join(map(_con_su_raya, texto.split("\n"))))
+    return _sin_huecos("\n".join(map(_con_su_raya, _con_e_y_con_u(texto).split("\n"))))
+
+
+def con_punto(frase):
+    """La frase, acabada: con su punto si no lo llevaba."""
+    frase = frase.strip()
+    return frase if not frase or ACABA.search(frase) else f"{frase.rstrip(' ,;:')}."
+
+
+def sin_la_cola(frase):
+    """La frase sin lo último que se le ha pegado, cada vez más corta: «Murió en Jaén, donde vivió siempre.» → «Murió en
+    Jaén.». Es donde un modelo pequeño añade lo que se inventa."""
+    comas = [m.start() for m in re.finditer(r",?\s[ye](?=\s)|[,;:](?=\s)", frase)]
+    return [con_punto(frase[:coma]) for coma in reversed(comas) if _se_sostiene(frase[:coma])]
+
+
+def _se_sostiene(trozo):
+    """Si tiene su verbo: «Las nietas, a quienes enseñó a coser» no lo tiene, porque ese es de la explicación."""
+    return any(DICE_ALGO.search(parte) for parte in re.split(r"[,;:]\s", trozo) if not EXPLICA.match(parte))
+
+
+def _con_e_y_con_u(texto):
+    """«Vive en Lugo e imparte talleres», «plata u oro»: al modelo se le olvida."""
+    texto = re.sub(r"\by (?=(?:[iIíÍ]|[hH][iIíÍ])(?![aeo]))", "e ", texto)
+    return re.sub(r"\bo (?=[hH]?[oOóÓ])", "u ", texto)
 
 
 def _no_es_prosa(linea):

@@ -8,7 +8,7 @@ from ghostwriter.escritor import retoques
 from ghostwriter.ia import ollama
 from ghostwriter.ia.esquemas import TXT, lista, obj
 from ghostwriter.ia.ollama import MODELO, Cortada
-from ghostwriter.revision import segunda_opinion
+from ghostwriter.revision import auditor_de_datos, segunda_opinion
 
 EN_BUCLE = 0.8  # si al quitar lo repetido queda menos que esto, el texto daba vueltas
 OTRA = 1000  # lo que se suma a una semilla para probar con otra que no use nadie más
@@ -65,6 +65,11 @@ class Modelo:
         """Probabilidad de que unas citas demuestren lo que se dice con ellas."""
         self.antes()
         return segunda_opinion.lo_apoya(frase, pruebas, self.nombre)
+
+    def lo_ha_dicho(self, frase, datos):
+        """Si todo lo que dice una frase sale de los datos del autor, sin adornos."""
+        self.antes()
+        return auditor_de_datos.sale_de(frase, datos, self.nombre, estricto=True)
 
     def frases(self, mensajes, semilla=1):
         return self.datos(mensajes, FRASES, 2500, 0.5, semilla).get("frases") or []

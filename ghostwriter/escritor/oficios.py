@@ -4,21 +4,29 @@ otra manera."""
 from __future__ import annotations
 
 from ghostwriter.escritor import encargo
+from ghostwriter.escritor.biografia import BIOGRAFO
 from ghostwriter.escritor.cancion import LETRISTA
+from ghostwriter.escritor.contrato import REDACTOR_DE_CONTRATOS
 from ghostwriter.escritor.ensayo import ENSAYISTA, INFORMADOR
+from ghostwriter.escritor.guion import GUIONISTA
 from ghostwriter.escritor.novela import CUENTISTA, NOVELISTA
 from ghostwriter.escritor.poema import POETA
 from ghostwriter.escritor.prosa import REDACTOR
 from ghostwriter.escritor.tesis import INVESTIGADOR
+from ghostwriter.escritor.video import REDACTOR_DE_VIDEO
 
 OFICIOS = {
     "novela": NOVELISTA,
     "relato": CUENTISTA,
+    "guion": GUIONISTA,
     "ensayo": ENSAYISTA,
     "tesis": INVESTIGADOR,
     "informe": INFORMADOR,
     "poema": POETA,
     "cancion": LETRISTA,
+    "biografia": BIOGRAFO,
+    "contrato": REDACTOR_DE_CONTRATOS,
+    "video": REDACTOR_DE_VIDEO,
     **dict.fromkeys(("carta", "manual", "articulo", "noticia", "discurso", "anuncio"), REDACTOR),
 }
 

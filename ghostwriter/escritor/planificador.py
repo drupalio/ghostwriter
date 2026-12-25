@@ -65,9 +65,10 @@ class Planificador:
         for intento in range(1, intentos + 1):
             self.decir(f"Plan, versión {intento}: el modelo lo está pensando…")
             plan = self.modelo.plan(mensajes, self.oficio.esquema, semilla=semilla + intento)
-            propuesta = self.probar(self.oficio.asentar(plan, idea, desde), idea, pedidas)
+            plan = self.oficio.repasar(self.oficio.asentar(plan, idea, desde), self.modelo)
+            propuesta = self.probar(plan, idea, pedidas)
             if not propuesta.problemas:
-                propuesta.dudas += self.oficio.dudar(self._historia(), self.modelo)
+                propuesta.dudas += self.oficio.dudar(self._historia(), self._ghost(), self.modelo)
                 con_dudas += 1
             if mejor is None or _cuanto_falla(propuesta) < _cuanto_falla(mejor):
                 mejor = propuesta
@@ -88,7 +89,10 @@ class Planificador:
         return mejor
 
     def _historia(self):
-        return lectura.leer(self.arnes.abrir(self.proyecto).ghost)
+        return lectura.leer(self._ghost())
+
+    def _ghost(self):
+        return self.arnes.abrir(self.proyecto).ghost
 
     def probar(self, plan, idea, pedidas=None, aunque_choque=False):
         """La Propuesta de un plan: lo traduce, lo comprueba y, si cuadra, lo declara. `aunque_choque`: el autor lo quiere

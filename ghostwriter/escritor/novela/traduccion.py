@@ -30,6 +30,7 @@ class Traduccion:
         self.errores = []
         self.nombres = Nombres(self.errores)
         self.preguntas = {}  # hilo -> ("abierta" o "respondida", en qué escena)
+        self.saben = set()  # (personaje, secreto)
         self.lineas = [
             f"# Plan del escritor local ({modelo}). Es tuyo: cámbialo cuando quieras y el escritor seguirá.",
             f"# idea: {_linea(idea, 1000)}",
@@ -117,6 +118,7 @@ class Traduccion:
             for crudo in ficha.get("lo_saben_al_empezar") or []:
                 quien = self.nombres.buscar("personaje", crudo, f"Quien sabe el secreto {nombre} al empezar")
                 if quien:
+                    self.saben.add((quien, nombre))
                     self.lineas.append(f"sabe {quien} {nombre}")
 
     def _preguntas(self):
@@ -155,7 +157,7 @@ class Traduccion:
                 self.lineas.append(f'capitulo "{_linea(capitulo.get("titulo"), 120) or "Capítulo"}"')
             for escena in capitulo.get("escenas") or []:
                 numero += 1
-                _Escena(self, numero, escena if isinstance(escena, dict) else {}).traducir()
+                self.ESCENA(self, numero, escena if isinstance(escena, dict) else {}).traducir()
         if self.una_sola:
             self._quedan_en_el_aire()
         if numero == 0:
@@ -172,11 +174,11 @@ class Traduccion:
         ]
 
 
-class _Escena:
+class Escena:
     """Una escena del plan: su cabecera y lo que tiene que pasar en ella, como líneas «debe»."""
 
     def __init__(self, traduccion, numero, datos):
-        self.lineas, self.errores = traduccion.lineas, traduccion.errores
+        self.traduccion, self.lineas, self.errores = traduccion, traduccion.lineas, traduccion.errores
         self.nombres, self.preguntas = traduccion.nombres, traduccion.preguntas
         self.una_sola = traduccion.una_sola
         self.numero, self.datos, self.donde = numero, datos, f"En la escena {numero}"
@@ -189,6 +191,7 @@ class _Escena:
         if self.datos.get("que_pasa"):
             self.lineas.append(f"  # qué pasa: {_linea(self.datos['que_pasa'], 600)}")
         lugar = self._buscar("lugar", self.datos.get("lugar"), "el lugar")
+        self.lo_demas(lugar)
         if lugar:
             self._debe(f"en {lugar}")
         self._quien_esta()
@@ -206,6 +209,9 @@ class _Escena:
             muerto = self._buscar("personaje", crudo, "quien muere")
             if muerto:
                 self._debe(f"muere {muerto}")
+
+    def lo_demas(self, lugar):
+        """Lo que lleva cada escena en un género y no en otro."""
 
     def _lista(self, clave):
         return self.datos.get(clave) or []
@@ -282,6 +288,10 @@ class _Escena:
         quien = self._buscar("personaje", datos.get("quien"), "quien descubre")
         secreto = self._buscar("secreto", datos.get("secreto"), "lo que se descubre")
         if quien and secreto:
+            contado = {(uno.get("a"), uno.get("secreto")) for uno in self._lista("revelaciones")}
+            if (quien, secreto) in self.traduccion.saben or (datos.get("quien"), datos.get("secreto")) in contado:
+                return  # ya lo sabe, o se lo cuentan en esta misma escena: no lo descubre
+            self.traduccion.saben.add((quien, secreto))
             self._exigir_presente(quien, "descubre algo")
             self._debe(f"descubre {quien} {secreto}")
 
@@ -292,6 +302,7 @@ class _Escena:
         if quien and secreto and a_quien:
             self._exigir_presente(quien, "revela algo")
             self._exigir_presente(a_quien, "recibe una revelación")
+            self.traduccion.saben.add((a_quien, secreto))
             self._debe(f"revela {quien} {secreto} a {a_quien}")
 
     def _objeto(self, datos):
@@ -313,3 +324,6 @@ class _Escena:
         if a_quien:
             self._exigir_presente(a_quien, f"recibe {objeto}")
             self._debe(f"da {quien} {objeto} a {a_quien}")
+
+
+Traduccion.ESCENA = Escena  # la que traduce cada escena: un guion tiene la suya

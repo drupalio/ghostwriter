@@ -128,7 +128,7 @@ const unaNota = ({ nombre, texto, citada }) =>
 // Los datos de una carta o un manual
 
 function losDatos() {
-  return { datos: [susDatos()], partes: tusDatos };
+  return { datos: [susDatos()], partes: () => tusDatos() };
 }
 
 const conIntro =

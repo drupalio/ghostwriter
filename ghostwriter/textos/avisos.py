@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import NamedTuple
 
 from ghostwriter.fuentes import respaldo
-from ghostwriter.textos import lo_pedido, los_datos, metrica, promesas
+from ghostwriter.textos import clausulas, cronologia, guion, lo_pedido, los_datos, metrica, promesas, repartidos
 
 
 class Clase(NamedTuple):
@@ -29,6 +29,12 @@ CLASES = {
     los_datos.POR_COMPROBAR: Clase("Por comprobar", "abierto", falta=True),
     los_datos.POR_RELLENAR: Clase("Por rellenar", "abierto", falta=True),
     los_datos.SIN_USAR: Clase("Falta un dato tuyo", "abierto", falta=True),
+    cronologia.NO_CUADRA: Clase("No cuadran las fechas", "choque"),
+    repartidos.YA_CONTADO: Clase("Ya está contado", "hueco"),
+    clausulas.NO_ENCAJA: Clase("No encaja", "choque"),
+    clausulas.SIN_PAPEL: Clase("Firma y no sale", "abierto", falta=True),
+    guion.QUIEN_HABLA: Clase("Quién habla", "choque"),
+    guion.SIN_ENCABEZADO: Clase("Sin encabezado", "abierto", falta=True),
     lo_pedido.NO_CABE: Clase("No cabe junto", "choque"),
     lo_pedido.SE_SALE: Clase("Extensión", "choque"),
     lo_pedido.OTRO_LARGO: Clase("Extensión", "abierto", falta=True),
@@ -46,4 +52,8 @@ def comprobar(historia, md, carpeta):
         *metrica.comprobar(historia, md),
         *los_datos.comprobar(historia, md),
         *promesas.comprobar(historia, md),
+        *cronologia.comprobar(historia, md),
+        *repartidos.comprobar(historia, md),
+        *clausulas.comprobar(historia, md),
+        *guion.comprobar(historia, md),
     ]

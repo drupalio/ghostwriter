@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 
 from ghostwriter.catalogo.arbol import CATALOGO
 from ghostwriter.catalogo.aun_no import AUN_NO
-from ghostwriter.catalogo.piezas import NARRAR, VERSIFICAR
+from ghostwriter.catalogo.piezas import FECHAR, NARRAR, VERSIFICAR
 from ghostwriter.ia import ollama
 from ghostwriter.ia.esquemas import lista, obj, uno_de
 from ghostwriter.lenguaje import cantidades, versos
@@ -63,6 +63,7 @@ LO_PIDE = re.compile(  # «quiero escribir una…», «mi…»: lo que va delant
 SEGURO = (
     r"\W*$|\s*[,.:;(]|\s+(?:sobre|para)\b"  # «una carta para…» ya no puede ser una carta que aparece en una historia
 )
+DE_LOS_SUYOS = r"\s+de\s+(?:mis?|nuestr[oa]s?)\b"  # «la vida de mi padre» no es una historia inventada
 TROZOS, PALABRAS = 4, 8  # cuántos señala como mucho, y lo largo que puede ser uno
 ARTICULOS = frozenset("un una unos unas el la los las sea escribe escribeme hazme haz quiero necesito".split())
 SUELTAS = ARTICULOS | frozenset("de que con en y muy algo pero lo".split())
@@ -112,25 +113,26 @@ def _cual(pregunta, cuenta, opciones, modelo):
 def _lo_que_nombra(cuenta, modelo):
     """(la clase que pide, si es una historia). «Una nota de prensa del festival» la pide: lo que ya ha dicho no se
     pregunta. «Una carta aparece en un cajón» no pide una carta: cuenta lo que pasa."""
-    clave, seguro = _por_su_nombre(cuenta)
-    if clave is None or seguro or _narra(clave):
+    clave, seguro = por_su_nombre(cuenta)
+    if clave is None or seguro or _es_para(NARRAR, clave):
         return clave, False
     opciones = [PIDE.format(_es(clave)), CUENTA]
     pesos = ollama.pesar(ollama.sondear(QUE_HACE, f"El autor escribe: «{cuenta}»", opciones, modelo, LEE), 1)
     return (None, True) if pesos[1] > ES_HISTORIA else (clave, False)
 
 
-def _por_su_nombre(cuenta):
+def por_su_nombre(cuenta):
     """(la clave de la clase con la que empieza, si es seguro que la pide)"""
     nombres, dicho = dict(_como_se_llaman()), LO_PIDE.sub("", llano(cuenta))
     for nombre in sorted(nombres, key=len, reverse=True):  # «canción de cuna» antes que «canción»
         if empieza := re.match(rf"{re.escape(nombre)}(?:e?s)?\b", dicho):
-            return nombres[nombre], bool(re.match(SEGURO, dicho[empieza.end() :]))
+            clave, sigue = nombres[nombre], dicho[empieza.end() :]
+            return clave, bool(re.match(SEGURO, sigue) or _es_para(FECHAR, clave) and re.match(DE_LOS_SUYOS, sigue))
     return None, False
 
 
-def _narra(clave):
-    return clave in CATALOGO.clases and any(NARRAR in clase.usa for clase in CATALOGO.linaje(clave))
+def _es_para(capacidad, clave):
+    return clave in CATALOGO.clases and any(capacidad in clase.usa for clase in CATALOGO.linaje(clave))
 
 
 def _es(clave):
@@ -186,7 +188,7 @@ def _de_golpe(cuenta, medidas, modelo, es_historia=False):
     clases = {clase.clave: f"{clase.nombre}. {clase.dice}" for clase in posibles}
     clases |= {clave: que_es for clave, (_, que_es) in AUN_NO.items()}
     if es_historia:
-        clases = {clave: dice for clave, dice in clases.items() if _narra(clave)}
+        clases = {clave: dice for clave, dice in clases.items() if _es_para(NARRAR, clave)}
     manda = ELIGE + "\n".join(f"{clave}: {dice}" for clave, dice in clases.items())
     return ollama.pedir(manda, cuenta, obj(clase=uno_de(clases)), modelo)["clase"]
 

@@ -30,6 +30,7 @@ CORTAR = "cortar"  # el verso libre: dónde acaba cada verso
 # Lo que se sabe hacer. Cada una es una Capacidad de `arbol.py`
 NARRAR, DIALOGAR, CITAR, ARGUMENTAR, VERSIFICAR = "narrar", "dialogar", "citar", "argumentar", "versificar"
 INFORMAR, HABLAR = "informar", "hablar"
+FECHAR, FIRMAR, ACTUAR = "fechar", "firmar", "actuar"
 # Lo que se decide con palabras se le dice al modelo. La forma y lo que se cuenta, no: de eso se ocupa el programa
 SE_DICEN = {
     "proposito": (PLANEAR, ESCRIBIR),

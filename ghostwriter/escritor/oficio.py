@@ -36,12 +36,14 @@ class Oficio:
     temperatura: float = 0.8
     # Cada parte, si tiene su propia manera de escribirse: un poema va verso a verso
     autor: Callable | None = None  # (modelo, Parte, decir, semilla) -> algo con escribir() y cambiar(texto, peticion)
+    vueltas: Callable = lambda prosa: 0  # cuánto se repite lo recién escrito: si no es 0, se prueba otra vez
     pide_encargo: bool = False  # si una parte sin «# qué pasa» es una hoja en blanco y no un plan
     asentar: Callable = lambda plan, idea, desde: plan  # el del modelo, con lo que ya había decidido el autor
+    repasar: Callable = lambda plan, modelo: plan  # sin lo que sobra, si hace falta preguntar para saberlo
     # Lo que cambia si la prosa lleva algo dentro (las citas de un ensayo)
     pule_con_el_pedido: bool = False  # si para arreglar una frase hay que volver a ver qué se puede citar
     reunir: Callable | None = None  # (Idea, modelo, decir) -> lo que hay que leer antes de planear
-    dudar: Callable = lambda historia, modelo: []  # lo que no convence de un plan que ya cuadra
+    dudar: Callable = lambda historia, ghost, modelo: []  # lo que no convence de un plan que ya cuadra
     anotar: Callable = lambda historia, parte, prosa, anotado="", del_autor=False: prosa  # de lo escrito al manuscrito
     mostrar: Callable = lambda historia, parte, anotado: anotaciones.limpiar(anotado).strip()  # y al revés
     pruebas: Callable = lambda historia, parte, anotado, carpeta: []  # lo que se puede citar en ella, para el autor

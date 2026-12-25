@@ -457,5 +457,5 @@ def test_un_informe_se_escribe_igual_y_sin_tesis(banco):
 
 
 def test_un_informe_no_admite_tesis():
-    with pytest.raises(ErrorGhost, match="no entiendo «tesis»"):
+    with pytest.raises(ErrorGhost, match="«tesis» no se usa en este género"):
         lectura.leer(GHOST.replace("genero ensayo", "genero informe") + 'tesis "Hay que arreglar las fugas"\n')

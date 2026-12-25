@@ -53,6 +53,8 @@ def _estilo(ident, nombre, parrafo, letra, base='<w:basedOn w:val="Normal"/>'):
     )
 
 
+# Un guion va con letra de máquina: así una página dura más o menos un minuto
+DE_MAQUINA = '<w:rFonts w:ascii="Courier New" w:hAnsi="Courier New" w:cs="Courier New"/>'
 ESTILOS = (
     XML
     + f"<w:styles {W}>"
@@ -88,6 +90,21 @@ ESTILOS = (
             _estilo("Lista", "Lista", '<w:spacing w:after="120"/><w:ind w:left="425" w:hanging="425"/>', ""),
             _estilo(
                 "Quote", "Quote", '<w:spacing w:before="120" w:after="240"/><w:ind w:left="567" w:firstLine="0"/>', ""
+            ),
+            _estilo("Accion", "Acción", '<w:spacing w:after="240"/><w:ind w:firstLine="0"/>', DE_MAQUINA),
+            _estilo(
+                "Encabezado",
+                "Encabezado",
+                '<w:keepNext/><w:spacing w:before="360" w:after="240"/><w:ind w:firstLine="0"/><w:outlineLvl w:val="0"/>',
+                f"<w:b/>{DE_MAQUINA}",
+            ),
+            _estilo("Personaje", "Personaje", '<w:keepNext/><w:ind w:left="2835" w:firstLine="0"/>', DE_MAQUINA),
+            _estilo("Acotacion", "Acotación", '<w:keepNext/><w:ind w:left="2268" w:firstLine="0"/>', DE_MAQUINA),
+            _estilo(
+                "Dialogo",
+                "Diálogo",
+                '<w:spacing w:after="240"/><w:ind w:left="1418" w:right="1418" w:firstLine="0"/>',
+                DE_MAQUINA,
             ),
             _estilo("Verso", "Verso", '<w:keepLines/><w:spacing w:after="240"/><w:ind w:firstLine="0"/>', ""),
             _estilo(
@@ -150,6 +167,28 @@ def publicado_a_word(texto, titulo, en_verso=False):
     for bloque in _parrafos(re.sub(r"\A\s*# .*", "", texto)):
         cuerpo += _bloque(bloque, en_verso)
     return _documento(cuerpo, notas)
+
+
+def guion_a_word(texto, titulo):
+    """Un guion ya listo (textos/guion.py): quien habla, en medio de la página; lo que dice, debajo y con más margen."""
+    cuerpo = [_parrafo(titulo, "Title")]
+    for bloque in _parrafos(re.sub(r"\A\s*# .*", "", texto)):
+        cuerpo += _de_guion(bloque.strip())
+    return _documento(cuerpo)
+
+
+def _de_guion(bloque):
+    if titulo := TITULO.fullmatch(bloque):
+        return [_parrafo(titulo[2], "Encabezado")]
+    quien, *resto = [renglon.strip() for renglon in SALTO.split(bloque)]
+    if not re.fullmatch(r"\*\*[^*]+\*\*", quien):
+        return [_parrafo(" ".join(bloque.split()), "Accion")]
+    *como, dice = resto or [""]
+    return [
+        _parrafo(quien.strip("*"), "Personaje"),
+        *(_parrafo(uno, "Acotacion") for uno in como),
+        _parrafo(dice, "Dialogo"),
+    ]
 
 
 def _parrafos(texto):

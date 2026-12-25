@@ -177,6 +177,7 @@ def _en_verso(historia, md):
 def _se_parece(genero):
     return {
         "novela": genero.cuenta,
+        "narrado": genero.cuenta and not genero.se_representa,  # con rayas de diálogo
         "ensayo": genero.argumenta,
         "poema": genero.versifica,
         "prosa": genero.informa,
@@ -199,5 +200,5 @@ def _genero(genero):
         "argumenta": genero.argumenta,
         "defiende": genero.defiende,
         "versifica": genero.versifica,
-        "por_minuto": cantidades.POR_MINUTO if genero.se_oye else None,  # palabras: para decir cuánto dura
+        "por_minuto": cantidades.en_un_minuto(genero),  # palabras: para decir cuánto dura
     }

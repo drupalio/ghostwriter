@@ -5,7 +5,7 @@ from __future__ import annotations
 from ghostwriter.revision.auditor_de_fuentes import APOYA
 
 
-def dudar(historia, modelo):
+def dudar(historia, _ghost, modelo):
     dudas = []
     for idea in historia.ideas.values():
         notas = [historia.notas[nota].texto for nota in idea.notas]

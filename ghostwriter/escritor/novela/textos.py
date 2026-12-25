@@ -145,7 +145,12 @@ def encargar(idea):
 
 
 def encargar_un_relato(idea):
-    return _contar(idea, "relato", _escenas(idea.escenas))
+    return encargar_que_no_se_parte(idea, "relato")
+
+
+def encargar_que_no_se_parte(idea, que):
+    """Lo que no tiene capítulos."""
+    return _contar(idea, que, _escenas(idea.escenas))
 
 
 def _escenas(cuantas):

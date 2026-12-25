@@ -13,19 +13,27 @@ from __future__ import annotations
 import re
 from typing import NamedTuple
 
-from ghostwriter.catalogo.reglas import DEJA_EL_HUECO, PROPON_MEDIDAS
+from ghostwriter.catalogo.reglas import (
+    DEJA_EL_HUECO,
+    PROPON_MEDIDAS,
+    SIN_NOVELAR,
+    SOLO_LO_ACORDADO,
+    SOLO_LO_QUE_TE_CUENTAN,
+)
 from ghostwriter.fuentes import cifras
 from ghostwriter.lenguaje import sintaxis
 from ghostwriter.lenguaje.aportado import COMPROBADO
 from ghostwriter.lenguaje.sintaxis import llano
 from ghostwriter.manuscrito import anotaciones, partes
-from ghostwriter.manuscrito.avisos import Aviso, en_que_frase, sitio
+from ghostwriter.manuscrito.avisos import Aviso, del_texto, frase_en, sitio
 from ghostwriter.textos.lo_pedido import hay_pasos
 
 NO_LO_HAS_DICHO = "no lo has dicho"
 POR_COMPROBAR = "por comprobar"
 POR_RELLENAR = "por rellenar"
 SIN_USAR = "sin usar"
+# Con cualquiera de estas reglas, la IA no pone nada de su cosecha
+TODO_SUYO = (DEJA_EL_HUECO, SOLO_LO_ACORDADO, SIN_NOVELAR, SOLO_LO_QUE_TE_CUENTAN)
 HUECO = re.compile(r"(?<!\[)\[([^\[\]\n]{2,80})\](?![\](])")  # [tu nombre], y no [[una nota]] ni [un enlace](…)
 CODIGO = re.compile(
     r"\S+@\S+\.\w+|\b(?:https?://|www\.)\S+|\b\d{1,2}/\d{1,2}/\d{2,4}\b|\b\d+/\d{4}\b|\b(?=\w*\d)(?=\w*[^\W\d_])[\w/-]{4,}\b"
@@ -44,6 +52,9 @@ MAYUSCULA = r"[A-ZÁÉÍÓÚÑ][\wáéíóúüñ]+"
 NOMBRE = re.compile(rf"{MAYUSCULA}(?:\s+(?:(?:de|del|de la|de los|y)\s+)?{MAYUSCULA})*")
 FIRMA = re.compile(rf",[ \t]*\n\s*({NOMBRE.pattern})\s*\Z")  # «Un saludo,» y, debajo, un nombre
 QUIEN_HABLA = re.compile(r"(?:soy|me llamo|hablo)\b", re.I)  # en voz alta, ya se le ve: no tiene que decir su nombre
+DEL_PROPIO_TEXTO = re.compile(
+    r"\b(?:cl[áa]usula|apartado|cap[íi]tulo|parte|punto)s?\s+$", re.I
+)  # «la cláusula 2» no es un dato
 ENTRE_COMILLAS = re.compile(r"«([^«»\n]+)»|“([^“”\n]+)”|\"([^\"\n]+)\"")
 SE_CITA = 4  # palabras entre comillas: menos puede ser un título, un apodo o una palabra dicha con retintín
 EMPIEZA = re.compile(r"(?:^|[.?!…:;—«“\"(\n]|\d[.)]|[-*•])\s*[¿¡«“\"(]*$")  # detrás de esto, la mayúscula no dice nada
@@ -83,13 +94,16 @@ def comprobar(historia, md):
     ]
 
 
-def _huecos(_historia, md, leido):
+def _huecos(historia, md, leido):
+    for papel, firmante in historia.firmantes.items():
+        for m in HUECO.finditer(firmante.quien):
+            yield Aviso(
+                POR_RELLENAR, f"Falta un dato de «{papel}»: {m[1].strip()}", [firmante.hecho], cosas=(m[1].strip(),)
+            )
     for parte, desde, hasta in partes.tramos(md):
         for m in HUECO.finditer(leido, desde, hasta):
-            motivo = f"Falta un dato: {m[1].strip()}"
-            yield Aviso(
-                POR_RELLENAR, motivo, [], parte, _frase(leido, m.start()), sitio(md, *m.span()), (m[1].strip(),)
-            )
+            falta = m[1].strip()
+            yield del_texto(POR_RELLENAR, f"Falta un dato: {falta}", parte, md, leido, *m.span(), cosas=(falta,))
 
 
 def _los_que_sobran(historia, md, leido):
@@ -102,12 +116,13 @@ def _los_que_sobran(historia, md, leido):
                 estas = "esta medida" if len(cosas) == 1 else "estas medidas"
                 motivo = f"Comprueba {estas}, que no {'está' if len(cosas) == 1 else 'están'} en tus datos: {_en_fila(cosas)}"
                 donde = medidas[0][1:3]
-                yield Aviso(POR_COMPROBAR, motivo, [], parte, _frase(leido, donde[0]), sitio(md, *donde), cosas)
+                yield del_texto(POR_COMPROBAR, motivo, parte, md, leido, *donde, cosas=cosas)
             continue
         marcas = [*_dichos(leido[:hasta], desde), *_marcas(leido[:hasta], desde)]
         if sale_todo_del_autor(historia.genero):
             ocupado = {letra for marca in marcas for letra in range(marca.desde, marca.desde + len(marca.escrita))}
             marcas += [marca for marca in _pequenas(leido[:hasta], desde) if marca.desde not in ocupado]
+        marcas = [marca for marca in marcas if not DEL_PROPIO_TEXTO.search(leido[desde : marca.desde])]
         nuevas = sorted((marca for marca in marcas if marca not in suyos), key=lambda marca: marca.desde)
         for frase, juntas in _por_frases(leido, nuevas).items():
             cosas = tuple(dict.fromkeys(marca.escrita for marca in juntas))
@@ -116,13 +131,16 @@ def _los_que_sobran(historia, md, leido):
 
 
 def _los_que_faltan(historia, md, leido):
-    """Solo cuando está todo escrito: hasta entonces, no es que falte."""
+    """Solo cuando está escrito donde tienen que salir: hasta entonces, no es que falte. Un dato que va dentro de una parte es
+    de ella; los demás, de todo el texto."""
     escritas = {parte for parte, desde, hasta in partes.tramos(md) if leido[desde:hasta].strip()}
-    if not historia.escenas or set(historia.escenas) - escritas:
-        return
-    hay = _Dichas(leido)
-    parte = next(iter(escritas)) if len(escritas) == 1 else None
+    acabado = bool(historia.escenas) and not set(historia.escenas) - escritas
+    hay = _Dichas("\n".join([leido, *(firmante.quien for firmante in historia.firmantes.values())]))
+    la_unica = next(iter(escritas)) if len(escritas) == 1 else None
     for dato, hecho in historia.aportado:
+        parte = hecho.escena or la_unica
+        if hecho.escena not in escritas if hecho.escena else not acabado:
+            continue
         if dato.startswith(COMPROBADO) or historia.genero.se_oye and QUIEN_HABLA.match(dato):
             continue
         faltan = tuple(dict.fromkeys(marca.escrita for marca in _marcas(dato) if marca not in hay))
@@ -167,15 +185,22 @@ class _Suyos(_Dichas):
 
     def __init__(self, historia):
         pide = [str(valor) for valor in historia.genero.pedido.values()]
-        texto = "\n".join(
-            [historia.titulo or "", historia.tesis or "", *pide, *(dato for dato, _ in historia.aportado)]
-        )
+        fichas = [f"{papel} {firmante.quien}" for papel, firmante in historia.firmantes.items()]
+        if historia.vida:
+            fichas += [historia.vida.quien, *(str(dia.year) for dia in _sus_dias(historia.vida))]
+        datos = [dato for dato, _ in historia.aportado]
+        texto = "\n".join([historia.titulo or "", historia.tesis or "", *pide, *fichas, *datos])
         super().__init__(texto)
         self.medidas = {medida for marca in _medidas(texto, 0) for medida in _que_mide(marca)}
 
     def miden(self, marca):
         """Si el autor ha dado esa cantidad de eso mismo: «4 personas» no da por buenas «4 patatas»."""
         return bool(_que_mide(marca) & self.medidas)
+
+
+def _sus_dias(vida):
+    """Los de una vida que se saben con su año."""
+    return [desde for desde, hasta in filter(None, (vida.nace, vida.muere)) if desde.year == hasta.year]
 
 
 def la_ia_propone(genero):
@@ -185,13 +210,27 @@ def la_ia_propone(genero):
 
 def sale_todo_del_autor(genero):
     """Si no puede dar por cierto nada que no haya dicho él: en una carta la firma. En un artículo la IA explica cosas."""
-    return DEJA_EL_HUECO.clave in genero.configuracion().reglas
+    return any(regla.clave in genero.configuracion().reglas for regla in TODO_SUYO)
+
+
+def mejor_que_falte(genero):
+    """Si es peor que sobre una frase a que falte: una vida, un contrato o unas instrucciones con algo inventado no valen."""
+    return any(
+        regla.clave in genero.configuracion().reglas
+        for regla in (SOLO_LO_ACORDADO, SIN_NOVELAR, SOLO_LO_QUE_TE_CUENTAN)
+    )
 
 
 def cifras_nuevas(historia, texto):
     """Las que hay en un texto y no ha dado el autor."""
     suyos = _Suyos(historia)
     return [marca.escrita for marca in _marcas(texto) if marca.es_cifra and marca not in suyos]
+
+
+def sale_en(texto, donde):
+    """Si todo lo que se puede comprobar de un texto está en otro."""
+    hay = _Dichas(donde)
+    return all(marca in hay for marca in _marcas(texto))
 
 
 def tiene_algo(texto):
@@ -253,31 +292,33 @@ def _que_mide(marca):
 
 
 def _con_lo_que_cuenta(texto, cifra):
-    detras = DE_QUE.match(texto, cifra.hasta)
+    es_un_anio = cifra.es_fecha and cifra.hasta - cifra.desde == 4
+    detras = None if es_un_anio else DE_QUE.match(texto, cifra.hasta)
     return texto[cifra.desde : detras.end() if detras else cifra.hasta]
 
 
 def _nombres(texto, desde):
-    """Los propios: con mayúscula donde no empieza una frase, y el de la firma."""
+    """Los propios: con mayúscula donde no empieza una frase, y el de la firma. De «En Zaragoza» o «Luis Pérez», al empezar,
+    lo que va detrás de la primera palabra, que lleva mayúscula de todas formas."""
     firma = FIRMA.search(texto, desde)
     for m in NOMBRE.finditer(texto, desde):
-        palabras = frozenset(re.findall(r"\w+", llano(m[0]))) - ENLAZAN - DE_CORTESIA
-        firma_aqui = firma and firma.start(1) == m.start()
-        if palabras and (firma_aqui or not EMPIEZA.search(texto[max(0, m.start() - 12) : m.start()])):
-            yield Marca(m[0], *m.span(), palabras)
+        inicio = m.start()
+        firma_aqui = firma and firma.start(1) == inicio
+        if not firma_aqui and EMPIEZA.search(texto[max(0, inicio - 12) : inicio]):
+            detras = re.search(r"\s(?=[A-ZÁÉÍÓÚÑ])", m[0])
+            if not detras:
+                continue
+            inicio += detras.end()
+        nombre = texto[inicio : m.end()]
+        if palabras := frozenset(re.findall(r"\w+", llano(nombre))) - ENLAZAN - DE_CORTESIA:
+            yield Marca(nombre, inicio, m.end(), palabras)
 
 
 def _por_frases(leido, marcas):
     juntas = {}
     for marca in marcas:
-        juntas.setdefault(_frase(leido, marca.desde), []).append(marca)
+        juntas.setdefault(frase_en(leido, marca.desde), []).append(marca)
     return juntas
-
-
-def _frase(leido, posicion):
-    """La de su renglón: en una carta o en una lista, un renglón no sigue en el de abajo."""
-    inicio, fin = leido.rfind("\n", 0, posicion) + 1, leido.find("\n", posicion)
-    return en_que_frase(leido[inicio : None if fin < 0 else fin], posicion - inicio)
 
 
 def _en_fila(cosas):

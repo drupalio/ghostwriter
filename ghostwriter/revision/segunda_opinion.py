@@ -21,6 +21,13 @@ HABLA = """Lees frases en español. Dices si una persona que habla bien español
 Responde solo con la letra."""
 ENCAJA = """Te dan un verso en español. Un verso puede ser raro por lo que dice, pero sus palabras tienen que encajar unas
 con otras. Responde solo con la letra."""
+# Tal cual se midió: caza 24 de 27 frases con algo inventado y no protesta de ninguna de 24 buenas. Con «textos» en vez de
+# «biografías» y «el autor» en vez de «la familia» caza 19. Si se toca, hay que volver a medir
+REPASA = (
+    "Compruebas biografías antes de publicarlas. Te dan los datos que ha dado la familia y una frase del texto. Dices si la "
+    "frase añade algo que no está en los datos: un motivo, un sentimiento, una costumbre, una valoración, una consecuencia, un "
+    "detalle. Cambiar las palabras, juntar datos o echar cuentas no es añadir. Responde solo con la letra."
+)
 DISTINGUE = "Lees una frase suelta de un ensayo y la clasificas. Responde solo con la letra."
 
 
@@ -69,6 +76,20 @@ def lo_apoya(frase, pruebas, modelo):
     si, no = "sí, la fuente dice eso o algo de lo que se sigue", "no, la frase dice más que la fuente, o dice otra cosa"
     vueltas = ollama.sondear(
         "¿La fuente respalda la frase?", f"FUENTE:\n{dice}\n\nFRASE:\n{frase}", [si, no], modelo, CONTRASTA
+    )
+    return ollama.pesar(vueltas, 1)[0]
+
+
+def no_anade_nada(frase, datos, modelo):
+    """Probabilidad de que en una frase de una biografía no haya nada que no esté en los datos. Es más exigente que `lo_apoya`,
+    que da por buena «Enseñó a coser a sus nietas, transmitiéndoles valores»."""
+    dichos = "\n".join(f"- {dato}" for dato in datos)
+    vueltas = ollama.sondear(
+        "¿La frase añade algo que no está en los datos?",
+        f"DATOS:\n{dichos}\n\nFRASE:\n{frase}",
+        ["no, todo sale de los datos", "sí, añade algo"],
+        modelo,
+        REPASA,
     )
     return ollama.pesar(vueltas, 1)[0]
 

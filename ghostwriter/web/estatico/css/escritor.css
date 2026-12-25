@@ -209,6 +209,37 @@ p.es-aviso {
 .es-escena .es-titulo textarea {
   font-weight: 600;
 }
+.es-escena > h2 {
+  margin-top: 4px;
+}
+.es-aviso + .es-escena {
+  margin-top: 14px;
+}
+.es-dato {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.es-dato select {
+  flex: 0 1 180px;
+  min-width: 0;
+  margin: 4px 0;
+}
+.es-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 4px 12px;
+}
+.es-campos label,
+.es-falta {
+  display: block;
+  color: var(--suave);
+  font-size: 13px;
+}
+.es-campos textarea,
+.es-falta textarea {
+  color: var(--tinta);
+}
 .es-hechos,
 .es-mirar {
   margin: 6px 0 0;

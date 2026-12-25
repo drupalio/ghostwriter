@@ -39,7 +39,8 @@ def test_una_novela_puede_tener_una_propiedad_que_se_llame_genero():
 def test_todos_los_generos_se_saben_escribir():
     for genero in generos.GENEROS.values():
         oficio = oficios.de(genero)
-        assert bool(oficio.autor) == genero.versifica and bool(oficio.reunir) == genero.argumenta, genero.clave
+        assert bool(oficio.autor) == (genero.versifica or genero.se_firma), genero.clave
+        assert bool(oficio.reunir) == genero.argumenta, genero.clave
 
 
 # Un género de mentira, sin personajes ni lugares: si algo del camino diera por hecho que es una novela, fallaría

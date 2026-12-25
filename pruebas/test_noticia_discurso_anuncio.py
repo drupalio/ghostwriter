@@ -55,7 +55,7 @@ def test_una_cifra_pequena_tambien_es_un_dato_si_todo_sale_del_autor():
 
 def test_los_minutos_dicen_lo_largo_solo_de_lo_que_se_dice_en_voz_alta():
     dicho = cantidades.leer("un discurso de tres minutos para la boda de mi hermano")
-    assert cantidades.en_palabras(dicho, se_oye=True) == (390, "tres minutos")
+    assert cantidades.en_palabras(dicho, cantidades.POR_MINUTO) == (390, "tres minutos")
     assert cantidades.en_palabras(dicho) is None  # «una receta de 30 minutos» no son 3900 palabras
 
 
@@ -71,6 +71,8 @@ def test_se_oye_lo_que_sabe_hablar():
         "brindis",
         "homenaje",
         "agradecimiento",
+        "video",
+        "podcast",
     }
 
 

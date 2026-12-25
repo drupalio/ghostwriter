@@ -65,6 +65,9 @@ const QUE_LLEVA = {
   relato: 'el texto seguido. Sin anotaciones ni notas.',
   ensayo: 'bibliografía. Cada cita enlaza con su nota.',
   poema: 'un poema detrás de otro. Cada verso, en su línea.',
+  guion:
+    'cada escena con su encabezado. Para quien lo rueda o lo ensaya, mejor el Word: sale con la forma de un guion.',
+  contrato: 'las cláusulas numeradas y el sitio para las firmas. Para firmarlo, mejor el Word.',
   prosa: 'el texto seguido. Los huecos entre corchetes salen tal cual.',
 };
 

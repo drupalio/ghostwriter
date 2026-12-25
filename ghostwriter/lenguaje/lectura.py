@@ -29,11 +29,14 @@ from ghostwriter.lenguaje.vocabulario import (
     ARGUMENTOS,
     ARGUMENTOS_EN_PARTE,
     EN_ESCENA,
+    ESCENARIO,
+    FIRMANTES,
     FUERA_NO,
     NOMBRES_DEBE,
     RESERVADAS,
     SUCESOS,
     VERSOS,
+    VIDA,
 )
 
 PRIMERA = re.compile(r"(?:\s*#.*\n|\s*\n)*[ \t]*genero[ \t]+(\S+)")  # la primera línea, sin contar los comentarios
@@ -123,12 +126,14 @@ class _Lector:
         historia, actual = self.historia, self.escena
         if verbo == "pide" and verbo not in historia.propiedades:
             peticiones.leer(historia, actual, args)
-        elif verbo in APORTADO and historia.genero.informa:
-            aportado.leer(historia, actual, args, hecho)
+        elif verbo in APORTADO | VIDA | FIRMANTES and historia.genero.informa:
+            aportado.leer(historia, actual, verbo, args, hecho)
         elif verbo in ARGUMENTOS and historia.genero.admite(verbo):
             argumentos.leer(historia, actual, verbo, args, hecho)
         elif verbo in VERSOS and historia.genero.admite(verbo):
             versos.leer(historia, actual, verbo, args)
+        elif verbo in ESCENARIO and historia.genero.admite(verbo):
+            escena.leer_encabezado(actual, args)
         elif verbo in declaraciones.EN_CUALQUIER_SITIO:
             declaraciones.EN_CUALQUIER_SITIO[verbo](historia, args, hecho)
         elif verbo in interior.VERBOS:
@@ -163,7 +168,7 @@ class _Lector:
         pedido = args[0] if verbo == "debe" and args else verbo
         if verbo == "genero" and verbo not in self.historia.propiedades:
             raise ErrorGhost("«genero» va una vez y en la primera línea")
-        if not genero.admite(pedido) and pedido in RESERVADAS:
+        if not genero.admite(pedido) and pedido in RESERVADAS | generos.DE_OTROS:
             raise ErrorGhost(f"«{pedido}» no se usa en este género ({genero.nombre.lower()})")
 
     # Lo que ordena el libro

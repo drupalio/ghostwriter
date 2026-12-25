@@ -19,7 +19,7 @@ ESCENAS = 6
 
 
 def anadir(ordenes):
-    p = ordenes.add_parser("escribir", help="un modelo de tu equipo planea y escribe un libro a través del arnés")
+    p = ordenes.add_parser("escribir", help="un modelo de tu equipo planea y escribe un texto a través del arnés")
     p.add_argument("carpeta", help="la carpeta de las historias")
     p.add_argument("proyecto", help="nombre del proyecto: letras, números, - o _")
     p.add_argument("--idea", help="de qué va el libro (para un proyecto nuevo o sin plan)")

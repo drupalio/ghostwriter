@@ -24,6 +24,17 @@ def sitio(md, desde, hasta):
     return md.count("\n", 0, desde) + 1, desde - principio, hasta - principio
 
 
+def del_texto(clase, motivo, parte, md, leido, desde, hasta, cosas=()):
+    """El Aviso de algo que dice el texto entre esas dos posiciones. `leido`: el texto con las anotaciones en blanco."""
+    return Aviso(clase, motivo, [], parte, frase_en(leido, desde), sitio(md, desde, hasta), tuple(cosas))
+
+
+def frase_en(leido, posicion):
+    """La de su renglón: en una carta o en una lista, un renglón no sigue en el de abajo."""
+    inicio, fin = leido.rfind("\n", 0, posicion) + 1, leido.find("\n", posicion)
+    return en_que_frase(leido[inicio : None if fin < 0 else fin], posicion - inicio)
+
+
 def en_que_frase(parrafo, posicion):
     """La frase de un párrafo en la que está algo, tal como se lee."""
     limpio, antes = " ".join(parrafo.split()), len(" ".join(parrafo[:posicion].split()))

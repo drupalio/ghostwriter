@@ -141,10 +141,13 @@ def _rellenar(abierto, pide):
     hueco, valor = f"[{pide['hueco']}]", sintaxis.limpio(pide["valor"])
     if not valor:
         raise ErrorGhost("escribe lo que va en el hueco")
-    if hueco not in (abierto.prosa or ""):
+    de_quien_firma = any(hueco in linea for linea in abierto.lineas if linea.startswith("firmante "))
+    if hueco not in (abierto.prosa or "") and not de_quien_firma:
         raise ErrorGhost(f"el hueco {hueco} ya no está en el texto")
-    abierto.prosa = _con_lo_suyo(abierto.prosa, hueco, valor)
+    abierto.prosa = _con_lo_suyo(abierto.prosa or "", hueco, valor)
     abierto.lineas = [_con_lo_suyo(linea, hueco, valor) for linea in abierto.lineas]  # y donde lo repita un dato suyo
+    if de_quien_firma:
+        return
     edicion.anadir(abierto.lineas, None, [f'dato "{sintaxis.limpio(pide["hueco"])}: {valor}"'])
 
 

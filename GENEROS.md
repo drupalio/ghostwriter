@@ -29,7 +29,10 @@ apruebas, y se puede deshacer.
 | Anuncio | una sola | tus datos | que no prometa nada que no hayas dicho | hecho |
 | Poema | poemas | su forma | que cada verso mida y rime como pide su forma | hecho |
 | Canción | canciones | su forma, si la pides | lo mismo, y que el estribillo esté escrito | hecho |
-| Contrato | cláusulas | partes, plazos, importes | que todo esté definido y cuadre | el siguiente |
+| Contrato | cláusulas | quién firma, y tus datos por cláusulas | que cuadre consigo mismo y que nada se dé por acordado sin que lo digas | hecho |
+| Biografía | etapas | de quién es la vida, y tus datos por etapas | que las edades y los años cuadren, y que no se invente nada | hecho |
+| Guion | escenas | las de una novela, y el encabezado de cada escena | lo mismo que en una novela, y que solo hable quien está | hecho |
+| Vídeo o pódcast | bloques | tus datos por bloques | que no salgan pasos, medidas ni nombres que no has dado, y cuánto dura | hecho |
 
 En el ensayo, la IA solo puede citar documentos que le das tú: un modelo local se inventa las fuentes si le dejas. Por eso no
 copia las frases, las elige por su número, y el programa pone el texto del documento.
@@ -75,7 +78,7 @@ Una tesis es igual y va por capítulos: `capitulo "La pregunta"` delante de la p
 
 ## El lenguaje de lo que sale de tus datos
 
-Vale para una carta, un manual, un artículo, una noticia, un discurso y un anuncio.
+Vale para una carta, un manual, un artículo, una noticia, un discurso, un anuncio, un vídeo, una biografía y un contrato.
 
 ```
 genero reclamacion
@@ -92,6 +95,67 @@ que no te dejes ninguno y que no quede ningún hueco entre corchetes. Lo que das
 `dato "Comprobado: …"`, y ya no avisa.
 
 El título de una carta es para ti: al exportarla no sale.
+
+### Repartidos: una biografía, un contrato y un vídeo
+
+Aquí cada dato va dentro de la parte que lo cuenta. Así no se dice dos veces. Si falta uno, o un trozo de uno
+(«…para el entierro de mi abuelo»), o si una parte cuenta lo de otra, avisa.
+
+```
+genero biografia
+historia "Carmen Ruiz"
+manuscrito "carmen.md"
+vida "Carmen Ruiz" nace 1931-04-03 muere 2009
+
+escena 1 "El taller"
+  dato "A los 14 años entró en un taller de costura"
+```
+
+```
+genero alquiler
+historia "El piso de la calle Luna"
+manuscrito "piso.md"
+firmante Arrendadora "Ana Ruiz Gómez, con DNI 12345678Z"
+firmante Arrendatario "Leo Paz, con documento [número del documento del Arrendatario]"
+
+escena 1 "La renta"
+  dato "La renta es de 800 euros al mes"
+```
+
+| Línea | Significado |
+|---|---|
+| `vida "NOMBRE" nace FECHA muere FECHA` | De quién es la biografía. Con sus fechas se hacen las cuentas de edades y años. Las dos son opcionales |
+| `firmante PAPEL "quién es"` | Uno de los que firman, y cómo se le llama en todo el contrato |
+
+Al exportar un contrato, el programa pone delante quiénes firman, numera las cláusulas y deja al final el sitio para las firmas.
+
+## El lenguaje de un guion
+
+El de una [novela](README.md), con personajes, lugares, secretos y objetos, y una línea más en cada escena:
+
+```
+genero corto
+historia "Sin billete"
+manuscrito "billete.md"
+personaje Marta
+lugar "Vagón"
+
+escena 1 "El revisor"
+  encabezado "INT. VAGÓN – NOCHE"
+  en "Vagón"
+  presentes Marta
+```
+
+En el texto, quien habla va en mayúsculas al empezar la línea, y cómo lo dice, entre paréntesis:
+
+```
+Marta mira por la ventana.
+
+MARTA: (sin volverse) No tengo.
+```
+
+Si habla alguien que no está en la escena, avisa; a quien se le oye de lejos se le pone `(en off)`. Sin `encabezado`, sale del lugar y
+de la hora de la escena.
 
 ## El lenguaje de un poema
 
@@ -173,6 +237,10 @@ escena 1 "La puerta"
 | Anuncio | `redes`, `web`, `empleo` |
 | Poema | `oda`, `elegia` y cada forma: `soneto`, `haiku`… |
 | Canción | `corrido`, `nana`, `himno` |
+| Contrato | `alquiler`, `servicios`, `compraventa`, `prestamo`, `confidencialidad` |
+| Biografía | `memorias`, `semblanza`, `diario` |
+| Guion | `corto`, `serie`, `teatro` |
+| Vídeo | `podcast` |
 
 **`pide`** dice lo que quieres distinto. Delante de las escenas vale para todo el texto; dentro de una, solo para ella.
 
@@ -195,7 +263,7 @@ En la app, todo esto está en la pestaña **Escribir con IA**, en **Así se va a
 
 La IA elige una clase entre todas y luego baja por el árbol desde su género. De cómo lo quieres (tono, voz, registro, estilo,
 propósito) solo puede señalar palabras tuyas, así que no se inventa peticiones. Lo largo y la forma se leen sin IA. Lo que todavía
-no se sabe escribir, como un contrato, lo dice en vez de hacerlo pasar por otra cosa. Decides tú: es una propuesta.
+no se sabe escribir, como un testamento, lo dice en vez de hacerlo pasar por otra cosa. Decides tú: es una propuesta.
 
 **Lo que se le dice a la IA sale de ahí.** Cada clase y cada capacidad tienen sus *reglas* («No acabes con una moraleja…», «Los datos
 salen solo de las pruebas»), y al planear, escribir, corregir o criticar se juntan las que tocan: primero las obligatorias, después las
@@ -224,10 +292,22 @@ más particulares y al final las que valen para todos los textos. El crítico le
 - **[oficio.py](ghostwriter/escritor/oficio.py)**: lo que tiene que saber hacer un oficio. El del ensayo está en
   [escritor/ensayo](ghostwriter/escritor/ensayo/__init__.py).
   El de todo lo que sale de tus datos, en [escritor/prosa](ghostwriter/escritor/prosa/__init__.py). Es uno para los seis, de la carta al
-  anuncio: lo que los distingue son sus reglas. El de la [tesis](ghostwriter/escritor/tesis/__init__.py) es el del ensayo con capítulos, y el
+  anuncio: lo que los distingue son sus reglas. La [biografía](ghostwriter/escritor/biografia/__init__.py) y el
+  [vídeo](ghostwriter/escritor/video/__init__.py) escriben igual, pero antes reparten los datos: eso está en
+  [reparto.py](ghostwriter/escritor/prosa/reparto.py). El de la [tesis](ghostwriter/escritor/tesis/__init__.py) es el del ensayo con capítulos, y el
   de la [canción](ghostwriter/escritor/cancion/__init__.py), el del poema con un estribillo.
+  El del [guion](ghostwriter/escritor/guion/__init__.py) es el de la novela sin narrador. El del
+  [contrato](ghostwriter/escritor/contrato/__init__.py) es distinto: escribe frase a frase, cada una desde un dato, y si el modelo no
+  acierta en tres intentos, deja lo que dijiste tú.
 - **[los_datos.py](ghostwriter/textos/los_datos.py)**: los datos del autor contra el texto, sin IA. Lo que no es una cifra ni un nombre
   («desde hace varios años») lo mira la IA en [auditor_de_datos.py](ghostwriter/revision/auditor_de_datos.py), y puede equivocarse.
+- **[clausulas.py](ghostwriter/textos/clausulas.py)**: si un contrato cuadra consigo mismo. [firmas.py](ghostwriter/textos/firmas.py):
+  quiénes firman y dónde.
+- **[repartidos.py](ghostwriter/textos/repartidos.py)**: si cada parte cuenta todo lo suyo y nada de lo de otra. Se mira por las palabras que
+  comparten, sin IA: si lo dices con otras muy distintas, puede avisar de más.
+- **[cronologia.py](ghostwriter/textos/cronologia.py)**: las cuentas de una biografía. Al modelo no se le deja hacerlas.
+- **[guion.py](ghostwriter/textos/guion.py)**: quién habla, y el encabezado de cada escena. Cómo se escribe un diálogo de guion, en
+  [dialogos.py](ghostwriter/manuscrito/dialogos.py).
 - **[promesas.py](ghostwriter/textos/promesas.py)**: lo que promete un anuncio y no ha dicho el autor, sin IA.
 - **[estribillo.py](ghostwriter/manuscrito/estribillo.py)**: dónde va el estribillo y cómo se repite al exportar. En la vista previa lo hace
   [estribillo.js](ghostwriter/web/estatico/js/editor/estribillo.js).
@@ -253,5 +333,5 @@ ni lugares. Si algo de lo común vuelve a dar por hecho que el texto es una nove
 
 ## Lo que falta para el siguiente
 
-- Un contrato no argumenta ni cuenta una historia: necesita sus fichas (partes, plazos, importes) y su comprobación.
+- Los documentos legales que no son un contrato: estatutos, un testamento, una demanda. Cada uno tiene su forma obligada.
 - Lo demás ya tiene su sitio: su `Clase`, su `Genero`, su `Oficio`, su comprobación en `avisos.py` y su entrada en las tablas de la página.

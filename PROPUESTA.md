@@ -83,7 +83,9 @@ texto
 │  └─ tesis · monografía · artículo de investigación · revisión bibliográfica · estudio de caso
 ├─ profesional ─ informe, carta, manual, contrato
 ├─ periodístico ─ noticia, reportaje, artículo de opinión
-└─ dramático ─ guion
+├─ biografía ─ memorias, semblanza, diario
+├─ vídeo ─ pódcast
+└─ dramático ─ guion ─ corto, serie, teatro
 ```
 
 La tesis no cuelga del ensayo, como pides: las dos usan la capacidad de argumentar. Las claves van en español, como el resto del
@@ -219,7 +221,7 @@ Ocho fases; las tres últimas se añadieron al acabar la quinta. Cada una acaba 
 | **4. Clasificación** (hecha) | «Cuenta qué quieres» y propone la clase | No hace falta saber el nombre del género |
 | **5. Prosa general** (hecha) | Un oficio de prosa sin fichas ni fuentes: carta, manual, artículo. El informe se separa del ensayo | Géneros nuevos sin motor nuevo |
 | **6. Cinco tipos más** (hecha) | Noticia, discurso, anuncio, canción y tesis, sobre lo que ya hay | Los eliges en «Nueva…» |
-| **7. Los que piden algo propio** | Contrato, guion y biografía, con sus fichas y sus comprobaciones | Tres géneros más |
+| **7. Los que piden algo propio** (hecha) | Contrato, guion y biografía, con sus fichas y sus comprobaciones. Y el vídeo | Cuatro géneros más |
 | **8. Que escriba mejor** | Artículos y manuales, un modelo local más grande, y publicar | Una versión nueva para descargar |
 
 **Lo que salió en la fase 3**, con fábulas, microrrelatos, un relato, una elegía y un cuento de terror escritos por la IA y leídos enteros:
@@ -298,6 +300,41 @@ sabía escribirlo.
 
 Lo que sigue flojo: la canción casi no rima si no se pide una forma, y con forma sale peor. La noticia y los anuncios se pueden usar con
 pocos retoques. En los discursos se cuelan frases hechas, y en un homenaje, algún elogio que no ha dado el autor.
+
+**Lo que salió en la fase 7**, con once textos escritos por la IA y leídos enteros, casi todos en más de una vuelta: cuatro
+contratos, una biografía, una semblanza, unas memorias, un corto, una obra de teatro, un vídeo y un pódcast:
+
+| Qué pasaba | Qué se hizo |
+|---|---|
+| Con todos los datos delante, cada etapa de una biografía los contaba todos otra vez | Los datos se reparten en el plan, cada uno en su etapa, y tú los cambias de sitio. Si una cuenta lo de otra, el programa quita la frase |
+| Se perdía un trozo de un dato: «…para el entierro de mi abuelo» | El programa mira cada trozo. Avisa, y se lo pide a la IA |
+| El modelo cambiaba quién hace qué en un contrato: «el Vendedor paga» por «me paga» | Lo decide la gramática, no el modelo. Lo que no está decidido se deja en un hueco entre corchetes |
+| «Si se echa atrás, pierde los 1.000 euros»: no decía quién | «El Comprador pierde los 1.000 euros si se echa atrás» |
+| Una frase del contrato se dejaba «no tiene golpes» | No se acepta. Se le dice qué falta, y a la segunda lo pone |
+| El vídeo se inventaba otra receta: aceite, 180 grados, «no hace falta levadura» | Solo explica lo que has contado. Lo demás se quita |
+| En el corto se le daba la lista de lo que ya se había dicho, para que no lo repitiera, y lo copiaba: 11 de 23 réplicas | A cada escena se le cuenta lo que ya ha pasado, no lo que se dijo: 0 de 20 |
+| En la obra, Lola hablaba «en off» estando delante | Quien hace algo en una escena queda apuntado como presente |
+
+**¿Sigue acertando el tipo de texto?** Con dieciséis clases más entre las que elegir, sí:
+
+| Encargos | Antes de la fase 7 | Ahora |
+|---|---|---|
+| Los 111 de las fases 4 y 5 que se han vuelto a medir | 90 | 91 |
+| 26 de los géneros de la fase 6 | 25 | 24 |
+| 30 que no se usaron para ajustar nada | 27 | 27 |
+| 24 de los géneros nuevos, sin haberlos visto | | **20** |
+
+Tras corregir lo que se vio en los 24, acierta 21. De los tres que quedan, dos son biografías que toma por semblanzas, que son
+biografías cortas, y en el otro pregunta.
+
+Lo que sigue flojo:
+
+- **Los guiones.** Se entienden y no se contradicen, pero son lo que mejor enseña que el modelo es pequeño: diálogos de frases cortas que
+  dan vueltas a lo mismo y, en el teatro, una indicación entre paréntesis en casi todas las réplicas. Prohibírselas quitaba el diálogo.
+- **Las biografías.** Pone alguna frase de relleno («dejó una herencia material y simbólica»). Cuando el programa no puede quitarla sin perder
+  un dato tuyo, la deja y avisa.
+- **El pódcast.** En primera persona se inventa gustos de quien habla («me apasiona la música»), y eso la revisión no siempre lo ve.
+- **Los contratos.** A veces deja un hueco para algo que ya habías dicho. Y no sabe de leyes: escribe lo que acordáis, no si es válido.
 
 **Lo que no recomiendo:** meter de golpe todos los nombres de tu catálogo. Una clase sin ninguna regla ni valor propio solo es una
 etiqueta. Entrará cuando tenga algo que decir, y una prueba lo exigirá.

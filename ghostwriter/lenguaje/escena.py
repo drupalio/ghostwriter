@@ -24,6 +24,12 @@ def leer(historia, escena, verbo, args, hecho):
         raise ErrorGhost(f"no entiendo «{verbo}» dentro de una escena")
 
 
+def leer_encabezado(escena, args):
+    sintaxis.negar(escena is not None, "«encabezado» va dentro de una escena")
+    sintaxis.exigir(len(args) == 1 and args[0].strip(), 'encabezado "INT. COCINA – NOCHE"')
+    escena.encabezado = args[0]
+
+
 def _personaje(historia, nombre):
     return sintaxis.conocido(nombre, historia.personajes, "personaje")
 

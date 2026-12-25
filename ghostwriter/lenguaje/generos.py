@@ -17,8 +17,18 @@ from dataclasses import dataclass, replace
 
 from ghostwriter.catalogo.arbol import CATALOGO
 from ghostwriter.catalogo.configuracion import configurar
-from ghostwriter.catalogo.piezas import ARGUMENTAR, CITAR, HABLAR, INFORMAR, NARRAR, VERSIFICAR
-from ghostwriter.lenguaje.vocabulario import APORTADO, ARGUMENTOS, FUENTES, VERSOS
+from ghostwriter.catalogo.piezas import (
+    ACTUAR,
+    ARGUMENTAR,
+    CITAR,
+    FECHAR,
+    FIRMAR,
+    HABLAR,
+    INFORMAR,
+    NARRAR,
+    VERSIFICAR,
+)
+from ghostwriter.lenguaje.vocabulario import APORTADO, ARGUMENTOS, ESCENARIO, FIRMANTES, FUENTES, VERSOS, VIDA
 
 DEL_AUTOR = re.compile(r"(«[^»]*»|“[^”]*”|\"[^\"]*\")")  # lo que un mensaje cita: no es nuestro
 # Los mensajes hablan de «la escena». Si la parte es en masculino, lo que va pegado a ella tiene que concordar: «la
@@ -97,7 +107,9 @@ class Genero:
         return replace(self, pide=(tuple(self.pedido.items()), tuple(escena.pide.items()))) if escena.pide else self
 
     def admite(self, orden):
-        return orden not in ARGUMENTOS | VERSOS if self.ordenes is None else orden in self.ordenes
+        if self.ordenes is not None:
+            return orden in self.ordenes
+        return orden not in DE_OTROS or orden in ESCENARIO and self.se_representa
 
     @property
     def cuenta(self):
@@ -118,6 +130,21 @@ class Genero:
     def informa(self):
         """Si lo que dice sale de los datos que da el autor, sin documentos ni personajes: una carta, un manual."""
         return not self.cuenta and self.admite("dato")
+
+    @property
+    def cuenta_una_vida(self):
+        """Si es la vida de alguien de verdad: sus fechas y sus edades tienen que cuadrar."""
+        return self.admite("vida")
+
+    @property
+    def se_firma(self):
+        """Si es un acuerdo entre varios."""
+        return self.admite("firmante")
+
+    @property
+    def se_representa(self):
+        """Si es un guion: lo que se ve y quién dice qué."""
+        return ACTUAR in self.configuracion().capacidades
 
     @property
     def empieza(self):
@@ -160,6 +187,7 @@ def _al_masculino(m):
     return suyo.capitalize() if m[0][0].isupper() else suyo
 
 
+DE_OTROS = ARGUMENTOS | VERSOS | VIDA | FIRMANTES | ESCENARIO  # las que no son de contar una historia
 ESTRUCTURA = frozenset(
     {"historia", "manuscrito", "capitulo", "escena", "sigue", "pendiente", "debe", "pide"}
 )  # de todos
@@ -167,6 +195,8 @@ DE_CADA_CAPACIDAD = {  # las órdenes que trae cada una
     CITAR: FUENTES,
     ARGUMENTAR: ARGUMENTOS - FUENTES,
     INFORMAR: APORTADO,
+    FECHAR: VIDA,
+    FIRMAR: FIRMANTES,
     VERSIFICAR: VERSOS,
 }
 

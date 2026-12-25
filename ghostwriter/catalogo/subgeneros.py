@@ -655,9 +655,224 @@ DE_ANUNCIO = (
         ),
     ),
 )
+DE_GUION = (
+    Clase(
+        "corto",
+        "Cortometraje",
+        "guion",
+        "Una sola situación, en pocos sitios, que da un giro al final.",
+        es="un cortometraje",
+        se_dice=("corto", "guion de un corto"),
+        valores={"partes": 4},
+        reglas=(
+            _al_planear(
+                "corto",
+                "Una sola situación, que ya ha empezado cuando se abre la primera escena, con dos o tres personajes y uno o dos "
+                "sitios. La última escena cambia lo que se creía.",
+                anula=("pocos-y-bien",),
+            ),
+        ),
+    ),
+    Clase(
+        "serie",
+        "Episodio de serie",
+        "guion",
+        "Una historia que se cierra y otra que sigue en el siguiente.",
+        es="un episodio de serie",
+        se_dice=("capítulo de serie", "capítulo de una serie", "serie"),
+        reglas=(
+            _al_planear(
+                "serie",
+                "En el episodio pasa algo que empieza y acaba en él. Debajo hay otra historia más larga, que da un paso y se queda "
+                "abierta en la última escena.",
+            ),
+        ),
+    ),
+    Clase(
+        "teatro",
+        "Obra de teatro",
+        "guion",
+        "Para representarla en un escenario, con el público delante.",
+        es="una obra de teatro",
+        se_dice=("obra", "teatro", "comedia", "monólogo"),
+        reglas=(
+            _al_planear(
+                "teatro",
+                "Todo pasa en uno o dos sitios que se puedan montar en un escenario. Lo que ocurre fuera se sabe porque alguien "
+                "lo cuenta, lo oye o llega de allí.",
+            ),
+            _al_escribir(
+                "en-el-escenario",
+                "Se representa en un escenario: ni primeros planos ni cambios de sitio. La historia avanza con lo que se dicen; la "
+                "acción, solo entradas, salidas y lo que hacen con las manos.",
+            ),
+        ),
+    ),
+)
+DE_BIOGRAFIA = (
+    Clase(
+        "memorias",
+        "Memorias",
+        "biografia",
+        "Tu propia vida, contada por ti.",
+        es="unas memorias",
+        se_dice=("autobiografía", "memorias"),
+        valores={"voz": "en primera persona y en pasado: habla quien lo vivió"},
+        reglas=(
+            _al_escribir(
+                "lo-que-recuerda",
+                "Cuenta lo que el autor recuerda, con sus palabras y sus detalles. Lo que sintió, solo si él lo dice.",
+            ),
+        ),
+    ),
+    Clase(
+        "semblanza",
+        "Semblanza o perfil",
+        "biografia",
+        "Quién es alguien, en una página: para una web, un libro o un premio.",
+        es="una semblanza",
+        se_dice=("biografía corta", "biografía breve", "perfil", "bio"),
+        parte=("semblanza", "semblanzas"),
+        fija={"partes": Entre(1, 1)},
+        valores={"voz": "en tercera persona", "palabras": 150},
+        reglas=(
+            _al_escribir(
+                "quien-es-hoy",
+                "La primera frase dice quién es y por qué se le conoce. Después, lo que lo explica, en orden: solo lo más "
+                "importante.",
+                anula=("sigue", "algo-nuevo"),
+            ),
+        ),
+    ),
+    Clase(
+        "diario",
+        "Diario",
+        "biografia",
+        "Lo que te pasa, día a día.",
+        es="un diario",
+        se_dice=("diario personal", "diario de viaje"),
+        parte=("día", "días"),
+        masculino=True,
+        valores={"voz": "en primera persona, el mismo día en que pasó", "palabras": 150},
+        reglas=(
+            _al_planear(
+                "un-dia",
+                "Cada escena es un día, en orden, y su título es la fecha o el día que da el autor.",
+                anula=("por-etapas",),
+            ),
+            _al_escribir(
+                "sin-saber-que-pasara",
+                "Se escribe esa noche: no sabe lo que pasará después. Habla para sí mismo, sin explicar lo que ya sabe.",
+                anula=("sigue",),
+            ),
+        ),
+    ),
+)
+DE_CONTRATO = (
+    Clase(
+        "alquiler",
+        "De alquiler",
+        "contrato",
+        "De una casa, un local, un garaje o una habitación.",
+        es="un contrato de alquiler",
+        se_dice=("contrato del alquiler", "contrato de arrendamiento", "alquiler"),
+        reglas=(
+            _al_planear(
+                "alquiler",
+                "Quienes firman son el Arrendador, que alquila lo suyo, y el Arrendatario, que lo usa. Las cláusulas: qué se alquila "
+                "y para qué, cuánto dura, la renta y cómo se paga, la fianza, quién paga los gastos y los suministros, quién arregla "
+                "lo que se estropea y cómo se acaba antes de tiempo.",
+            ),
+        ),
+    ),
+    Clase(
+        "servicios",
+        "De servicios",
+        "contrato",
+        "Alguien hace un trabajo para otro: una web, una obra, unas clases.",
+        es="un contrato de servicios",
+        se_dice=("contrato de prestación de servicios",),
+        reglas=(
+            _al_planear(
+                "servicios",
+                "Quienes firman son el Profesional, que hace el trabajo, y el Cliente, que lo encarga. Las cláusulas: qué se va a "
+                "hacer, cuándo se entrega, cuánto se paga y cuándo, qué entrega el cliente, cuántos cambios entran, de quién es el "
+                "resultado y qué pasa si alguien no cumple.",
+            ),
+        ),
+    ),
+    Clase(
+        "compraventa",
+        "De compraventa",
+        "contrato",
+        "De algo que se vende: un coche, un mueble, un cuadro.",
+        es="un contrato de compraventa",
+        se_dice=("contrato de venta",),
+        reglas=(
+            _al_planear(
+                "compraventa",
+                "Quienes firman son el Vendedor y el Comprador. Las cláusulas: qué se vende y cómo está, el precio y cómo se paga, "
+                "cuándo y dónde se entrega, qué deudas o cargas tiene y quién paga los gastos de la venta.",
+            ),
+        ),
+    ),
+    Clase(
+        "prestamo",
+        "De préstamo",
+        "contrato",
+        "Dinero que se presta y cómo se devuelve.",
+        es="un contrato de préstamo",
+        reglas=(
+            _al_planear(
+                "prestamo",
+                "Quienes firman son el Prestamista, que deja el dinero, y el Prestatario, que lo devuelve. Las cláusulas: cuánto se "
+                "presta y cuándo se entrega, si hay intereses, en cuántos pagos y qué días se devuelve, si se puede devolver antes "
+                "y qué pasa si falta un pago.",
+            ),
+        ),
+    ),
+    Clase(
+        "confidencialidad",
+        "De confidencialidad",
+        "contrato",
+        "Para contar algo a alguien sin que lo cuente él.",
+        es="un acuerdo de confidencialidad",
+        se_dice=("acuerdo de confidencialidad", "nda", "contrato de confidencialidad"),
+        reglas=(
+            _al_planear(
+                "confidencialidad",
+                "Quienes firman son el Informante, que cuenta algo, y el Receptor, que lo recibe. Las cláusulas: qué es confidencial y "
+                "qué no, para qué se puede usar, a quién se le puede contar, cuánto dura, qué se hace al final con los papeles y qué "
+                "pasa si alguien lo cuenta.",
+            ),
+        ),
+    ),
+)
+DE_VIDEO = (
+    Clase(
+        "podcast",
+        "Pódcast",
+        "video",
+        "Solo se escucha: no hay nada que ver.",
+        es="un guion de pódcast",
+        se_dice=("pódcast", "guion para un pódcast", "guion de un pódcast", "episodio de pódcast", "guion de radio"),
+        valores={
+            "voz": "en primera persona, como quien te lo cuenta, y de tú a quien está escuchando",
+            "palabras": 260,
+        },
+        reglas=(
+            _al_escribir(
+                "solo-se-escucha",
+                "Quien escucha no ve nada: dilo todo con palabras. Escribe solo lo que se dice, sin indicar músicas ni quién habla.",
+                anula=("se-ve-y-se-dice",),
+            ),
+        ),
+    ),
+)
 SUBGENEROS = (
     *DE_NOVELA,
     *DE_RELATO,
+    *DE_GUION,
     *DE_ENSAYO,
     *DE_TESIS,
     *DE_POEMA,
@@ -668,4 +883,7 @@ SUBGENEROS = (
     *DE_NOTICIA,
     *DE_DISCURSO,
     *DE_ANUNCIO,
+    *DE_BIOGRAFIA,
+    *DE_CONTRATO,
+    *DE_VIDEO,
 )

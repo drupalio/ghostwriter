@@ -18,6 +18,7 @@ import { pintarPlan } from './plan.js';
 import { pintarPlanDeEnsayo } from './plan_de_ensayo.js';
 import { pintarPlanDePoemas } from './plan_de_poemas.js';
 import { pintarPlanDeProsa } from './plan_de_prosa.js';
+import { deUnAcuerdo, deUnaVida, pintarPlanRepartido } from './plan_repartido.js';
 import { releerSiEs } from '../historia/abrir.js';
 import { irEditor } from '../historia/ir.js';
 import { seguir } from '../historia/tareas.js';
@@ -114,6 +115,16 @@ const EMPEZAR = {
     largo: 'palabras',
     elPlan: 'Quién sale y qué pasa. Lo cambias a tu gusto.',
   },
+  guion: {
+    pregunta: 'Cuenta la idea: quién, dónde y qué pasa. Solo cuenta lo que se ve y lo que se oye',
+    ejemplo:
+      'Por ejemplo: Un revisor de tren encuentra en el último vagón a su hermana, que hace diez años que no le habla. ' +
+      'Ella viaja sin billete.',
+    cuantas: 'Cuántas escenas',
+    porParte: 'Palabras por escena, más o menos (unas 180 por minuto)',
+    largo: 'palabras',
+    elPlan: 'Quién sale, dónde y qué pasa en cada escena. Lo cambias a tu gusto.',
+  },
   ensayo: {
     pregunta: 'De qué va, qué quieres defender y quién lo va a leer',
     ejemplo:
@@ -194,6 +205,33 @@ const EMPEZAR = {
     ...DE_UNA_PIEZA,
     elPlan: 'Qué va a decir. Lo cambias a tu gusto.',
   },
+  biografia: {
+    pregunta: 'De quién es la vida y lo que sabes de ella: fechas, sitios, nombres, lo que hizo',
+    ejemplo:
+      'Por ejemplo: La vida de mi abuela Carmen Ruiz. Nació en Úbeda en 1931. A los 14 años entró en un taller de costura. ' +
+      'En 1960 abrió una mercería en Jaén y la cerró en 1996.',
+    ...EN_PROSA,
+    cuantas: 'Cuántas partes',
+    elPlan: 'En qué etapa va cada cosa que has contado. Lo cambias a tu gusto.',
+  },
+  contrato: {
+    pregunta: 'Quiénes firman y qué habéis acordado: qué, cuánto, cuándo y hasta cuándo',
+    ejemplo:
+      'Por ejemplo: Alquilo mi piso de la calle Luna 14 a Leo Paz. Yo soy Ana Ruiz. Son 800 euros al mes, un año desde el 1 ' +
+      'de marzo de 2026. La fianza es de 1.600 euros.',
+    ...EN_PROSA,
+    cuantas: 'Cuántas cláusulas',
+    porParte: 'Palabras por cláusula, más o menos',
+    elPlan: 'Quiénes firman y qué dice cada cláusula. Lo que falte por decidir queda como un hueco.',
+  },
+  video: {
+    pregunta: 'De qué va, para quién es y lo que quieres que se diga: datos, pasos, nombres',
+    ejemplo:
+      'Por ejemplo: Un vídeo de un minuto para enseñar a hacer pan sin amasar. 400 gramos de harina, 300 de agua, 12 horas de ' +
+      'espera y 40 minutos de horno.',
+    ...EN_PROSA,
+    porParte: 'Palabras de cada una, más o menos (unas 130 por minuto)',
+  },
   prosa: {
     pregunta: 'De qué va, para quién es y lo que sabes tú: nombres, fechas, cantidades',
     ejemplo: 'Por ejemplo: Cómo cambiar un enchufe viejo en casa, para alguien que no lo ha hecho nunca.',
@@ -231,6 +269,7 @@ const PARADAS = {
 const DONDE_SE_PARA = {
   novela: ['parte', 'capitulo', 'duda'],
   relato: ['parte', 'duda'],
+  guion: ['parte', 'duda'],
   ensayo: ['parte', 'capitulo', 'duda'],
   poema: ['parte', 'duda'],
   prosa: ['parte', 'duda'],
@@ -356,8 +395,23 @@ function laHoja() {
 const PLANES = {
   novela: () => pintarPlan(mesa.va.plan, mesa.cambios, acciones),
   relato: () => pintarPlan(mesa.va.plan, mesa.cambios, acciones, { conCapitulos: false }),
+  guion: () => pintarPlan(mesa.va.plan, mesa.cambios, acciones, { conCapitulos: false }),
   ensayo: () => pintarPlanDeEnsayo(mesa.va.plan, mesa.va.material.notas, mesa.cambios, acciones),
   poema: () => pintarPlanDePoemas(mesa.va.plan, mesa.cambios, acciones),
+  biografia: () =>
+    pintarPlanRepartido(mesa.va.plan, mesa.cambios, acciones, {
+      cabeza: deUnaVida,
+      ejemplo: 'Qué cambiarías: «junta los dos primeros», «que empiece por la tienda»…',
+    }),
+  contrato: () =>
+    pintarPlanRepartido(mesa.va.plan, mesa.cambios, acciones, {
+      cabeza: deUnAcuerdo,
+      ejemplo: 'Qué cambiarías: «añade qué pasa si se retrasa», «la fianza, aparte»…',
+    }),
+  video: () =>
+    pintarPlanRepartido(mesa.va.plan, mesa.cambios, acciones, {
+      ejemplo: 'Qué cambiarías: «empieza por el resultado», «en dos bloques»…',
+    }),
   prosa: () => pintarPlanDeProsa(mesa.va.plan, mesa.cambios, acciones),
 };
 const elPlan = () => segunGenero(PLANES)();

@@ -101,6 +101,31 @@ DIALOGO = Regla(
     ),
 )
 
+# De un guion
+
+SOLO_LO_QUE_SE_VE = Regla(
+    "solo-lo-que-se-ve",
+    "Solo lo que se puede ver o escuchar. Lo que alguien piensa, siente o recuerda no se escribe: que se note en lo que hace, "
+    "en lo que dice o en lo que calla.",
+    (ESCRIBIR, REESCRIBIR, CRITICAR),
+    obliga=True,
+    anula=("sin-explicar",),  # dice lo mismo, para una novela
+    falta=("no se puede ver", "una acción que cuenta lo que alguien piensa, siente, sabe o recuerda."),
+)
+EN_PRESENTE = Regla(
+    "en-presente", "La acción va en presente y es corta: una o dos frases cada vez, con lo que hace falta para rodarla."
+)
+CADA_UNO_HABLA_A_SU_MANERA = Regla(
+    "cada-uno-habla-a-su-manera",
+    "Hablan como se habla: frases cortas, a medias, que contestan a otra cosa. Cada uno a su manera. Nadie cuenta lo que el "
+    "otro ya sabe ni dice lo que siente con todas las letras.",
+    (FRASEAR, CRITICAR),
+    falta=(
+        "diálogo artificial",
+        "alguien dice algo que nadie diría así, o le cuenta al otro lo que los dos ya saben.",
+    ),
+)
+
 # De una novela
 
 POCOS_Y_BIEN = Regla(
@@ -215,6 +240,29 @@ DEL_SALUDO_AL_FINAL = Regla(
     "blanco entre ellos: nunca una frase en cada línea. La última frase es la que quieres que recuerden.",
 )
 
+# De un guion de vídeo o de pódcast
+
+SOLO_LO_QUE_TE_CUENTAN = Regla(
+    "solo-lo-que-te-cuentan",
+    "Explica solo lo que ha contado el autor. Ni un paso, ni un material, ni una medida, ni un consejo que no estén en sus datos: "
+    "quien lo siga lo va a hacer tal cual.",
+    (PLANEAR, ESCRIBIR, PULIR, REESCRIBIR),
+    obliga=True,
+)
+LO_QUE_SE_GANA = Regla(
+    "lo-que-se-gana",
+    "Lo primero que se dice es qué se va a llevar quien se quede hasta el final. Después, una cosa detrás de otra, sin "
+    "saludos largos ni pedir que se suscriban.",
+    (PLANEAR, ESCRIBIR),
+)
+SE_VE_Y_SE_DICE = Regla(
+    "se-ve-y-se-dice",
+    "Delante de lo que se dice va una línea con lo que sale en pantalla, que empieza por «Se ve:».",
+    molde="Una línea «Se ve:» con lo que sale en pantalla, una línea en blanco y, debajo, lo que se dice. Cuando cambie lo que "
+    "se ve, otra vez igual. Lo que se dice va sin comillas y sin poner quién habla.",
+    se_ve="lo que se ve, delante",
+)
+
 # De un anuncio
 
 UNA_COSA_QUE_HACER = Regla(
@@ -234,6 +282,82 @@ SIN_PROMETER = Regla(
         "adorno de vendedor",
         "una frase que valdría para vender cualquier cosa («calidad y confianza a tu alcance»).",
     ),
+)
+
+# De una biografía
+
+SIN_NOVELAR = Regla(
+    "sin-novelar",
+    "Cuenta solo lo que da el autor. No inventes escenas, diálogos, motivos ni detalles, ni digas qué pensó, sintió o soñó "
+    "nadie: lo que no se sabe no se dice.",
+    (ESCRIBIR, PULIR, REESCRIBIR, CRITICAR),
+    obliga=True,
+    falta=(
+        "se lo inventa",
+        "una frase que dice lo que alguien sintió o pensó, o cómo fue algo, y que quien la escribe no puede saber.",
+    ),
+)
+SIN_HACER_CUENTAS = Regla(
+    "sin-hacer-cuentas",
+    "No calcules edades ni los años que pasaron entre dos cosas: di el año. La edad, solo si la da el autor.",
+    (ESCRIBIR, PULIR, REESCRIBIR),
+    obliga=True,
+)
+POR_ETAPAS = Regla(
+    "por-etapas",
+    "Cada escena es una etapa de su vida, en el orden en que pasó. Su título dice qué la distingue, no «Infancia» ni "
+    "«Madurez». No hagas una etapa de la que no haya datos: júntala con otra.",
+    (PLANEAR,),
+)
+UNA_COSA_LLEVA_A_OTRA = Regla(
+    "una-cosa-lleva-a-otra",
+    "Enlaza los hechos en el orden en que pasaron, con frases seguidas: que no parezca una lista de fechas.",
+)
+
+# De un contrato
+
+SOLO_LO_ACORDADO = Regla(
+    "solo-lo-acordado",
+    "Pon solo lo que han acordado. Lo que haya que decidir y nadie haya dicho no lo decides tú: deja el hueco entre "
+    "corchetes, y dentro qué va ahí.",
+    (ESCRIBIR, PULIR, REESCRIBIR),
+    obliga=True,
+)
+SIN_LEYES = Regla(
+    "sin-leyes",
+    "No nombres ninguna ley, artículo, tribunal ni plazo legal que no dé el autor.",
+    (PLANEAR, ESCRIBIR, REESCRIBIR),
+    obliga=True,
+)
+SIEMPRE_IGUAL = Regla(
+    "siempre-igual",
+    "A cada uno de los que firman llámalo siempre como dice «Quiénes firman», con mayúscula: ni por su nombre ni de otra "
+    "manera. Y a cada cosa, siempre con la misma palabra.",
+    (ESCRIBIR, PULIR, REESCRIBIR),
+    obliga=True,
+)
+QUIEN_HACE_QUE = Regla(
+    "quien-hace-que",
+    "Di quién hace qué, cuándo y cuánto, si lo han dicho. Nada de «en su caso», «a la mayor brevedad» ni «los gastos "
+    "que correspondan».",
+    (FRASEAR, CRITICAR),
+    falta=(
+        "se puede entender mal",
+        "una frase que no dice quién, cuánto o cuándo, o que se puede leer de dos maneras.",
+    ),
+)
+CLAUSULAS = Regla(
+    "clausulas",
+    "Cada escena es una cláusula sobre una sola cosa, y su título dice cuál en una a cuatro palabras. Primero qué se acuerda; "
+    "después cuánto dura, cuánto se paga y cómo, y qué hace cada uno; al final, qué pasa si alguien no cumple y cómo se acaba. "
+    "Si de algo de eso no han dicho nada, la cláusula dice qué queda por decidir.",
+    (PLANEAR,),
+)
+SOLO_ESTA_CLAUSULA = Regla(
+    "solo-esta-clausula",
+    "Escribe solo lo de esta escena, en una a cuatro frases. Ni presentes a quienes firman ni pongas su título, su número ni "
+    "las firmas: eso ya está.",
+    anula=("sigue", "algo-nuevo"),
 )
 
 # De una carta

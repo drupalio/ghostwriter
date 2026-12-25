@@ -39,14 +39,12 @@ export const defiende = () => genero().defiende;
 /** ¿Está en verso? */
 export const versifica = () => genero().versifica;
 
-/** Lo que dura leído ante gente, si es para eso. */
+/** Lo que dura, si es para decirlo ante gente o para verlo. */
 export function enVozAlta(palabras) {
   const { por_minuto: porMinuto } = genero();
   if (!porMinuto || !palabras) return null;
   const minutos = Math.round(palabras / porMinuto);
-  return minutos < 1
-    ? 'menos de un minuto en voz alta'
-    : `${minutos === 1 ? 'un minuto' : `unos ${minutos} minutos`} en voz alta`;
+  return `${minutos < 1 ? 'menos de un minuto' : minutos === 1 ? 'un minuto' : `unos ${minutos} minutos`}${cuenta() ? '' : ' en voz alta'}`;
 }
 
 /** ¿Se parte en escenas, secciones, apartados? Una carta va de una pieza. */

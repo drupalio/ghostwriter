@@ -24,6 +24,9 @@ const NADA_QUE_AVISAR = {
   novela: 'Nada que avisar. La historia es coherente con los hechos anotados.',
   ensayo: 'Nada que avisar. Cada cita está en su documento y cada dato lleva su fuente.',
   poema: 'Nada que avisar. Cada verso mide y rima como pide su forma.',
+  guion: 'Nada que avisar. Quien habla está en la escena, y la historia es coherente con los hechos anotados.',
+  biografia: 'Nada que avisar. Las fechas y las edades cuadran, y todo lo has dicho tú.',
+  contrato: 'Nada que avisar. Nombres, fechas y cantidades son los tuyos, y las cláusulas cuadran entre sí.',
   prosa: 'Nada que avisar. Los nombres, fechas y cantidades son los que has dado tú.',
 };
 /** Hechos que admiten un «porque». */

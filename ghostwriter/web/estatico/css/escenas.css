@@ -142,11 +142,15 @@ mark.activo {
 }
 .otro-dato {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 8px;
 }
+.otro-dato + h2 {
+  margin-top: 24px;
+}
 .otro-dato input {
-  flex: 1;
+  flex: 1 1 130px;
   min-width: 0;
 }
 .ayuda {

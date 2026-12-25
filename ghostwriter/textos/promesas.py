@@ -8,9 +8,8 @@ from __future__ import annotations
 import re
 
 from ghostwriter.catalogo.reglas import SIN_PROMETER
-from ghostwriter.lenguaje import sintaxis
 from ghostwriter.manuscrito import anotaciones, partes
-from ghostwriter.manuscrito.avisos import Aviso, en_que_frase, sitio
+from ghostwriter.manuscrito.avisos import del_texto
 from ghostwriter.textos.los_datos import NO_LO_HAS_DICHO
 
 PROMESAS = [  # cada una, con sus maneras de decirla: si el autor ha dicho «sin coste», «gratis» vale
@@ -44,7 +43,6 @@ def comprobar(historia, md):
 
 
 def _aviso(md, leido, parte, m):
-    inicio, fin = leido.rfind("\n", 0, m.start()) + 1, leido.find("\n", m.start())
-    frase = en_que_frase(leido[inicio : None if fin < 0 else fin], m.start() - inicio)
-    motivo = f"Promete algo que no has dicho: {sintaxis.con_y([f'«{m[0]}»'])}"
-    return Aviso(NO_LO_HAS_DICHO, motivo, [], parte, frase, sitio(md, *m.span()), (m[0],))
+    return del_texto(
+        NO_LO_HAS_DICHO, f"Promete algo que no has dicho: «{m[0]}»", parte, md, leido, *m.span(), cosas=(m[0],)
+    )

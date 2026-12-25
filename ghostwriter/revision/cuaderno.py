@@ -12,6 +12,7 @@ from ghostwriter import disco
 from ghostwriter.ia import ollama
 from ghostwriter.ia.ollama import MODELO, Cortada
 from ghostwriter.lenguaje.modelo import ErrorGhost
+from ghostwriter.manuscrito import anotaciones, dialogos
 from ghostwriter.manuscrito import prosa as leida
 from ghostwriter.revision import auditor, auditor_de_datos, auditor_de_fuentes, critico, estilo
 
@@ -31,7 +32,11 @@ class Cuaderno:
         self.decir = historia.genero.decir
         # en unos pasos numerados se repiten las cosas porque de eso hablan
         self.de_corrido = leida.sin_listas if historia.genero.informa else str
-        self.en_verso = historia.genero.versifica  # las manías de la prosa (frases, repeticiones) ahí no lo son
+        if historia.genero.se_representa:
+            self.de_corrido = lambda prosa: dialogos.sin_nombres(anotaciones.limpiar(prosa))
+        self.en_verso = historia.genero.versifica
+        # las manías de la prosa no lo son en un poema, y en un contrato las cosas se llaman siempre igual
+        self.con_estilo = not (self.en_verso or historia.genero.se_firma)
 
     def _leer(self):
         datos = json.loads(self.ruta.read_text(encoding="utf-8")) if self.ruta.is_file() else {}
@@ -50,13 +55,13 @@ class Cuaderno:
         hallazgos, sin_revisar = [], []
         for ident in self.prosas if escena is None else [escena] if escena in self.prosas else []:
             prosa, dicho = self.prosas[ident], datos["ia"].get(ident)
-            de_la_escena = [] if self.en_verso else estilo.revisar(self.de_corrido(prosa), self.nombres, libro)[0]
+            de_la_escena = estilo.revisar(self.de_corrido(prosa), self.nombres, libro)[0] if self.con_estilo else []
             if dicho and dicho.get("huella") == _huella(prosa):
                 de_la_escena = [*de_la_escena, *dicho["hallazgos"]]
             else:
                 sin_revisar.append(ident)
             hallazgos += [_con_id(hallazgo, ident) for hallazgo in de_la_escena]
-        if escena is None and not self.en_verso:
+        if escena is None and self.con_estilo:
             for eco in estilo.ecos(self.prosas, self.nombres):
                 hallazgos.append({"id": f"libro-{_huella(eco['motivo'])}", "escena": None, **eco})
         hallazgos = [hallazgo for hallazgo in hallazgos if hallazgo["id"] not in datos["descartadas"]]

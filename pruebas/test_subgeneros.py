@@ -255,8 +255,8 @@ def test_en_la_app_se_elige_se_cambia_y_se_deshace(tmp_path, banco):  # noqa: F8
         genero["clave"]: [tipo["clave"] for tipo in genero["tipos"]] for genero in taller.archivos()["generos"]
     }
     assert list(elegibles) == [
-        *("novela", "relato", "ensayo", "tesis", "informe", "carta", "manual", "articulo"),
-        *("noticia", "discurso", "anuncio", "poema", "cancion"),
+        *("novela", "relato", "guion", "ensayo", "tesis", "informe", "carta", "contrato", "manual", "articulo"),
+        *("noticia", "discurso", "biografia", "video", "anuncio", "poema", "cancion"),
     ]
     assert "fabula" in elegibles["relato"] and elegibles["poema"] == ["oda", "elegia"]  # las formas se eligen aparte
     taller.historias.crear({"titulo": "La cigarra", "genero": "fabula"})

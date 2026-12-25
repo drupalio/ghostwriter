@@ -15,7 +15,9 @@ from ghostwriter.terminal import app, arnes, comprobar, consultar, escribir, gen
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="ghostwriter", description="Comprueba la continuidad de una novela.")
+    ap = argparse.ArgumentParser(
+        prog="ghostwriter", description="Comprueba que un texto no se contradiga, y ayuda a escribirlo."
+    )
     ordenes = ap.add_subparsers(dest="orden", required=True, metavar="orden")
     for modulo in (app, comprobar, consultar, motores, proponer, escribir, generos, arnes):
         modulo.anadir(ordenes)

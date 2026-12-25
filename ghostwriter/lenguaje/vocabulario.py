@@ -143,6 +143,9 @@ ARGUMENTOS_EN_PARTE = frozenset({"cita", "sostiene", "propio"})
 FUENTES = ARGUMENTOS_EN_PARTE | {"fuente", "nota", "idea"}  # lo que se apoya en documentos
 ARGUMENTOS = FUENTES | {"tesis"}
 APORTADO = frozenset({"dato"})  # lo que da por cierto el autor de una carta. En una novela, «dato» es otra cosa
+VIDA = frozenset({"vida"})  # de quién es una biografía, y cuándo nació y murió
+FIRMANTES = frozenset({"firmante"})  # quién firma un contrato, y cómo se le llama en él
+ESCENARIO = frozenset({"encabezado"})  # en un guion, dónde y cuándo pasa la escena, como lo lee quien la rueda
 VERSOS = frozenset({"forma", "licencia"})  # las de un poema; tampoco están reservadas
 # Lo que una ley puede preguntar de una escena. Los sucesos pasan en ella; los estados valen en ella.
 EVENTOS_LEY = {

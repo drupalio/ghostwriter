@@ -105,7 +105,11 @@ class _LibroAparte(Libro):
 # Lo que puede haber antes del plan: el encargo, y en un ensayo los documentos y lo que el autor ya sabe que quiere decir
 DEL_ENCARGO = ("#", "genero", "historia", "manuscrito", "pide", "fuente", "nota", "tesis", "idea")
 DE_UN_POEMA = ("escena", "forma")  # y en uno recién creado, su título y su forma
-SUS_DATOS = ("dato",)  # en una carta. En una novela, un dato es ya parte de las fichas
+SUS_DATOS = (
+    "dato",
+    "vida",
+    "firmante",
+)  # en una carta, una biografía o un contrato. En una novela, un dato es ya parte de las fichas
 
 
 def exigir_en_blanco(proyecto):

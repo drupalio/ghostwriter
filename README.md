@@ -5,7 +5,8 @@ Tú escribes la historia. El fantasma vigila que no se contradiga.
 Vale para una novela, un cuento, una fábula o un microrrelato. También para un [ensayo, una tesis o un
 informe](#ensayos-tesis-e-informes), donde vigila que cada cita y cada dato salgan de tus documentos; para lo que
 [escribe con lo que le cuentas](#cartas-manuales-noticias-discursos-y-anuncios) (una carta, un manual, una noticia, un discurso, un
-anuncio), donde vigila que no se invente nada tuyo; y para un [poema o una canción](#poemas-y-canciones), donde cuenta las sílabas
+anuncio), donde vigila que no se invente nada tuyo; para un [contrato, una biografía, un vídeo o un
+guion](#contratos-biografías-vídeos-y-guiones), cada uno con sus comprobaciones; y para un [poema o una canción](#poemas-y-canciones), donde cuenta las sílabas
 y te busca rimas.
 
 ## Instalar en un Mac
@@ -185,6 +186,26 @@ Lo demás que se dé por cierto («desde hace varios años», «con la participa
 lee el texto entero antes de mandarlo o publicarlo.
 
 Una carta tarda alrededor de un minuto. Al exportarla, cada renglón va en su sitio y su título no sale: es solo para ti.
+
+### Contratos, biografías, vídeos y guiones
+
+En **Nueva…**, elige qué es y su tipo: alquiler, servicios, compraventa, préstamo, confidencialidad; memorias, semblanza, diario; pódcast;
+corto, serie, obra de teatro.
+
+**Contratos, biografías y vídeos.** Cuentas lo que sabes con tus palabras, y el plan lo reparte: cada dato, en su cláusula, su etapa o su bloque.
+Antes de aprobarlo puedes cambiarlo de sitio, corregirlo o decir que no se cuente.
+
+- **En un contrato**, solo entra lo que has dicho. Lo que falta por decidir sale como un hueco, `[qué día se paga]`, y te lo pide. Sin IA se mira que
+  cada uno se llame siempre igual, que los pagos sumen el total, que el importe en letra sea el de la cifra, y que lo que dura
+  vaya de la fecha en que empieza a la fecha en que acaba. **Que lo lea un abogado antes de firmarlo**: aquí se mira si cuadra, no si es legal ni si te conviene.
+- **En una biografía**, el programa hace las cuentas: «a los 14 años, en 1945» tiene que cuadrar con el año en que nació. La IA no puede contar lo que
+  no le has dicho; si se le escapa, el programa quita la frase cuando la ve, y no siempre la ve. Sale tan larga como dan de sí tus datos.
+- **En un vídeo**, cada bloque empieza por lo que se ve y sigue con lo que se dice. La IA solo explica lo que has contado: si es una receta y no dices
+  un paso, no lo pone. Debajo tienes cuánto dura en voz alta. En un pódcast, solo lo que se dice.
+
+**Guiones.** Todo lo de una novela (personajes, lugares, secretos, línea de tiempo), pero sin narrador: lo que se ve y lo que se dice. Avisa si habla alguien
+que no está en la escena. Al exportarlo, cada escena lleva su encabezado, «INT. VAGÓN – NOCHE». Es el género que peor le sale al
+modelo: te da la estructura y un primer diálogo, y cuenta con reescribirlo.
 
 ### Poemas y canciones
 

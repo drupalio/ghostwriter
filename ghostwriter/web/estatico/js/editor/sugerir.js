@@ -63,6 +63,32 @@ const DE_PROSA = [
   { palabra: 'dato', dice: 'algo cierto que el texto puede decir', ejemplo: 'dato "Me llamo Ana Ruiz"', esFicha: true },
 ];
 
+/** Lo que tienen, además, un guion, una biografía y un contrato. */
+const DE_GUION = [
+  {
+    palabra: 'encabezado',
+    dice: 'dónde y cuándo pasa, como se rueda',
+    ejemplo: 'encabezado "INT. COCINA – NOCHE"',
+    esFicha: true,
+  },
+];
+const DE_BIOGRAFIA = [
+  {
+    palabra: 'vida',
+    dice: 'de quién es, y sus fechas',
+    ejemplo: 'vida "Carmen Ruiz" nace 1931 muere 2009',
+    esFicha: true,
+  },
+];
+const DE_CONTRATO = [
+  {
+    palabra: 'firmante',
+    dice: 'quien firma',
+    ejemplo: 'firmante Arrendador "Ana Ruiz, con DNI 12345678Z"',
+    esFicha: true,
+  },
+];
+
 /** Lo que vale en cualquier texto. */
 const DE_TODOS = [{ palabra: 'pide', dice: 'cómo quieres el texto', ejemplo: 'pide tono "irónico"', esFicha: true }];
 
@@ -72,6 +98,11 @@ const DE_CADA_GENERO = {
     palabras: [...BASICO, ...DE_TODOS],
     enElTexto: PARA_ANOTAR,
     enLasFichas: 'Personajes, lugares, viajes y secretos',
+  },
+  guion: {
+    palabras: [...BASICO, ...DE_GUION, ...DE_TODOS],
+    enElTexto: 'Lo que se ve, en su línea. Lo que dice alguien, detrás de su nombre: MARTA: (seria) Hola',
+    enLasFichas: 'Personajes, lugares, encabezados y secretos',
   },
   ensayo: {
     palabras: [...DE_ENSAYO, ...DE_TODOS],
@@ -83,6 +114,16 @@ const DE_CADA_GENERO = {
     enElTexto:
       'Un verso en cada línea; una línea vacía empieza otra estrofa. A la derecha, «Rimas» busca con qué rima.',
     enLasFichas: 'Poemas y formas',
+  },
+  biografia: {
+    palabras: [...DE_BIOGRAFIA, ...DE_PROSA, ...DE_TODOS],
+    enElTexto: 'Lo que falte por saber va entre corchetes: [en qué año]',
+    enLasFichas: 'De quién es la vida y qué se cuenta en cada etapa',
+  },
+  contrato: {
+    palabras: [...DE_CONTRATO, ...DE_PROSA, ...DE_TODOS],
+    enElTexto: 'Llama a cada uno por su papel. Lo que falte va entre corchetes: [número del documento]',
+    enLasFichas: 'Quiénes firman y qué se acuerda',
   },
   prosa: {
     palabras: [...DE_PROSA, ...DE_TODOS],

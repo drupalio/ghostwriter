@@ -73,6 +73,22 @@ class Idea(NamedTuple):
     hecho: Hecho
 
 
+class Vida(NamedTuple):
+    """De quién es una biografía. Las fechas, como un periodo: (primer día, último día), o None."""
+
+    quien: str
+    nace: tuple | None
+    muere: tuple | None
+    hecho: Hecho
+
+
+class Firmante(NamedTuple):
+    """Uno de los que firman un contrato. Cómo se le llama en él es su clave en `Historia.firmantes`."""
+
+    quien: str
+    hecho: Hecho
+
+
 @dataclass
 class Escena:
     id: str
@@ -99,6 +115,7 @@ class Escena:
     temas: list = field(default_factory=list)  # (tema, hecho)
     fuera: bool = False  # un trasfondo: pasó, pero no está en el libro
     pide: dict = field(default_factory=dict)  # lo que pide el autor solo para ella: {dimensión: valor}
+    encabezado: str | None = None  # el de un guion: «INT. COCINA – NOCHE»
     forma: Forma | None = None  # la que tiene que cumplir un poema; sin ella, verso libre
 
 
@@ -139,6 +156,8 @@ class Historia:
     leyes: list = field(default_factory=list)  # Ley
     identidades: list = field(default_factory=list)  # (a, b, hecho): eran la misma persona, y se descubre ahí
     aportado: list = field(default_factory=list)  # (texto, hecho): los datos que da el autor de una carta o un manual
+    vida: Vida | None = None  # la de quien trata una biografía
+    firmantes: dict = field(default_factory=dict)  # cómo se le llama en el contrato -> Firmante
     tesis: str | None = None  # lo que defiende un ensayo
     fuentes: dict = field(default_factory=dict)  # nombre -> Fuente
     notas: dict = field(default_factory=dict)  # nombre -> Nota
