@@ -138,8 +138,11 @@ def _por_lo_que_dice(quien, prosa, historia, genero, modelo):
 
 
 def _del_tema(historia):
-    """En un ensayo, las palabras del tema se repiten porque de eso habla."""
-    return [historia.titulo, historia.tesis or "", *(idea.texto for idea in historia.ideas.values())]
+    """En un ensayo o un artículo, las palabras del tema se repiten porque de eso habla."""
+    suyo = [historia.titulo, historia.tesis or "", *(idea.texto for idea in historia.ideas.values())]
+    if historia.genero.informa:
+        suyo += [escena.titulo for escena in historia.escenas.values()] + [dato for dato, _ in historia.aportado]
+    return suyo
 
 
 def _huella(texto):

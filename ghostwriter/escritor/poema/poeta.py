@@ -1,6 +1,8 @@
-"""Escribe un poema: primero un borrador libre, que es donde el modelo tiene hilo, y después cada verso a su medida.
+"""Escribe un poema. Primero se pide entero, que es como tiene hilo. Se le devuelve con lo que le pasa a cada verso que
+cojea, mientras mejore, y los que queden se rehacen uno a uno.
 
-En verso libre basta con el borrador: no hay nada que medir.
+Un modelo pequeño no acierta casi ninguno: entonces, un borrador sin medir y después cada verso a su medida. En verso libre
+basta con el borrador: no hay nada que medir.
 """
 
 from __future__ import annotations
@@ -10,7 +12,7 @@ import re
 from ghostwriter.catalogo.piezas import CORTAR, ESCRIBIR, FRASEAR
 from ghostwriter.escritor import encargo
 from ghostwriter.escritor.poema import textos
-from ghostwriter.escritor.poema.taller_del_verso import COMIENZOS, Hueco, TallerDelVerso
+from ghostwriter.escritor.poema.taller_del_verso import COMIENZOS, Hueco, TallerDelVerso, se_lee
 from ghostwriter.ia.esquemas import TXT, lista, obj
 from ghostwriter.lenguaje import instrucciones, sintaxis
 from ghostwriter.lenguaje.modelo import ErrorGhost
@@ -18,12 +20,17 @@ from ghostwriter.lenguaje.versos import LIBRE
 from ghostwriter.manuscrito import anotaciones, versos
 from ghostwriter.verso import formas
 from ghostwriter.verso.rima import ultima_palabra
+from ghostwriter.verso.silabas import PALABRA
 
 SEGUIDOS = 6  # versos: un poema sin estrofas se piensa de pocos en pocos
 POR_TRAMO = 4
 EN_VERSO_LIBRE = 10  # sílabas, más o menos
 NO_ES_DEL_POEMA = re.compile(r"^\s*(#|```|\*\*.*\*\*\s*$|-{3,}|\*{3,}|(aquí|este es|título|poema)\b.*:)", re.I)
 CASI_TODO = 0.6  # si hay que cambiar más versos que esto, se escribe entero
+ENTEROS, DE_PRUEBA = 5, 3  # cuántas veces se pide entero, y con cuántas se ve que ese modelo no sabe
+NO_SABE = 0.7  # si cojean más versos que estos
+VERSIONES, EN_BALDE = 3, 2  # de cada verso que cojea, y cuántas veces seguidas se le devuelve sin que mejore
+CON_DOS = 2  # versos buenos entre los que elegir al rehacer uno: ya se sabe qué tiene que decir
 OTRO_LARGO = (  # lo que dice el autor, sin tildes -> por cuánto se multiplican los versos
     (re.compile(r"mas (?:corto|breve)|acort|recort|resum|demasiado largo"), 0.6),
     (re.compile(r"mas largo|alarg|a[ñn]ad|demasiado corto|otra estrofa"), 1.5),
@@ -62,8 +69,7 @@ class Poeta:
             pide = instrucciones.con_reglas(textos.LIBREMENTE, self.genero, ESCRIBIR, CORTAR)
             return self._en_verso_libre(pide.format(encargo=self.encargo, versos=self.cuantos))
         pide = formas.para_escribir(self.forma, None if self.forma.una_basta else self.cuantos)
-        self.decir("Pensando el poema, todavía sin medir…")
-        return self._a_medida(pide, self._borrador(pide))
+        return self._con_forma(pide)
 
     def cambiar(self, texto, peticion):
         """El poema, con lo que pide el autor. Solo se tocan los versos que hacen falta."""
@@ -81,7 +87,7 @@ class Poeta:
         if not cambios or len(cambios) > CASI_TODO * len(dichos):
             self.decir("Para eso hay que volver a escribirlo entero.")
             # con el poema delante no sabe acortarlo: copia el principio y se deja el final
-            return self._a_medida(pide, self._borrador(pide, _en_estrofas(suyos) if cuantos >= len(dichos) else ""))
+            return self._con_forma(pide, _en_estrofas(suyos) if cuantos >= len(dichos) else "")
         self.decir(f"Cambio {_nombrar(cambios)}; lo demás se queda como está.")
         guion = [cambios.get(n, dicho) for n, dicho in enumerate(dichos)]
         return self._a_medida(pide, guion, dichos, cambios)
@@ -94,24 +100,107 @@ class Poeta:
 
     # Con forma
 
+    def _con_forma(self, pide, estaba=""):
+        self.decir("Pensando el poema…")
+        entero, cojean = self._entero(pide, estaba)
+        if not entero:
+            self.decir("Lo escribo verso a verso, a su medida.")
+            return self._a_medida(pide, self._borrador(pide, estaba))
+        entero, cojean = self._enmendar(entero, cojean, [uno for estrofa in pide for uno in estrofa])
+        if cojean:
+            self.decir(f"Rehago {_nombrar(cojean)}, que no {'cumple' if len(cojean) == 1 else 'cumplen'}.")
+        self.taller.bastan = CON_DOS
+        return self._a_medida(pide, entero, entero, cojean)
+
+    def _entero(self, pide, estaba):
+        """El poema que mejor cumple de varios, y {verso: qué le pasa} de los que cojean; ([], …) si son casi todos."""
+        pedido = self._pedido_entero(pide) + self._lo_que_pide(estaba)
+        mejor, menos = [], dict.fromkeys(range(sum(map(len, pide))), "")
+        tope = NO_SABE * len(menos)
+        for intento in range(ENTEROS):
+            estrofas = self._pedir_estrofas(pedido, [len(una) for una in pide], 10 * self.semilla + intento)
+            dichos = [" ".join(verso.split()) for estrofa in estrofas for verso in estrofa]
+            cojean = self._los_que_cojean(dichos) if all(dichos) else menos
+            if dichos and len(cojean) < len(menos):
+                mejor, menos = dichos, cojean
+            if not menos or (intento + 1 >= DE_PRUEBA and len(menos) > tope):
+                break
+        return (mejor if len(menos) <= tope else []), menos
+
+    def _enmendar(self, dichos, cojean, pide):
+        """Lo mismo, después de devolvérselo mientras mejore."""
+        en_balde = vuelta = 0
+        while cojean and en_balde < EN_BALDE:
+            self.decir(f"{len(dichos) - len(cojean)} versos de {len(dichos)} cumplen. Le pido los demás otra vez.")
+            vuelta, eran = vuelta + 1, len(cojean)
+            for n, nuevos in self._otra_version(dichos, cojean, pide, vuelta).items():
+                for nuevo in filter(None, nuevos):
+                    prueba = [*dichos[:n], nuevo, *dichos[n + 1 :]]
+                    if len(quedan := self._los_que_cojean(prueba)) < len(cojean):
+                        dichos, cojean = prueba, quedan
+                        break
+            en_balde = 0 if len(cojean) < eran else en_balde + 1
+        return dichos, cojean
+
+    def _otra_version(self, dichos, cojean, pide, vuelta):
+        """{verso: [varias maneras de decirlo]} de los que cojean, con el poema delante."""
+        pedido = textos.CORRIGE.format(
+            encargo=self.encargo,
+            poema="\n".join(f"{n}. {dicho}" for n, dicho in enumerate(dichos, 1)),
+            cojean="\n".join(
+                f"- El {n + 1}, que va de {pide[n].silabas} sílabas: {cojean[n]}." for n in sorted(cojean)
+            ),
+            cuantas=VERSIONES,
+        )
+        esquema = obj(**{f"verso_{n + 1}": {**lista(TXT, VERSIONES), "minItems": VERSIONES} for n in sorted(cojean)})
+        semilla = 100 * self.semilla + vuelta
+        dice = self.modelo.datos(self._mensajes(pedido), esquema, 120 * len(cojean) + 100, 0.9, semilla)
+        return {n: [" ".join(str(uno).split()) for uno in dice.get(f"verso_{n + 1}") or []] for n in sorted(cojean)}
+
+    def _pedido_entero(self, pide):
+        asi = "\n".join(f"{self._se_llama(n)}: {esquema}" for n, esquema in enumerate(_en_letras(pide)))
+        rima = textos.RIMA[self.forma.rima] if any(uno.rima != formas.SUELTO for una in pide for uno in una) else ""
+        return instrucciones.con_reglas(textos.ENTERO, self.genero, ESCRIBIR).format(
+            encargo=self.encargo, forma=self.forma.nombre, dice=self.forma.dice, asi=asi, rima=rima
+        )
+
+    def _los_que_cojean(self, dichos):
+        """{verso: qué le pasa}: no mide, no rima, acaba como otro o lleva una palabra que no existe."""
+        nombres = [palabra for dicho in dichos for palabra in PALABRA.findall(dicho)[1:] if palabra[0].isupper()]
+        conocidas = {palabra.lower() for palabra in [*PALABRA.findall(self.encargo), *nombres]}
+        cojean = {
+            n: "Lleva una palabra que no existe" for n, dicho in enumerate(dichos) if not se_lee(dicho, conocidas)
+        }
+        finales = [(ultima_palabra(dicho) or "").lower() for dicho in dichos]
+        cojean |= {n: f"Otro verso acaba en «{fin}»" for n, fin in enumerate(finales) if fin in finales[:n]}
+        fallos = formas.repasar(dichos, self.forma).fallos
+        return cojean | {fallo.verso: fallo.motivo for fallo in fallos if fallo.verso is not None}
+
     def _borrador(self, pide, estaba=""):
         """Lo que dice cada verso, sin medida. Si el modelo no lo acaba, con el encargo basta."""
         dichos = self._por_estrofas([len(una) for una in pide], pide[0][0].silabas, estaba)
         return [verso for estrofa in dichos for verso in estrofa]
 
     def _por_estrofas(self, largos, silabas, estaba=""):
-        """Un poema sin medir con las estrofas justas, o [] si el modelo no lo acaba."""
-        claves = [self._se_llama(n) for n in range(len(largos))]
-        esquema = obj(**{clave: {**lista(TXT, largo), "minItems": largo} for clave, largo in zip(claves, largos)})
+        """Un poema sin medir."""
         cuantos = f"{largos[0]} versos"
         if len(largos) > 1:
             cuantos = f"{len(largos)} estrofas, de {', '.join(map(str, largos))} versos"
         pide = instrucciones.con_reglas(textos.BORRADOR, self.genero, ESCRIBIR)
         pedido = pide.format(encargo=self.encargo, cuantos=cuantos, palabras=max(2, round(silabas / 1.6)))
-        if self.peticion:
-            pedido += textos.ASI_ESTABA.format(poema=estaba) if estaba else ""
-            pedido += textos.LO_QUE_PIDE.format(peticion=self.peticion)
-        datos = self.modelo.datos(self._mensajes(pedido), esquema, 60 * sum(largos) + 200, 0.8, self.semilla + 1)
+        return self._pedir_estrofas(pedido + self._lo_que_pide(estaba), largos, self.semilla + 1)
+
+    def _lo_que_pide(self, estaba):
+        if not self.peticion:
+            return ""
+        como_era = textos.ASI_ESTABA.format(poema=estaba) if estaba else ""
+        return como_era + textos.LO_QUE_PIDE.format(peticion=self.peticion)
+
+    def _pedir_estrofas(self, pedido, largos, semilla):
+        """Las estrofas justas, o [] si el modelo no lo acaba."""
+        claves = [self._se_llama(n) for n in range(len(largos))]
+        esquema = obj(**{clave: {**lista(TXT, largo), "minItems": largo} for clave, largo in zip(claves, largos)})
+        datos = self.modelo.datos(self._mensajes(pedido), esquema, 60 * sum(largos) + 200, 0.8, semilla)
         dichos = [[str(verso).strip() for verso in datos.get(clave) or []] for clave in claves]
         return dichos if [len(estrofa) for estrofa in dichos] == largos else []
 
@@ -136,7 +225,9 @@ class Poeta:
             self._escribir_uno(n, uno_a_uno, escritos, self._guion(borrador, tramos, n), antes)
             if n in self._los_que_fallan(escritos, [n]):
                 escritos[n] = antes
-        escritos = self._puntuar(escritos)
+        escritos = [*map(_puntuado_como, escritos, viejos)] if viejos else self._puntuar(escritos)
+        if escritos[-1][-1] not in ".?!…":
+            escritos[-1] = escritos[-1].rstrip(" ,;:") + "."
         salida, n = [], 0
         for estrofa in pide:
             salida.append("\n".join(escritos[n : n + len(estrofa)]))
@@ -232,6 +323,13 @@ class Poeta:
         return _limpio(dicho, self.titulo)
 
 
+def _en_letras(pide):
+    """El esquema de cada estrofa: «11A 11B 11B 11A». Cada rima del poema, con su letra."""
+    rimas = dict.fromkeys(uno.rima for estrofa in pide for uno in estrofa if uno.rima != formas.SUELTO)
+    letras = {rima: formas.LETRAS[n % len(formas.LETRAS)] for n, rima in enumerate(rimas)}
+    return [formas.escribir([[(uno.silabas, letras.get(uno.rima, "-")) for uno in estrofa]]) for estrofa in pide]
+
+
 def _tramos(pide):
     """[(desde, hasta)]: las estrofas, y las muy largas, de cuatro en cuatro versos."""
     salida, n = [], 0
@@ -261,6 +359,17 @@ def _limpio(dicho, titulo):
 def _sin_puntuar(verso):
     verso = verso.rstrip(" .,;:?!")
     return verso[0].lower() + verso[1:] if verso.split()[0].lower() in COMIENZOS else verso
+
+
+def _puntuado_como(verso, viejo):
+    """Un verso nuevo, con la mayúscula y el final del que estaba en su sitio."""
+    if verso == viejo:
+        return verso
+    suyo = _sin_puntuar(verso)
+    final = viejo[len(viejo.rstrip(" .,;:?!…")) :].strip()
+    return (suyo[0].upper() + suyo[1:] if viejo[0].isupper() else suyo) + (
+        final if final in (*".,;:",) else "." * bool(final)
+    )
 
 
 def _nombrar(cuales):

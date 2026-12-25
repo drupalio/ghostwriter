@@ -46,22 +46,36 @@ def limpio(texto, tope=800):
 
 
 def lo_contado(idea):
-    """Todo lo que ha dicho el autor, en frases. De lo que pide al ver el plan, lo que trae algún dato."""
-    dichas = [limpio(frase) for frase in prosa.frases(idea.texto)]
+    """Todo lo que ha dicho el autor, en frases. De lo que pide al ver el plan, lo que trae algún dato. Donde la IA explica
+    cosas, sin la primera: dice de qué va el texto, y eso vale para todas las partes."""
+    dichas = [limpio(frase) for frase in prosa.frases(idea.texto)][explica(idea) :]
     dichas += [limpio(frase) for pide in idea.peticiones for frase in prosa.frases(pide) if los_datos.tiene_algo(frase)]
     suyo = lectura.leer(idea.ghost)
-    return list(dict.fromkeys([dato for dato, _ in suyo.aportado] + [dicha for dicha in dichas if dicha]))
+    suyos = [dato for dato, _ in suyo.aportado if not dato.startswith(los_datos.NO_SE_CUENTAN)]
+    return list(dict.fromkeys(suyos + [dicha for dicha in dichas if dicha]))
+
+
+def explica(idea):
+    """Si la IA pone de lo suyo, como en un artículo o un manual."""
+    return not los_datos.sale_todo_del_autor(lectura.leer(idea.ghost).genero)
+
+
+def lo_que_pide(idea):
+    """La primera frase del encargo."""
+    return limpio(prosa.frases(idea.texto)[0]).rstrip(".")
 
 
 def encargar(idea):
     """Lo que quiere el autor, contado al que planea."""
     una, varias = lectura.leer(idea.ghost).genero.parte
     cuantas = f"una sola parte: {una}" if idea.escenas == 1 else f"unas {idea.escenas} partes: sus {varias}"
+    contado = lo_contado(idea)
     return "\n".join(
         [
             *([f"El título: «{idea.titulo}»."] if idea.titulo else []),
-            "Lo que cuenta el autor:",
-            *(f"{n}. {dicho}" for n, dicho in enumerate(lo_contado(idea), 1)),
+            *([f"Lo que quiere el autor: {lo_que_pide(idea)}."] if explica(idea) else []),
+            *(["Lo que cuenta el autor:"] if contado else ["No ha contado nada más: en «datos», nada."]),
+            *(f"{n}. {dicho}" for n, dicho in enumerate(contado, 1)),
             *(["", "El autor pide, además:", *(f"- {una}" for una in idea.peticiones)] if idea.peticiones else []),
             "",
             f"Tendrá {cuantas}. Escribe el plan.",
@@ -77,7 +91,7 @@ def asentar(plan, idea, desde=None):
     dichos = dict(enumerate(lo_contado(idea), 1))
     for parte in (desde or {}).get("partes") or []:
         dichos.update(zip(parte.get("datos") or [], parte.get("dicen") or []))
-    if not desde and dichos and _es_el_encargo(dichos[1], lectura.leer(idea.ghost).genero):
+    if not desde and dichos and _es_el_encargo(dichos[1], idea):
         plan["fuera"] = [1]
         for parte in plan.get("partes") or []:
             parte["datos"] = [n for n in parte.get("datos") or [] if n != 1]
@@ -89,13 +103,28 @@ def asentar(plan, idea, desde=None):
     plan["fuera"] = [n for n in dict.fromkeys(plan.get("fuera") or []) if n in dichos and n not in ya]
     plan["no_se_cuenta"] = [dichos[n] for n in plan["fuera"]]
     plan["sueltos"] = [n for n in dichos if n not in ya and n not in plan["fuera"]]
+    if not desde and explica(idea):
+        _con_su_vecino(plan, dichos)
     plan["sin_sitio"] = [dichos[n] for n in plan["sueltos"]]
     return plan
 
 
-def _es_el_encargo(frase, genero):
+def _con_su_vecino(plan, dichos):
+    """Lo que el modelo no ha puesto en ningún sitio va con lo que el autor dijo justo antes. Él lo ve en el plan."""
+    for suelto in plan["sueltos"] if plan.get("partes") else []:
+        va = next((parte for parte in plan["partes"] if suelto - 1 in parte["datos"]), plan["partes"][0])
+        va["datos"].append(suelto)
+        va["dicen"].append(dichos[suelto])
+    if plan.get("partes"):
+        plan["sueltos"] = []
+
+
+def _es_el_encargo(frase, idea):
     """«Una semblanza para la web de un congreso» dice qué se quiere, no algo que contar. Si trae un dato, no es solo eso. Y «el
     contrato dura dos años», en un contrato, sí es algo que contar."""
+    genero = lectura.leer(idea.ghost).genero
+    if explica(idea):
+        return False
     clave, _ = clasificar.por_su_nombre(frase)
     return clave in genero.linaje and not genero.se_firma and not los_datos.tiene_algo(frase)
 

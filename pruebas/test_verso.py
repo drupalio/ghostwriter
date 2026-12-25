@@ -179,4 +179,7 @@ def test_las_que_caben():
 
 
 def test_una_palabra_que_no_existe():
-    assert diccionario.existe("sombra") and not diccionario.existe("asdrombra")
+    for palabra in "sombra quiere dedos lugares canciones decirlo compruébalo lentamente imposible bajaremos".split():
+        assert diccionario.existe(palabra), palabra
+    for palabra in "asdrombra porla enla hiello seadura amare comiéremos hiriere".split():
+        assert not diccionario.existe(palabra), palabra

@@ -152,11 +152,18 @@ carpeta en `escritor/` con su `Oficio` ([novela](ghostwriter/escritor/novela/__i
 para el siguiente está en [GENEROS.md](GENEROS.md).
 
 Antes de hacer un oficio nuevo, mira si vale el de [escritor/prosa](ghostwriter/escritor/prosa/__init__.py): escribe cualquier texto que
-salga solo de lo que cuenta el autor. La carta, el manual, el artículo, la noticia, el discurso y el anuncio son seis clases con reglas
+salga solo de lo que cuenta el autor. La carta, la noticia, el discurso y el anuncio son cuatro clases con reglas
 distintas y el mismo oficio. Y si se parece a otro, tómalo y cambia solo lo suyo con `replace`:
 [tesis](ghostwriter/escritor/tesis/__init__.py) son los capítulos sobre el ensayo, y nada más. Para que cada dato vaya en una sola
 parte está [reparto.py](ghostwriter/escritor/prosa/reparto.py): [vídeo](ghostwriter/escritor/video/__init__.py) solo le pone un ejemplo
-y dos frases.
+y dos frases. Si en ese género la IA también explica cosas suyas, mira [articulo](ghostwriter/escritor/articulo/__init__.py), que añade al plan
+lo que cuenta cada parte.
+
+**Otro modelo para escribir**: una línea en `QUE_ESCRIBEN` de [ollama.py](ghostwriter/ia/ollama.py), del mejor al peor, con lo que lee el
+autor al elegirlo. Sale en la app si está instalado. Antes, escribe con él un texto de cada familia y léelos enteros, y mira si sabe juzgar: mientras escribe,
+él mismo dice si una frase sale de los datos. Los dos que hay cazan 24 de 27 frases con algo inventado y no protestan de ninguna de las 24
+buenas. La revisión del final la hace siempre `MODELO`, escriba quien escriba. Si lo cambias, hay que volver a medir desde qué número se le
+hace caso.
 
 En «Nueva…» sale solo, en el grupo que toca según con qué se empieza (`Genero.empieza`). Lo que se le pregunta al autor va en `EMPEZAR` de
 [escritor.js](ghostwriter/web/estatico/js/escritor/escritor.js); sin eso, se le pregunta lo de su familia.

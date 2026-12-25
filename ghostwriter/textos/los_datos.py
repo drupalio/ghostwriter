@@ -22,12 +22,13 @@ from ghostwriter.catalogo.reglas import (
 )
 from ghostwriter.fuentes import cifras
 from ghostwriter.lenguaje import sintaxis
-from ghostwriter.lenguaje.aportado import COMPROBADO
+from ghostwriter.lenguaje.aportado import COMPROBADO, DE_QUE_VA
 from ghostwriter.lenguaje.sintaxis import llano
 from ghostwriter.manuscrito import anotaciones, partes
 from ghostwriter.manuscrito.avisos import Aviso, del_texto, frase_en, sitio
 from ghostwriter.textos.lo_pedido import hay_pasos
 
+NO_SE_CUENTAN = (COMPROBADO, DE_QUE_VA)  # los datos que empiezan así están para comprobar el texto
 NO_LO_HAS_DICHO = "no lo has dicho"
 POR_COMPROBAR = "por comprobar"
 POR_RELLENAR = "por rellenar"
@@ -63,6 +64,12 @@ DE_CORTESIA = frozenset(
     """usted ustedes ud uds sr sra srta sres don dona dr dra senor senora senores estimado estimada estimados asunto atencion
     cliente departamento servicio atentamente saludo saludos cordialmente ref referencia fecha direccion nombre""".split()
 )
+# Al explicar algo salen sin que los haya dado nadie, y están bien
+DE_TODOS = frozenset("sol luna tierra marte venus europa africa asia america oceania internet dios".split())
+DE_LO_SUYO = re.compile(
+    r"\b(?:mis?|me|yo|conmigo|nos|nosotr[oa]s|nuestr[oa]s?)\b[^,.;:]{0,30}", re.I
+)  # «mi mujer y yo»
+LO_HACEMOS = re.compile(r"\b(?!(?:vamos|sabemos|podemos|decimos|vemos|llamamos|tenemos|usamos)\b)\w+[aei]mos\b", re.I)
 ENLAZAN = frozenset("de del la los las y el".split())
 UNIDADES = {"g": "gramo", "gr": "gramo", "kg": "kilo", "l": "litro", "h": "hora", "min": "minuto", "°": "grado"}
 UNIDADES |= {"°c": "grado", "€": "euro", "%": "por"}
@@ -92,6 +99,11 @@ def comprobar(historia, md):
         *_los_que_faltan(historia, md or "", leido),
         *_los_pasos(historia, md or ""),
     ]
+
+
+def _es_un_nombre(marca):
+    """Una sola palabra con mayúscula: «Newton», «Andes». Con dos ya puede ser un experto que no existe."""
+    return bool(re.fullmatch(MAYUSCULA, marca.escrita))
 
 
 def _huecos(historia, md, leido):
@@ -124,6 +136,14 @@ def _los_que_sobran(historia, md, leido):
             marcas += [marca for marca in _pequenas(leido[:hasta], desde) if marca.desde not in ocupado]
         marcas = [marca for marca in marcas if not DEL_PROPIO_TEXTO.search(leido[desde : marca.desde])]
         nuevas = sorted((marca for marca in marcas if marca not in suyos), key=lambda marca: marca.desde)
+        if not sale_todo_del_autor(historia.genero):  # explica: «Newton» puede estar bien, pero lo mira el autor
+            nuevas = [marca for marca in nuevas if not marca.es <= DE_TODOS]
+            nombres = [marca for marca in nuevas if _es_un_nombre(marca)]
+            nuevas = [marca for marca in nuevas if marca not in nombres]
+            if nombres:
+                cosas = tuple(dict.fromkeys(marca.escrita for marca in nombres))
+                motivo = f"Comprueba {_en_fila(cosas)}: {'lo' if len(cosas) == 1 else 'los'} ha puesto la IA"
+                yield del_texto(POR_COMPROBAR, motivo, parte, md, leido, *nombres[0][1:3], cosas=cosas)
         for frase, juntas in _por_frases(leido, nuevas).items():
             cosas = tuple(dict.fromkeys(marca.escrita for marca in juntas))
             motivo = f"{_en_fila(cosas)} no {'sale' if len(cosas) == 1 else 'salen'} en los datos que has dado"
@@ -141,7 +161,7 @@ def _los_que_faltan(historia, md, leido):
         parte = hecho.escena or la_unica
         if hecho.escena not in escritas if hecho.escena else not acabado:
             continue
-        if dato.startswith(COMPROBADO) or historia.genero.se_oye and QUIEN_HABLA.match(dato):
+        if dato.startswith(NO_SE_CUENTAN) or historia.genero.se_oye and QUIEN_HABLA.match(dato):
             continue
         faltan = tuple(dict.fromkeys(marca.escrita for marca in _marcas(dato) if marca not in hay))
         if faltan:
@@ -214,11 +234,23 @@ def sale_todo_del_autor(genero):
 
 
 def mejor_que_falte(genero):
-    """Si es peor que sobre una frase a que falte: una vida, un contrato o unas instrucciones con algo inventado no valen."""
-    return any(
+    """Si es peor que sobre una frase a que falte: una vida, un contrato o unas instrucciones con algo inventado no valen. En un
+    artículo, solo lo que se cuenta del autor: lo demás lo explica la IA."""
+    return not sale_todo_del_autor(genero) or any(
         regla.clave in genero.configuracion().reglas
         for regla in (SOLO_LO_ACORDADO, SIN_NOVELAR, SOLO_LO_QUE_TE_CUENTAN)
     )
+
+
+def habla_del_autor(frase):
+    """Si cuenta algo de quien firma: «mi madre ya no sale sola», «cerramos los lunes»."""
+    return bool(DE_LO_SUYO.search(frase) or LO_HACEMOS.search(frase))
+
+
+def como_habla(historia):
+    """Un trozo de lo que ha contado en primera persona, «mi mujer y yo», o None: así se sabe que quien firma habla de lo suyo."""
+    dichos = (DE_LO_SUYO.search(dato) for dato, _ in historia.aportado)
+    return next((dicho[0].strip() for dicho in dichos if dicho), None)
 
 
 def cifras_nuevas(historia, texto):

@@ -29,7 +29,11 @@ VARIANTES = ("es_ES", "es_MX")
 # verbos con pronombre («dándoselo»): harían la lista inmensa y casi nunca son la rima que se busca.
 NOMBRES, VERBOS, DERIVADOS = "SG", "REIXD", "ABCFKPQT"
 PALABRA = re.compile(r"[a-záéíóúüñ]+")
-NADIE_LAS_USA = re.compile(r"(?:a|ie)re(?:s|n|is)?$|[áé]remos$|iéremos$")  # el futuro de subjuntivo: «amare»
+# El futuro de subjuntivo: «amare», «comiéremos», «hiriere». Lo que queda delante, con su «ar», «er» o «ir», es un verbo; así no
+# se van con él «quiere», «prepare» ni «prefiere»
+FUTURO = re.compile(r"^(.+?)(a|ie)re(?:s|n|is)?$")
+SEGURO = re.compile(r"[áé]remos$|(?:uv|ic|ij|ud|us|up|raj|duj)ie?re(?:s|n|is)?$")
+CAMBIA = str.maketrans("iu", "eo")  # «hirió» es de «herir», y «durmió», de «dormir»
 
 
 def leer_reglas(ruta):
@@ -64,13 +68,23 @@ def plurales(palabra, marcas, reglas):
     return salida
 
 
+def nadie_la_usa(palabra, verbos):
+    m = FUTURO.match(palabra)
+    if SEGURO.search(palabra) or not m:
+        return bool(SEGURO.search(palabra))
+    if m[2] == "a":
+        return m[1] + "ar" in verbos
+    raiz = m[1][:-3] + m[1][-3:].translate(CAMBIA)
+    return m[1] + "er" in verbos or m[1] + "ir" in verbos or raiz + "ir" in verbos
+
+
 def leer(carpeta, comunes):
     """{palabra: 0 si es común, 1 si es de un verbo común, 2 los demás nombres, 3 los demás verbos}."""
-    clase = {}
+    clase, verbos = {}, set()
 
     def apuntar(palabras, cual):
         for palabra in palabras:
-            if PALABRA.fullmatch(palabra) and not NADIE_LAS_USA.search(palabra):
+            if PALABRA.fullmatch(palabra):
                 clase[palabra] = min(cual, clase.get(palabra, 3))
 
     for variante in VARIANTES:
@@ -78,12 +92,14 @@ def leer(carpeta, comunes):
         for linea in (carpeta / f"{variante}.dic").read_text(encoding="utf-8").splitlines()[1:]:
             palabra, _, marcas = linea.strip().partition("/")
             conocida = palabra in comunes
+            if palabra.endswith(("ar", "er", "ir")):
+                verbos.add(palabra)
             apuntar(plurales(palabra, marcas, reglas), 0 if conocida else 2)
             apuntar((forma for forma, _ in formas(palabra, marcas, reglas, VERBOS)), 1 if conocida else 3)
             for derivada, suyas in formas(palabra, marcas, reglas, DERIVADOS):
                 apuntar(plurales(derivada, suyas, reglas), 0 if derivada in comunes else 2)
     apuntar(comunes, 0)
-    return clase
+    return {palabra: cual for palabra, cual in clase.items() if not nadie_la_usa(palabra, verbos)}
 
 
 def main():

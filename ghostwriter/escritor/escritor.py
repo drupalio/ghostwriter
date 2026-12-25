@@ -254,7 +254,7 @@ class Escritor:
             for pista in respuesta.get("pistas", [])
             if "presentes" in pista and not pista.startswith("Sin anotar")
         ]
-        problemas += [Problema(estorbo["motivo"], estorbo.get("cita")) for estorbo in respuesta.get("estilo", [])]
+        problemas += [Problema(**retoques.para_el_modelo(estorbo, historia)) for estorbo in respuesta.get("estilo", [])]
         problemas += [
             Problema(
                 f"Esta frase repite casi igual otra de la escena {donde}: di otra cosa, o devuélvela vacía.",

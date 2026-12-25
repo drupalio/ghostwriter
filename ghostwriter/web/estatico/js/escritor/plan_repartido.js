@@ -1,6 +1,7 @@
 /**
  * El plan de lo que reparte tus datos: una biografía, por etapas; un contrato, por cláusulas; un vídeo, por bloques. Cada dato
- * va en un solo sitio, y aquí se cambia de sitio. Lo hace ghostwriter/escritor/prosa/reparto.py.
+ * va en un solo sitio, y aquí se cambia de sitio. En un artículo o un manual, además, se lee qué explica la IA en cada parte. Lo
+ * hace ghostwriter/escritor/prosa/reparto.py.
  */
 
 import { el } from '../base/dom.js';
@@ -13,6 +14,8 @@ const SIN_PARTE = [
   { numeros: 'fuera', textos: 'no_se_cuenta', titulo: 'No se cuenta', dice: 'La IA cree que esto es para ella.' },
 ];
 const FUERA = 'fuera';
+const CAMBIALO = 'Cada dato tuyo se cuenta en una sola escena. Cámbialo de sitio si no está donde toca.';
+const LEELO = 'Esto es lo que explicará la IA. Lee qué dice cada escena y corrige lo que quieras.';
 
 /** `cabeza(plan)`: lo que va delante de las partes. `ejemplo`: de qué se puede pedir. */
 export function pintarPlanRepartido({ plan, problemas }, cambios, { hacer, corregir }, { cabeza = () => [], ejemplo }) {
@@ -32,11 +35,7 @@ export function pintarPlanRepartido({ plan, problemas }, cambios, { hacer, corre
   const pintar = () =>
     hoja.replaceChildren(
       el('h1', {}, `El plan de «${mio.titulo}»`),
-      el(
-        'p',
-        { class: 'es-nota' },
-        conSuNombre('Cada dato tuyo se cuenta en una sola escena. Cámbialo de sitio si no está donde toca.'),
-      ),
+      el('p', { class: 'es-nota' }, conSuNombre(mio.partes.some(({ dicen }) => dicen?.length) ? CAMBIALO : LEELO)),
       ...losProblemas(problemas),
       ...cabeza(mio),
       ...mio.partes.map((parte, i) => unaParte(parte, i + 1, mesa)),
@@ -70,9 +69,10 @@ const unaParte = (parte, numero, mesa) =>
       el('span', {}, `${numero}.`),
       campo(parte, 'titulo', conSuNombre(`Título de la escena ${numero}`)),
     ),
+    'que_cuenta' in parte ? campo(parte, 'que_cuenta', conSuNombre(`Qué dice la escena ${numero}`)) : null,
     ...cadaDato(deParte(parte), String(numero - 1), mesa),
     'falta' in parte ? loQueFalta(parte) : null,
-    parte.dicen?.length || parte.falta?.length
+    parte.dicen?.length || parte.falta?.length || parte.que_cuenta
       ? null
       : el('p', { class: 'es-nota' }, conSuNombre('Sin nada que contar, esta escena no se escribe.')),
   );

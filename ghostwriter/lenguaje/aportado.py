@@ -2,6 +2,8 @@
 
     dato "Me cobraron 45 euros el 3 de marzo"
 
+En un artículo o un manual, lo que se ha pedido se apunta con «Va de: por qué hay mareas».
+
 Delante de las partes vale para todo el texto. Dentro de una, es ella quien lo cuenta: así, en una biografía, nada se dice
 dos veces ni se queda sin decir. De quién es la vida, y quién firma un contrato, tienen su propia línea:
 
@@ -16,6 +18,7 @@ from __future__ import annotations
 from ghostwriter.lenguaje import fechas, sintaxis
 from ghostwriter.lenguaje.modelo import Firmante, Vida
 
+DE_QUE_VA = "Va de: "  # así empieza lo que ha pedido el autor. Vale para comprobar el texto, pero no hay que contarlo
 COMPROBADO = "Comprobado: "  # así empieza lo que puso la IA y el autor ha dado por bueno. No tiene por qué salir
 
 

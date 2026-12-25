@@ -61,6 +61,7 @@ def ia(monkeypatch):
                 return r(texto) if callable(r) else r
         raise AssertionError("instrucciones inesperadas")
 
+    monkeypatch.setattr(ollama, "comprobar_ia", lambda modelo: None)
     monkeypatch.setattr(ollama, "pedir", pedir)
     monkeypatch.setattr(
         ollama,

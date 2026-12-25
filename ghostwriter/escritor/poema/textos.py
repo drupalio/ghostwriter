@@ -7,6 +7,7 @@ import json
 from ghostwriter.ia.esquemas import TXT, lista, obj, uno_de
 from ghostwriter.lenguaje.versos import LIBRE
 from ghostwriter.verso import formas
+from ghostwriter.verso.rima import ASONANTE, CONSONANTE
 
 NOMBRES = {LIBRE: "verso libre", **{clave: forma.nombre for clave, forma in formas.FORMAS.items()}}
 PLAN = obj(titulo=TXT, poemas=lista(obj(titulo=TXT, forma=uno_de(NOMBRES), de_que_va=TXT)))
@@ -57,6 +58,29 @@ Escribe el poema, sin rima ni medida: {cuantos}.
 - Cada verso es corto, de unas {palabras} palabras, y dice algo nuevo. Una frase puede ocupar dos o tres versos.
 {reglas}
 Devuelve JSON, con cada verso en su estrofa."""
+ENTERO = """{encargo}
+
+Escribe el poema con esta forma: {forma}. {dice}.
+Así va cada estrofa. El número son las sílabas de cada verso, contadas como en poesía. Los versos con la misma letra riman entre
+sí; el guion es que ese verso no rima:
+{asi}
+{rima}- Que se entienda de principio a fin. Una frase puede ocupar dos o tres versos.
+{reglas}
+Devuelve JSON, con cada verso en su estrofa."""
+CORRIGE = """{encargo}
+
+El poema, con sus versos numerados:
+{poema}
+
+Estos versos no cumplen su forma:
+{cojean}
+
+Escribe otra vez solo esos, para que digan lo mismo y sigan bien con los de al lado. De cada uno, {cuantas} versiones distintas.
+Devuelve JSON."""
+RIMA = {
+    CONSONANTE: "- La rima es consonante: desde la última vocal con acento suena todo igual. No repitas la palabra final.\n",
+    ASONANTE: "- La rima es asonante: basta con que coincidan las vocales desde la última con acento. No repitas la palabra final.\n",
+}
 LIBREMENTE = """{encargo}
 
 Escribe el poema en verso libre: sin rima y sin contar sílabas, de unos {versos} versos en total.

@@ -1,10 +1,11 @@
 #!/bin/bash
-# Instala Ghostwriter en este Mac: dependencias, la app Ghostwriter.app y, si quieres, el modelo de IA.
+# Instala Ghostwriter en este Mac: dependencias, la app Ghostwriter.app y, si quieres, los modelos de IA.
 # Se puede repetir sin miedo: arregla lo que falte y deja tus historias como estaban.
 set -e
 cd "$(dirname "$0")"
 GW="$(pwd)"
 MODELO="qwen3:8b"
+ESCRITOR="gemma4:12b-it-qat"  # escribe mejor; pide 16 GB de memoria
 echo "== Ghostwriter: instalación =="
 
 # 1. Python 3.9 o más nuevo (macOS lo trae con las herramientas de línea de comandos).
@@ -72,23 +73,27 @@ sed "s|@GW@|$GW|" abrir.sh > "$APP/Contents/MacOS/Ghostwriter"
 chmod +x "$APP/Contents/MacOS/Ghostwriter"
 echo "App: $APP"
 
-# 5. La IA (opcional): Ollama y el modelo.
+# 5. La IA (opcional): Ollama y los modelos.
+ofrecer() {  # modelo, cuánto ocupa, para qué
+  if "$OLLAMA" list 2>/dev/null | awk '{print $1}' | grep -qx "$1"; then
+    echo "IA: el modelo $1, listo"
+  else
+    read -r -p "IA: el modelo $1 $3. Ocupa $2. ¿Lo descargo ahora? [s/N] " r || r=""
+    if [[ "$r" =~ ^[sS] ]]; then "$OLLAMA" pull "$1"; else echo "    Cuando quieras: ollama pull $1"; fi
+  fi
+}
 OLLAMA="$(command -v ollama || true)"
 [ -z "$OLLAMA" ] && [ -x /Applications/Ollama.app/Contents/Resources/ollama ] && OLLAMA=/Applications/Ollama.app/Contents/Resources/ollama
 if [ -z "$OLLAMA" ]; then
   echo "IA: falta Ollama. Ghostwriter funciona sin él, pero para los botones «con IA» instálalo desde https://ollama.com"
-  echo "    y vuelve a abrir este instalador para descargar el modelo."
+  echo "    y vuelve a abrir este instalador para descargar los modelos."
 else
   if ! curl -s -m 2 http://localhost:11434/api/tags >/dev/null; then
     open -a Ollama 2>/dev/null || ("$OLLAMA" serve >/dev/null 2>&1 &)
     for i in $(seq 1 30); do curl -s -m 1 http://localhost:11434/api/tags >/dev/null && break; sleep 1; done
   fi
-  if "$OLLAMA" list 2>/dev/null | awk '{print $1}' | grep -qx "$MODELO"; then
-    echo "IA: Ollama y el modelo $MODELO, listos"
-  else
-    read -r -p "IA: falta el modelo $MODELO (unos 5 GB). ¿Lo descargo ahora? [s/N] " r
-    if [[ "$r" =~ ^[sS] ]]; then "$OLLAMA" pull "$MODELO"; else echo "    Cuando quieras: ollama pull $MODELO"; fi
-  fi
+  ofrecer "$MODELO" "unos 5 GB" "hace falta para los botones «con IA»"
+  if [ "$(sysctl -n hw.memsize)" -ge 17179869184 ]; then ofrecer "$ESCRITOR" "unos 7 GB" "es opcional y escribe mejor"; fi
 fi
 
 echo

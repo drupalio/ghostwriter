@@ -14,6 +14,7 @@ class Problema(NamedTuple):
     cita: str | None = None  # el trozo del texto donde está, si está en un sitio
     falta: bool = False  # si es algo que tendría que estar y no está
     al_final: bool = False  # si va detrás de todo: con añadirlo basta, y lo demás se queda como está
+    se_queda: bool = False  # si es cómo suena: la frase se puede decir mejor, pero no quitar
 
 
 class Corrector:
@@ -50,10 +51,12 @@ class Corrector:
     def pulir(self, mensajes, prosa, problemas, sitios, semilla):
         """Solo las frases marcadas. `sitios`: por cada problema, los índices de sus frases."""
         frases = [frase for _, frase in retoques.en_frases(prosa)]
-        marcadas = {}
+        marcadas, pueden_irse = {}, set()
         for problema, indices in zip(problemas, sitios):
             for indice in indices[:4]:
                 marcadas.setdefault(indice, []).append(problema.motivo)
+                if not problema.se_queda:
+                    pueden_irse.add(indice)
         lista = [
             f"{indice}. «{frases[indice]}»\n   Problema: " + " / ".join(dict.fromkeys(motivos))
             for indice, motivos in sorted(marcadas.items())
@@ -64,7 +67,8 @@ class Corrector:
         for frase in self.modelo.frases([*antes, {"role": "user", "content": pedido}], semilla):
             indice = frase.get("n")
             nueva = retoques.limpiar_prosa(str(frase.get("nueva") or "")).replace("\n", " ").strip()
-            cabe = isinstance(indice, int) and indice in marcadas and len(nueva) <= 3 * len(frases[indice]) + 40
+            suya = isinstance(indice, int) and indice in marcadas
+            cabe = suya and (len(nueva) <= 3 * len(frases[indice]) + 40 if nueva else indice in pueden_irse)
             if cabe and not retoques.palabra_a_medias(nueva, prosa):
                 cambios[indice] = nueva
         return retoques.sin_ecos(retoques.sustituir(prosa, cambios)) if cambios else ""

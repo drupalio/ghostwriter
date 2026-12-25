@@ -52,7 +52,7 @@ class Modelo:
         return (respuesta.get("message") or {}).get("content") or ""
 
     def cual(self, pregunta, contexto, opciones, instrucciones):
-        """Cuál de las opciones prefiere: su puesto en la lista."""
+        """Cuál de las opciones prefiere: su puesto en la lista. Contesta el que escribe, que ya está cargado."""
         self.antes()
         pesos = ollama.pesar(ollama.sondear(pregunta, contexto, opciones, self.nombre, instrucciones), 1)
         return pesos.index(max(pesos))

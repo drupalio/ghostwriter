@@ -10,9 +10,9 @@ from ghostwriter.escritor.prosa.textos import CONSERVA, ESCRIBE, PLAN, PLANEA, e
 from ghostwriter.escritor.prosa.traduccion import Traduccion
 
 
-def _anotar(_historia, _parte, prosa, _anotado="", del_autor=False):
+def _anotar(_historia, parte, prosa, _anotado="", del_autor=False):
     """No lleva anotaciones, pero cada parte empieza a contar sus pasos por el 1. Lo del autor se queda como lo deja."""
-    return prosa if del_autor else retoques.numerar(prosa)
+    return prosa if del_autor else retoques.numerar(retoques.sin_su_numero(prosa, parte))
 
 
 REDACTOR = Oficio(

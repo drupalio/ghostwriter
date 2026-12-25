@@ -10,7 +10,6 @@ from ghostwriter.escritor.escritor import PALABRAS, VERSOS, Escritor
 from ghostwriter.escritor.modelo import Modelo
 from ghostwriter.escritor.planificador import Idea
 from ghostwriter.ia import ollama
-from ghostwriter.ia.ollama import MODELO
 from ghostwriter.lenguaje import lectura
 from ghostwriter.revision.cuaderno import REVISOR
 from ghostwriter.textos import lo_pedido
@@ -28,7 +27,7 @@ def anadir(ordenes):
         "--palabras", type=int, help=f"por escena, más o menos; si no se dice, {PALABRAS}, o las de su género"
     )
     p.add_argument("--versos", type=int, help=f"por poema; si no se dice, {VERSOS}, o los de su forma")
-    p.add_argument("--modelo", default=MODELO)
+    p.add_argument("--modelo", help=f"si no se dice, el mejor de los que tengas: {', '.join(ollama.QUE_ESCRIBEN)}")
     p.add_argument("--sin-revision", action="store_true", help="sin auditor ni crítico (más rápido)")
     p.add_argument("--rondas", type=int, default=2, help="arreglos por escena tras cada comprobación")
     p.add_argument("--intentos", type=int, default=5, help="versiones del plan antes de rendirse")
@@ -40,7 +39,8 @@ def escribir(a):
     if not carpeta.is_dir():
         print(f"no existe la carpeta {carpeta}", file=sys.stderr)
         return 2
-    ollama.comprobar_ia(a.modelo)
+    modelo = a.modelo or ollama.los_que_escriben()[0]
+    ollama.comprobar_ia(modelo)
     if not a.sin_revision:
         ollama.comprobar_ia(REVISOR)
     arnes = Arnes(carpeta)
@@ -51,7 +51,7 @@ def escribir(a):
         return 2
     genero = lectura.genero_de(ghost)
     escritor = Escritor(
-        arnes, a.proyecto, Modelo(a.modelo), a.palabras, max(0, a.rondas), not a.sin_revision, decir,
+        arnes, a.proyecto, Modelo(modelo), a.palabras, max(0, a.rondas), not a.sin_revision, decir,
         genero, a.versos,
     )  # fmt: skip
     try:

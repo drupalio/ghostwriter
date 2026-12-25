@@ -180,10 +180,12 @@ def test_cada_verso_sale_en_su_linea(violante, tmp_path):
 
 
 class Musa:
-    """Hace de Ollama para un poema: da versos de uno en uno, y antes de cada uno bueno, otro que no mide."""
+    """Hace de Ollama para un poema: da versos de uno en uno, y antes de cada uno bueno, otro que no mide. `entero`: lo que da
+    si se lo piden de una vez."""
 
-    def __init__(self, versos, forma="libre", cambios=(), otro="", poema=""):
+    def __init__(self, versos, forma="libre", cambios=(), otro="", poema="", entero=(), corrige=""):
         self.versos, self.forma, self.cambios, self.otro, self.poema = versos, forma, cambios, otro, poema
+        self.entero, self.corrige = entero, corrige
         self.pedidos = []
 
     def __call__(self, mensajes, modelo, tope, temperatura=0.0, formato=None, semilla=1):
@@ -211,7 +213,12 @@ class Musa:
             bueno = self.otro if "Lo que ha pedido el autor" in pedido else bueno
             datos = {"verso": bueno if len(self.pedidos) % 2 else "la casa"}
         else:
-            datos = {estrofa: ["algo"] * campo["minItems"] for estrofa, campo in campos.items()}
+            van = iter(self.entero if "con esta forma" in pedido else ())
+            if self.corrige and "no cumplen su forma" in pedido:
+                van = iter(["no mide", self.corrige])
+            datos = {
+                estrofa: [next(van, "algo") for _ in range(campo["minItems"])] for estrofa, campo in campos.items()
+            }
         return json.dumps(datos, ensure_ascii=False)
 
 
@@ -250,6 +257,60 @@ def test_un_romance_del_encargo_al_texto(poemas, tmp_path):
     banco.aprobar(vista)
     escrito = next(tmp_path.glob("*.md")).read_text(encoding="utf-8")
     assert "cuando los trigos encañan" in escrito.lower()
+
+
+@pytest.mark.parametrize(
+    "n, malo", [(2, "catorce versos largos dicen que es soneto;"), (9, "Y parece que entré con pie izquierdo,")]
+)
+def test_de_un_poema_escrito_entero_solo_se_rehacen_los_versos_que_cojean(poemas, n, malo):
+    """El nuevo toma la mayúscula y el final del que había."""
+    escrito, bueno = [*VIOLANTE], VIOLANTE[n]
+    escrito[n] = malo
+    musa = Musa([bueno.strip(" ,;").lower()], entero=escrito)
+    banco = poemas(musa, "soneto")
+    banco.pide("empezar", idea="Violante pide un soneto", escenas=1)
+    (parte,) = banco.pide("aprobar")["por_aprobar"]
+    quedan = [*VIOLANTE]
+    quedan[n] = bueno[0].upper() + bueno[1:] if malo[0].isupper() else bueno
+    assert parte["texto"].replace("\n\n", "\n").split("\n") == quedan
+    esquema = next(pedido for pedido in musa.pedidos if "con esta forma" in pedido)
+    assert "estrofa_1: 11A 11B 11B 11A\n" in esquema and "estrofa_4: 11D 11C 11D\n" in esquema
+
+
+def test_se_le_devuelve_con_lo_que_le_pasa_a_cada_verso(poemas):
+    musa = Musa(
+        [], entero=[*VIOLANTE[:2], "catorce versos largos dicen que es soneto;", *VIOLANTE[3:]], corrige=VIOLANTE[2]
+    )
+    banco = poemas(musa, "soneto")
+    banco.pide("empezar", idea="Violante pide un soneto", escenas=1)
+    (parte,) = banco.pide("aprobar")["por_aprobar"]
+    assert parte["texto"].replace("\n\n", "\n").split("\n") == VIOLANTE
+    (pedido,) = [pedido for pedido in musa.pedidos if "no cumplen su forma" in pedido]
+    assert "- El 3, que va de 11 sílabas: Mide 13 y va de 11: le sobran 2 sílabas." in pedido
+
+
+def test_acabar_dos_versos_igual_es_cojear():
+    """Aunque los dos rimen con el primero, que es lo único que mira la forma."""
+    suyo = poeta.Poeta.__new__(poeta.Poeta)
+    suyo.encargo, suyo.forma = "", formas.FORMAS["romance"]
+    dichos = [
+        "camina el hombre en el monte",
+        "con el bastón de madera",
+        "la nieve cae despacio",
+        "y el agua moja la piedra",
+    ]
+    assert suyo._los_que_cojean(dichos) == {}
+    otros = [*dichos, "mira el rastro que se borra", "sobre la nieve y la piedra"]
+    assert suyo._los_que_cojean(otros) == {5: "Otro verso acaba en «piedra»"}
+
+
+def test_si_no_sabe_escribirlo_entero_se_hace_verso_a_verso(poemas):
+    musa = Musa(MAYO, "romance")
+    banco = poemas(musa, "romance")
+    banco.pide("ajustar", versos=6)
+    banco.pide("empezar", idea="Un preso oye cantar a un pájaro", escenas=1)
+    banco.pide("aprobar")
+    assert sum("con esta forma" in pedido for pedido in musa.pedidos) == poeta.DE_PRUEBA
 
 
 def test_un_cambio_solo_toca_los_versos_que_hacen_falta(poemas):

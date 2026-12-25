@@ -291,10 +291,11 @@ más particulares y al final las que valen para todos los textos. El crítico le
   cuelga. El de la novela y el del relato están en [escritor/novela](ghostwriter/escritor/novela/__init__.py).
 - **[oficio.py](ghostwriter/escritor/oficio.py)**: lo que tiene que saber hacer un oficio. El del ensayo está en
   [escritor/ensayo](ghostwriter/escritor/ensayo/__init__.py).
-  El de todo lo que sale de tus datos, en [escritor/prosa](ghostwriter/escritor/prosa/__init__.py). Es uno para los seis, de la carta al
-  anuncio: lo que los distingue son sus reglas. La [biografía](ghostwriter/escritor/biografia/__init__.py) y el
-  [vídeo](ghostwriter/escritor/video/__init__.py) escriben igual, pero antes reparten los datos: eso está en
-  [reparto.py](ghostwriter/escritor/prosa/reparto.py). El de la [tesis](ghostwriter/escritor/tesis/__init__.py) es el del ensayo con capítulos, y el
+  El de todo lo que sale de tus datos, en [escritor/prosa](ghostwriter/escritor/prosa/__init__.py). Es uno para la carta, la noticia, el
+  discurso y el anuncio: lo que los distingue son sus reglas. La [biografía](ghostwriter/escritor/biografia/__init__.py), el
+  [vídeo](ghostwriter/escritor/video/__init__.py) y [el artículo y el manual](ghostwriter/escritor/articulo/__init__.py) escriben igual, pero
+  antes reparten los datos: eso está en [reparto.py](ghostwriter/escritor/prosa/reparto.py). El artículo y el manual, además, ponen en el
+  plan qué explica cada parte (`que_cuenta`), porque ahí no todo sale de tus datos. El de la [tesis](ghostwriter/escritor/tesis/__init__.py) es el del ensayo con capítulos, y el
   de la [canción](ghostwriter/escritor/cancion/__init__.py), el del poema con un estribillo.
   El del [guion](ghostwriter/escritor/guion/__init__.py) es el de la novela sin narrador. El del
   [contrato](ghostwriter/escritor/contrato/__init__.py) es distinto: escribe frase a frase, cada una desde un dato, y si el modelo no

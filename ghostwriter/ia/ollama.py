@@ -13,7 +13,12 @@ URL = "http://localhost:11434/api/chat"
 # Solo Ollama en este equipo, y sin pasar por los proxies del sistema: con HTTP_PROXY definido, urllib mandaría por
 # el proxy hasta las peticiones a localhost, y la novela saldría del equipo.
 RED = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-MODELO = "qwen3:8b"
+MODELO = "qwen3:8b"  # el que lee, clasifica y revisa: sus umbrales están medidos con él
+# Los que escriben, de mejor a peor: {modelo: lo que se le dice al autor}. Se usa el primero que tenga instalado
+QUE_ESCRIBEN = {
+    "gemma4:12b-it-qat": "Gemma 4: escribe mejor, tarda más",
+    MODELO: "Qwen 3: más rápido, escribe peor",
+}
 CONTEXTO = 8192  # tokens
 
 
@@ -28,6 +33,9 @@ class Cortada(ErrorGhost):
 # Que cueste repetir lo que se acaba de decir. qwen3 lo trae apagado, y en un texto corto con dos personajes se queda en
 # bucle («La cigarra no… La hormiga no…»): sin esto, 4 veces de cada 5; con esto, ninguna
 SIN_BUCLES = {"repeat_penalty": 1.1, "repeat_last_n": 256}
+EN_BUCLE = (
+    "token repeat limit"  # lo dice Ollama si el modelo repite una palabra sin parar. Vale como respuesta a medias
+)
 ESPERAS = (5, 10, 20, 30, None)
 
 
@@ -88,21 +96,38 @@ def _enviar(cuerpo):
             with RED.open(peticion, timeout=600) as r:
                 return json.load(r)
         except urllib.error.HTTPError as e:
+            dicho = e.read().decode(errors="replace")
+            if EN_BUCLE in dicho:
+                return {"message": {"role": "assistant", "content": ""}, "done_reason": "length"}
             if e.code < 500 or espera is None:
-                raise ErrorGhost(f"Ollama: {e.read().decode(errors='replace')}") from None
+                raise ErrorGhost(f"Ollama: {dicho}") from None
         except OSError as e:
             if espera is None:
                 raise SinIA(f"no puedo hablar con Ollama ({e}); ¿está abierto?") from None
         time.sleep(espera)
 
 
-def comprobar_ia(modelo):
-    """Antes de una lectura larga: ¿está Ollama abierto y tiene el modelo?"""
+def instalados():
+    """Los nombres de los modelos que hay en este equipo."""
     try:
         with RED.open(URL.replace("/api/chat", "/api/tags"), timeout=3) as r:
-            nombres = {m["name"] for m in json.load(r).get("models", [])}
+            return {m["name"] for m in json.load(r).get("models", [])}
     except (OSError, ValueError):
         raise ErrorGhost("La IA no está disponible: abre Ollama (ollama.com) y vuelve a intentarlo.") from None
+
+
+def los_que_escriben():
+    """[modelo]: los de QUE_ESCRIBEN que hay en este equipo, de mejor a peor. Si no se sabe, el de siempre."""
+    try:
+        hay = instalados()
+    except ErrorGhost:
+        hay = set()
+    return [modelo for modelo in QUE_ESCRIBEN if modelo in hay] or [MODELO]
+
+
+def comprobar_ia(modelo):
+    """Antes de una lectura larga: ¿está Ollama abierto y tiene el modelo?"""
+    nombres = instalados()
     if modelo not in nombres and f"{modelo}:latest" not in nombres:
         raise ErrorGhost(f"Falta el modelo de IA. Abre la Terminal y escribe: ollama pull {modelo}")
 

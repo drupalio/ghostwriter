@@ -4,13 +4,16 @@ mentira, y sin la revisión de la IA (que tiene sus pruebas)."""
 from __future__ import annotations
 
 import copy
+import io
 import time
+import urllib.error
 
 import pytest
 from test_escritor import Falso, plan
 
 from ghostwriter.arnes import texto
 from ghostwriter.escritor import por_pasos
+from ghostwriter.escritor.modelo import Modelo
 from ghostwriter.escritor.por_pasos import PorPasos
 from ghostwriter.ia import ollama
 from ghostwriter.lenguaje import lectura
@@ -394,3 +397,41 @@ def test_las_acciones_de_la_tabla_estan_todas():
         "empezar", "aprobar", "cambiar", "presente", "anterior", "corregir", "rehacer", "seguir", "parar", "ajustar",
         "descartar",
     }  # fmt: skip
+
+
+# Quién escribe
+
+
+BUENO, RAPIDO = ollama.QUE_ESCRIBEN
+
+
+@pytest.mark.parametrize(
+    "hay, escriben",
+    [({BUENO, RAPIDO, "llama3:latest"}, [BUENO, RAPIDO]), ({RAPIDO}, [RAPIDO]), (set(), [RAPIDO])],
+)
+def test_escribe_el_mejor_de_los_que_hay(monkeypatch, hay, escriben):
+    monkeypatch.setattr(ollama, "instalados", lambda: hay)
+    assert ollama.los_que_escriben() == escriben
+
+
+def test_si_el_modelo_se_queda_en_bucle_es_una_respuesta_a_medias(monkeypatch):
+    def se_atasca(*_, **__):
+        dicho = io.BytesIO(b'{"error":"prediction aborted, token repeat limit reached"}')
+        raise urllib.error.HTTPError("", 500, "", {}, dicho)
+
+    monkeypatch.setattr(ollama.RED, "open", se_atasca)
+    assert Modelo(BUENO).datos([{"role": "user", "content": "hola"}], {}, 100) == {}
+    with pytest.raises(ollama.Cortada):
+        ollama.pedir("", "", {}, BUENO)
+
+
+def test_el_autor_elige_quien_escribe(banco, monkeypatch):
+    monkeypatch.setattr(ollama, "instalados", lambda: {BUENO, RAPIDO})
+    vista = banco.pide("ajustar")
+    assert [uno["modelo"] for uno in vista["escriben"] if uno["este"]] == [BUENO]
+    banco.modelo(plan())
+    vista = banco.pide("empezar", idea=IDEA, escenas=2, modelo=RAPIDO)
+    assert [uno["modelo"] for uno in vista["escriben"] if uno["este"]] == [RAPIDO]
+    assert banco.pide("ajustar", modelo="gpt")["escriben"] == vista["escriben"]
+    monkeypatch.setattr(ollama, "instalados", lambda: {BUENO})  # si lo quita, escribe el que quede
+    assert banco.pide("ajustar")["escriben"] == [{"modelo": BUENO, "dice": ollama.QUE_ESCRIBEN[BUENO], "este": True}]

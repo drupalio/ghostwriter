@@ -16,7 +16,8 @@ y te busca rimas.
    Abrir. Usa el Python que trae macOS (si falta, te dice cómo instalarlo), prepara todo en la carpeta `.venv` y crea
    `Ghostwriter.app`.
 3. Para los botones «con IA», instala [Ollama](https://ollama.com). El instalador ofrece descargar el modelo `qwen3:8b`
-   (unos 5 GB). Sin Ollama todo lo demás funciona, y la app avisa de qué falta si pulsas un botón de IA.
+   (unos 5 GB). Si tu Mac tiene 16 GB de memoria o más, ofrece también `gemma4:12b-it-qat` (unos 7 GB), que [escribe
+   mejor](#con-qué-modelo-escribe). Sin Ollama todo lo demás funciona, y la app avisa de qué falta si pulsas un botón de IA.
 4. Abre `Ghostwriter.app`. Puedes arrastrarla a Aplicaciones o al Dock. Tus historias se guardan en
    Documentos/Ghostwriter (la primera vez trae el ejemplo «Las horas de Valdemora», y macOS pide permiso para usar Documentos).
 5. Elige dónde copiar tus historias fuera del equipo: **Más ▾ → Copia de seguridad…** ([Versiones y
@@ -25,6 +26,8 @@ y te busca rimas.
 La app abre la página en tu navegador. El programa se cierra solo unos cinco minutos después de cerrar la página,
 salvo que la IA esté leyendo. Si algo falla, el detalle está en `~/Library/Logs/Ghostwriter.log`. Si mueves la carpeta,
 vuelve a abrir `instalar.command`.
+
+Qué ha cambiado en cada versión: [NOVEDADES.md](NOVEDADES.md).
 
 ## Ejemplo completo
 
@@ -132,8 +135,30 @@ También escribe solo lo que falta en una historia tuya: crea la escena con el t
 hechos, y pulsa «Seguir escribiendo». Lo que no hace es planear sobre una historia que ya tiene fichas o texto, ni escribir
 en una que sigue un Word.
 
-En un Mac con chip de Apple, un plan tarda alrededor de un minuto y una escena de 400 palabras, entre tres y cinco. Con un
-modelo de este tamaño, lo que sale es un primer borrador: coherente, pero de prosa plana. Cuenta con reescribirlo.
+En un Mac con chip de Apple, un plan tarda alrededor de un minuto y una escena de 400 palabras, entre tres y cinco. Lo que
+sale es un primer borrador. Cuenta con reescribirlo, sobre todo si es una historia.
+
+### Con qué modelo escribe
+
+En **Quién escribe** eliges entre los que tengas; si solo tienes uno, no se pregunta. De entrada escribe el mejor.
+
+| Modelo | Qué necesita | Cómo escribe |
+|---|---|---|
+| **Gemma 4** (`gemma4:12b-it-qat`) | 16 GB de memoria y 7 GB de disco | Buen español y sin dar vueltas. Los poemas con medida tienen hilo |
+| **Qwen 3** (`qwen3:8b`) | 5 GB de disco | Más deprisa y peor: repite, rellena y hace frases raras |
+
+Qwen 3 hace falta siempre: es el que lee tu texto, lo revisa y te propone cosas, escriba quien escriba. Para tener también Gemma 4, vuelve a abrir
+`instalar.command` o escribe en la Terminal:
+
+```bash
+ollama pull gemma4:12b-it-qat
+```
+
+Se nota sobre todo en lo que tiene que saber por su cuenta. Para purgar un radiador, Qwen 3 mandó desconectarlo y tumbarlo; Gemma 4, apagar la
+caldera, esperar a que se enfríe y abrir la llave un cuarto de vuelta.
+
+Pero ninguno de los dos es un experto. En un artículo sobre las mareas, Gemma 4 escribió que dependen del «magnetismo», y es mentira. Comprueba lo que no
+le hayas contado tú.
 
 ### Ensayos, tesis e informes
 
@@ -159,7 +184,7 @@ Lo que no hace: no ve las cifras escritas con letras («un tercio»), no lee un 
 si tus documentos dicen la verdad. Para leer un PDF fuera de un Mac hace falta `pdftotext`.
 
 En un Mac con chip de Apple, el plan de un ensayo con tres documentos cortos tarda entre uno y cinco minutos: los lee, y si
-algo no cuadra lo vuelve a pensar. Con documentos largos tarda más.
+algo no cuadra lo vuelve a pensar. Escribir después las seis secciones, unos veinte. Con documentos largos tarda más.
 
 ### Cartas, manuales, noticias, discursos y anuncios
 
@@ -173,19 +198,23 @@ oferta de empleo, publicación para redes… Quedan tres pestañas: **Escribir �
 - **En un manual o una receta**, la IA propone los pasos y las medidas, y te pide que los compruebes. **Hazlo de verdad**: el modelo no sabe
   de electricidad ni de cocina. En las pruebas escribió instrucciones para cambiar un enchufe que eran peligrosas, y muy seguro de sí.
 - **En un artículo**, avisa de las cifras, las fechas y los nombres que no son tuyos. Lo demás que dé por cierto te lo señala para que lo compruebes.
-
+  Si hablas de lo tuyo («mi mujer y yo»), lo escribe en primera persona, y de ti solo cuenta lo que has dicho.
 - **En una noticia o un discurso**, avisa también de lo que alguien dice entre comillas si no lo has contado tú.
 - **En un discurso**, debajo del texto ves cuánto dura en voz alta. Al pedirlo en **Nueva…** puedes decir los minutos: «un brindis de dos
   minutos».
 - **En un anuncio**, avisa de lo que promete sin que lo hayas dicho: «gratis», «garantizado», «los mejores», «últimas plazas».
 
-Una noticia, una carta o un anuncio salen tan largos como dan de sí tus datos: con tres datos, tres frases. Si quieres más, cuenta más.
+**El plan de un artículo, un manual o una receta** dice qué explicará la IA en cada apartado y reparte tus datos: cada uno se cuenta una sola vez. Cámbialos
+de sitio o corrige lo que quieras antes de aprobarlo.
+
+Una noticia, una carta o un anuncio salen tan largos como dan de sí tus datos: con tres datos, tres frases. Si quieres más, cuenta más. En un artículo, lo
+mismo con los apartados que llevan datos tuyos; los que solo explican algo tienen el largo que pidas.
 
 Lo que se comprueba sin IA son las cifras, las fechas («en septiembre», «el curso anterior»), los nombres, las direcciones y los huecos.
 Lo demás que se dé por cierto («desde hace varios años», «con la participación de todo el barrio») lo mira la IA, y se le escapan cosas:
 lee el texto entero antes de mandarlo o publicarlo.
 
-Una carta tarda alrededor de un minuto. Al exportarla, cada renglón va en su sitio y su título no sale: es solo para ti.
+Una carta tarda entre uno y cinco minutos. Al exportarla, cada renglón va en su sitio y su título no sale: es solo para ti.
 
 ### Contratos, biografías, vídeos y guiones
 
@@ -225,15 +254,15 @@ quieras. Quedan tres pestañas: **Escribir · Escribir con IA · Poemas**. Un li
 Contar sílabas y buscar rimas no usa IA ni internet. Lo que no sabe Ghostwriter es si el poema es bueno. Y un verso se puede decir de
 varias maneras: si el tuyo mide lo que toca con una pausa o una diéresis, lo da por bueno y te dice cómo hay que decirlo.
 
-En un Mac con chip de Apple, un poema en verso libre tarda menos de medio minuto; con medida y rima, unos cuarenta segundos por
-verso, así que un soneto se lleva entre diez y doce minutos. El verso libre es lo que mejor le sale. Con rima, la medida cuadra casi
-siempre, pero algunos versos salen forzados: cuenta con reescribirlos.
+En un Mac con chip de Apple, un poema en verso libre tarda menos de medio minuto, y un soneto, entre ocho y once. El verso libre es lo que
+mejor le sale. Con rima, la medida cuadra casi siempre, pero algunos versos salen forzados: cuenta con reescribirlos. [Gemma 4](#con-qué-modelo-escribe)
+lo escribe de una vez y corrige lo que cojea, así que el poema tiene hilo; Qwen 3 va verso a verso, y a menudo lo pierde.
 
 **Una canción** es lo mismo, con un estribillo. Pon el cursor en la estrofa que se repite y pulsa **Estribillo**: encima sale
 `[Estribillo]`. Donde se vuelva a cantar, pulsa otra vez y basta con esa línea. Al exportar sale entero cada vez, y si lo cambias, cambia
 en todas partes. Un corrido no lo lleva.
 
-La IA escribe la letra entera en menos de un minuto. **Rima poco**: si quieres rima y medida, elige una forma, como la copla; tarda lo que un
+La IA escribe la letra entera en uno o dos minutos. **Rima poco**: si quieres rima y medida, elige una forma, como la copla; tarda lo que un
 poema y pierde bastante el hilo.
 
 ### El análisis de la prosa
@@ -621,7 +650,7 @@ funcionan. Por eso se puede descartar.
 
 ### El escritor local
 
-El escritor es un modelo de tu equipo (`qwen3:8b`, con Ollama) que escribe a través del arnés. En la app va por pasos, con tu
+El escritor es [un modelo de tu equipo](#con-qué-modelo-escribe), con Ollama, que escribe a través del arnés. En la app va por pasos, con tu
 aprobación ([Escribir con IA](#escribir-con-ia)). Desde la terminal escribe el libro de principio a fin, sin parar:
 
 ```
@@ -645,8 +674,8 @@ la app y volver a llamar al escritor sin `--idea`: sigue donde lo dejó y escrib
 se deshace con «Deshacer». Opciones: `--palabras` por escena (500), `--sin-revision` (más rápido, sin auditor ni
 crítico), `--rondas` de arreglos por escena (2) y `--modelo`. Nada sale del equipo: habla solo con Ollama en `localhost`.
 
-Un modelo de 8B escribe una historia coherente, porque el núcleo no le deja otra, pero no un libro bueno: la prosa
-suele ser plana y repetitiva. Tómalo como un primer borrador que se puede leer y corregir.
+Un modelo que cabe en un portátil escribe una historia coherente, porque el núcleo no le deja otra, pero no un libro bueno.
+Tómalo como un primer borrador que se puede leer y corregir.
 
 ## Extraer hechos con IA (en local)
 

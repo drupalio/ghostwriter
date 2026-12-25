@@ -4,6 +4,7 @@ otra manera."""
 from __future__ import annotations
 
 from ghostwriter.escritor import encargo
+from ghostwriter.escritor.articulo import ARTICULISTA
 from ghostwriter.escritor.biografia import BIOGRAFO
 from ghostwriter.escritor.cancion import LETRISTA
 from ghostwriter.escritor.contrato import REDACTOR_DE_CONTRATOS
@@ -27,7 +28,8 @@ OFICIOS = {
     "biografia": BIOGRAFO,
     "contrato": REDACTOR_DE_CONTRATOS,
     "video": REDACTOR_DE_VIDEO,
-    **dict.fromkeys(("carta", "manual", "articulo", "noticia", "discurso", "anuncio"), REDACTOR),
+    **dict.fromkeys(("articulo", "manual"), ARTICULISTA),
+    **dict.fromkeys(("carta", "noticia", "discurso", "anuncio"), REDACTOR),
 }
 
 

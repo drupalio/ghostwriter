@@ -259,6 +259,7 @@ def test_la_forma_la_puede_decir_el_autor(monkeypatch):
         clasificar.ollama, "pedir", lambda manda, cuenta, esquema, modelo: {"clase": "cancion", "trozos": []}
     )
     monkeypatch.setattr(clasificar, "_cual", lambda pregunta, cuenta, opciones, modelo: len(opciones) - 1)
+    monkeypatch.setattr(clasificar.ollama, "sondear", lambda *_: [[0.0, -9.0]])  # sí: pide una canción
     leido = clasificar.leer("una canción en cuartetas para mi pueblo")
     assert (leido.clase, leido.forma) == ("cancion", "cuarteta")
     assert generos.GENEROS["cancion"].versifica

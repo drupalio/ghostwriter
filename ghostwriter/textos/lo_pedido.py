@@ -8,6 +8,7 @@ from __future__ import annotations
 import re
 
 from ghostwriter.catalogo.configuracion import AUTOR
+from ghostwriter.catalogo.reglas import PASO_A_PASO
 from ghostwriter.manuscrito import anotaciones, estribillo, partes, prosa, versos
 from ghostwriter.manuscrito.avisos import Aviso
 
@@ -112,6 +113,11 @@ def _brindis(texto):
     final = texto.rstrip().split("\n")[-1]
     ultima = re.split(r"(?<=[.!?…])\s+", final)[-1]
     return bool(re.search(r"(?i)\b(brind\w+|salud|copas?)\b", final) or re.match(r"\W*Por\b", ultima))
+
+
+def va_por_pasos(genero):
+    """Si lo que hay que hacer va en pasos numerados."""
+    return PASO_A_PASO.clave in genero.configuracion().reglas
 
 
 def hay_pasos(texto):

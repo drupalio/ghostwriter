@@ -16,6 +16,7 @@ from ghostwriter.escritor.escritor import Escritor
 from ghostwriter.escritor.estado import ERROR, ESPERA, PARADA, PARADAS, PENSANDO, Estado
 from ghostwriter.escritor.modelo import Modelo
 from ghostwriter.escritor.planificador import Idea, Propuesta
+from ghostwriter.ia import ollama
 from ghostwriter.lenguaje import frases, lectura, sintaxis
 from ghostwriter.lenguaje.modelo import ErrorGhost
 from ghostwriter.lenguaje.peticiones import CUANTO
@@ -105,6 +106,7 @@ class PorPasos:
             **estado,
             "no_puede": _por_que_no(mesa.original.abrir()),
             "cuanto": _cuanto(mesa.genero, estado["ajustes"]),
+            "escriben": _quien_escribe(estado) if estado["como"] != PENSANDO else [],
             "partes": [_en_el_indice(escena, prosas, por_aprobar) for escena in escenas.values()],
             "por_aprobar": self._con_su_revision(mesa, por_aprobar) if estado["como"] != PENSANDO else [],
         }
@@ -299,6 +301,8 @@ class PorPasos:
         with mesa.estado.cambiar() as estado:
             if pide.get("parar") in PARADAS:
                 estado["ajustes"]["parar"] = pide["parar"]
+            if pide.get("modelo") in ollama.QUE_ESCRIBEN:
+                estado["ajustes"]["modelo"] = pide["modelo"]
             for que in ("palabras", "versos"):
                 if pide.get(que):
                     estado["ajustes"][que] = _cuanto(mesa.genero, {que: int(pide[que])})[que]["es"]
@@ -360,7 +364,7 @@ class PorPasos:
         return Escritor(
             mesa.borrador,
             NOMBRE,
-            Modelo(antes=self._exigir_seguir),
+            Modelo(_el_elegido(ajustes), antes=self._exigir_seguir),
             palabras=ajustes.get("palabras"),
             versos=ajustes.get("versos"),
             decir=self._decir(mesa),
@@ -521,6 +525,21 @@ def _por_que_no(proyecto):
     if historia.genero.argumenta and not historia.fuentes:
         return "Añade antes tus documentos en «Fuentes»: la IA solo escribe con lo que hay en ellos."
     return None
+
+
+def _el_elegido(ajustes):
+    """El modelo que ha elegido el autor, si sigue instalado; si no, el mejor que tenga."""
+    hay = ollama.los_que_escriben()
+    return ajustes.get("modelo") if ajustes.get("modelo") in hay else hay[0]
+
+
+def _quien_escribe(estado):
+    """Los modelos entre los que puede elegir."""
+    elegido = _el_elegido(estado["ajustes"])
+    return [
+        {"modelo": modelo, "dice": ollama.QUE_ESCRIBEN[modelo], "este": modelo == elegido}
+        for modelo in ollama.los_que_escriben()
+    ]
 
 
 def _cuanto(genero, elegido):

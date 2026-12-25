@@ -11,6 +11,7 @@ from test_por_pasos import Banco, como
 
 from ghostwriter.arnes.plan import con_lo_del_autor
 from ghostwriter.escritor import oficios, retoques
+from ghostwriter.escritor.articulo import ARTICULISTA
 from ghostwriter.escritor.modelo import FRASES
 from ghostwriter.escritor.planificador import Idea
 from ghostwriter.escritor.prosa import REDACTOR
@@ -247,7 +248,7 @@ def test_en_un_manual_la_ia_si_propone_medidas():
 
 def test_cada_texto_lo_escribe_su_oficio():
     son = {clave: oficios.de(generos.GENEROS[clave]) for clave in ("carta", "receta", "opinion", "informe", "ensayo")}
-    assert son["carta"] is son["receta"] is son["opinion"] is REDACTOR
+    assert son["carta"] is REDACTOR and son["receta"] is son["opinion"] is ARTICULISTA
     assert son["informe"] is not son["ensayo"]
 
 

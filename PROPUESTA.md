@@ -1,7 +1,7 @@
 # Propuesta: escribir de lo general a lo particular
 
-Responde al requerimiento «Motor de escritura General-to-Specific». **Estado: hechas seis fases de ocho.** Lo que queda está en el plan de
-migración.
+Responde al requerimiento «Motor de escritura General-to-Specific». **Estado: hechas las ocho fases.** Falta publicar la
+versión nueva.
 Los números salen del código de antes de empezar (commit `f91d41f`) y de un prototipo desechable, hecho fuera del proyecto y probado con el
 modelo local (qwen3:8b).
 
@@ -222,7 +222,7 @@ Ocho fases; las tres últimas se añadieron al acabar la quinta. Cada una acaba 
 | **5. Prosa general** (hecha) | Un oficio de prosa sin fichas ni fuentes: carta, manual, artículo. El informe se separa del ensayo | Géneros nuevos sin motor nuevo |
 | **6. Cinco tipos más** (hecha) | Noticia, discurso, anuncio, canción y tesis, sobre lo que ya hay | Los eliges en «Nueva…» |
 | **7. Los que piden algo propio** (hecha) | Contrato, guion y biografía, con sus fichas y sus comprobaciones. Y el vídeo | Cuatro géneros más |
-| **8. Que escriba mejor** | Artículos y manuales, un modelo local más grande, y publicar | Una versión nueva para descargar |
+| **8. Que escriba mejor** (hecha) | Artículos y manuales con su plan, y un modelo local más grande | Eliges quién escribe |
 
 **Lo que salió en la fase 3**, con fábulas, microrrelatos, un relato, una elegía y un cuento de terror escritos por la IA y leídos enteros:
 
@@ -335,6 +335,41 @@ Lo que sigue flojo:
   un dato tuyo, la deja y avisa.
 - **El pódcast.** En primera persona se inventa gustos de quien habla («me apasiona la música»), y eso la revisión no siempre lo ve.
 - **Los contratos.** A veces deja un hueco para algo que ya habías dicho. Y no sabe de leyes: escribe lo que acordáis, no si es válido.
+
+**Lo que salió en la fase 8**, con dieciocho textos escritos por la IA y leídos enteros, la mitad en más de una vuelta:
+
+| Qué pasaba | Qué se hizo |
+|---|---|
+| Los tres apartados de un artículo contaban lo mismo | El plan dice qué explica cada uno y reparte tus datos, como en una biografía |
+| «Mi mujer y yo llevamos el bar» acababa en tercera persona, con cosas de ti que no habías dicho | Si hablas de lo tuyo, va en primera persona, y lo que cuente de ti sin que lo hayas dicho se quita |
+| Al corregir una palabra repetida, borraba la frase entera, o ponía un sinónimo falso: «magnetismo» por «atracción» | Por estilo no se quita ninguna frase, y se le dice que no cambie la palabra por otra que no sea exacta |
+| El manual para purgar un radiador no apagaba la caldera, y dos apartados iban sin numerar | Lo que hay que apagar o dejar enfriar va lo primero, y si el modelo no numera los pasos, los numera el programa |
+| Un soneto, verso a verso con el modelo grande: veinte minutos y sin sentido | Se le pide entero, se le devuelve con lo que le pasa a cada verso y solo se rehacen los que sigan cojeando: ocho minutos, y se entiende |
+| Se tiraban versos por llevar «quiere», «dedos» o «información», que no estaban en el diccionario de rimas | Están, o se sabe de dónde salen |
+| Si el modelo se quedaba en bucle, se caía toda la escritura | Cuenta como una respuesta a medias, y se vuelve a pedir |
+
+**El modelo grande.** Gemma 4 de 12B, en un Mac de 16 GB con chip de Apple, al lado de Qwen 3 de 8B, con lo leído en esta fase y en las anteriores:
+
+| Texto | Qwen 3 | Gemma 4 |
+|---|---|---|
+| Artículo para el blog de un bar | Se entiende, con relleno | 1 min. Se puede publicar |
+| Contrato de alquiler | Igual | 1 min y medio. Igual: las cláusulas salen de lo que has dicho |
+| Soneto | 11 min. Mide y rima, pero no dice nada | 8 min. Mide, rima y cuenta una escena |
+| Biografía de una abuela | Alguna frase de relleno | 1 min y medio. Sin relleno y sin un dato inventado |
+| Corto de dos escenas | Diálogos que dan vueltas a lo mismo | 14 min. Se sostiene; la segunda escena vuelve a empezar como la primera |
+| Novela corta, tres escenas | Prosa plana | 12 min. Un borrador que se lee bien, con algún gesto repetido |
+| Ensayo con tres documentos | Se sostiene, con frases de relleno | 20 min. Cada afirmación con su cita, y nada que no esté en los documentos |
+| Manual para purgar un radiador | 3 min. Manda desconectarlo y tumbarlo | 2 min. Los pasos son los que son; repite alguno de un apartado a otro |
+
+Juzgar, juzgan parecido: los dos cazan 24 de 27 frases con algo inventado y no protestan de ninguna de 24 buenas. Por eso, quien escribe también decide
+si una frase sale de tus datos. Turnarse con el otro obligaba a cargar y descargar modelos a cada frase: el contrato tardaba nueve minutos.
+
+Lo que sigue flojo:
+
+- **Lo que el modelo no sabe.** En el artículo de las mareas dijo que son por «magnetismo», y en el gallinero no dice de qué tamaño tiene que ser la malla. Te lo
+  señala para que lo compruebes, pero no sabe si es verdad.
+- **Los poemas con medida.** Ya tienen hilo, pero los versos que se rehacen solos se notan: «el rincón valle».
+- **Las historias largas.** No se ha escrito ninguna entera con el modelo grande: a doce minutos cada tres escenas, un libro son muchas horas.
 
 **Lo que no recomiendo:** meter de golpe todos los nombres de tu catálogo. Una clase sin ninguna regla ni valor propio solo es una
 etiqueta. Entrará cuando tenga algo que decir, y una prueba lo exigirá.

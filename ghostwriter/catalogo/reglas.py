@@ -386,14 +386,19 @@ PASO_A_PASO = Regla(
     (ESCRIBIR, PULIR, REESCRIBIR),
     obliga=True,
     molde="Lo que haya que hacer, un paso en cada línea, así:\n1. El primer paso.\n2. El segundo paso.\nEmpieza donde "
-    "acabó la escena anterior: lo que ya está hecho no se vuelve a decir. Una lista con guiones, solo en la escena de "
-    "lo que hace falta tener.",
+    "acabó la escena anterior: lo que ya está hecho no se vuelve a decir. La escena de lo que hace falta tener es otra cosa: "
+    "una lista con guiones, y ningún paso.",
 )
 PROPON_MEDIDAS = Regla(
     "propon-medidas",
     "Da medidas, tiempos y cantidades concretas, aunque no las haya dicho el autor: él las comprobará.",
 )
-EL_PELIGRO_ANTES = Regla("el-peligro-antes", "Si un paso tiene peligro, avísalo antes de ese paso, no después.")
+EL_PELIGRO_ANTES = Regla(
+    "el-peligro-antes",
+    "Lo que haya que apagar, cerrar o dejar enfriar va lo primero. Si un paso tiene peligro, avísalo antes de ese paso, no "
+    "después.",
+    (PLANEAR, ESCRIBIR),
+)
 EN_EL_ORDEN = Regla(
     "en-el-orden",
     "Empieza por lo que hace falta tener, sigue en el orden en que se hacen las cosas y acaba con qué hacer si algo sale "

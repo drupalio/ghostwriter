@@ -6,6 +6,7 @@ Cómo se hace y de dónde sale: verso/palabras/hacer.py y verso/palabras/LICENCI
 from __future__ import annotations
 
 import gzip
+import re
 from collections import defaultdict
 from functools import lru_cache
 from pathlib import Path
@@ -16,6 +17,11 @@ from ghostwriter.verso.silabas import silabas
 
 ARCHIVO = Path(__file__).resolve().parent / "palabras" / "rimas.txt.gz"
 INFINITIVOS = ("ar", "er", "ir")  # cómo suenan
+CON_PRONOMBRE = re.compile(r"(.{2,}?)(?:me|te|se|nos|os|(?:me|te|se|nos|os)?l[aeo]s?)$")  # «decirlo», «dándoselo»
+DIMINUTIVO = re.compile(r"(?:it|ill)([oa])$")
+PREFIJO = re.compile(r"(?:des|de|in|im|re|pre|a|con|com|en|em|sub|sobre|inter|auto|micro|ante|bi)(?=.{4})")
+TILDE, SIN_TILDE = re.compile("[áéíóú]"), str.maketrans("áéíóú", "aeiou")
+EN_ES = ("des", "jes", "les", "nes", "res")  # así acaban los plurales de lo que acaba en consonante
 GRUPOS = 4  # de más a menos corriente: las comunes, los verbos comunes, los demás nombres y los demás verbos
 
 
@@ -59,9 +65,28 @@ def con_muchas_rimas(cuantas):
     return [palabra for grupo in comunes.values() if len(grupo) >= cuantas for palabra in grupo]
 
 
+@lru_cache(maxsize=4096)
 def existe(palabra):
-    """¿Está en el diccionario? Los nombres propios, no."""
-    return palabra.lower() in _todas_las_de(como_suena(palabra))
+    """¿Está en el diccionario, o sale de una que está: «dedos», «decirlo», «compruébalo», «imposible»? Los nombres propios, no."""
+    palabra = palabra.lower()
+    return palabra in _todas_las_de(como_suena(palabra)) or any(map(existe, _de_donde_sale(palabra)))
+
+
+def _de_donde_sale(palabra):
+    """Las que podrían ser su raíz. Todas más cortas."""
+    if palabra.endswith("s"):
+        yield palabra[:-1]
+    if palabra[-3:] in EN_ES:  # «lugares», «canciones»
+        yield from (palabra[:-2], re.sub("on$", "ón", palabra[:-2]))
+    if palabra.endswith("mente"):
+        yield from (palabra[:-5], palabra[:-6] + "o")
+    if sufijo := DIMINUTIVO.search(palabra):
+        yield palabra[: sufijo.start()] + sufijo[1]
+    verbo = CON_PRONOMBRE.match(palabra)
+    if verbo and (TILDE.search(verbo[1]) or verbo[1].endswith(("ar", "er", "ir", "ndo"))):  # «porla» no es una palabra
+        yield verbo[1].translate(SIN_TILDE)
+    if prefijo := PREFIJO.match(palabra):
+        yield palabra[prefijo.end() :]
 
 
 @lru_cache(maxsize=512)

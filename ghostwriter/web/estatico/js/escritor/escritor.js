@@ -232,9 +232,25 @@ const EMPEZAR = {
     ...EN_PROSA,
     porParte: 'Palabras de cada una, más o menos (unas 130 por minuto)',
   },
+  articulo: {
+    pregunta: 'Primero, de qué va y para quién es. Después, lo que sabes tú: nombres, fechas, cantidades',
+    ejemplo:
+      'Por ejemplo: Un artículo para el blog de mi bar, sobre por qué cerramos los lunes. Lo llevamos mi mujer y yo desde ' +
+      '2011. En 2023 el médico le dijo que parara.',
+    ...EN_PROSA,
+    elPlan: 'Qué explica cada parte y qué datos tuyos lleva. Lo cambias a tu gusto.',
+  },
+  manual: {
+    pregunta: 'Primero, qué se va a hacer y para quién es. Después, lo que sabes tú: medidas, materiales, avisos',
+    ejemplo:
+      'Por ejemplo: Cómo montar un gallinero para cuatro gallinas, para alguien que no lo ha hecho nunca. El patio mide 6 ' +
+      'por 4 metros. Hay zorros en la zona.',
+    ...EN_PROSA,
+    elPlan: 'Qué se hace en cada parte y qué datos tuyos lleva. Lo cambias a tu gusto.',
+  },
   prosa: {
     pregunta: 'De qué va, para quién es y lo que sabes tú: nombres, fechas, cantidades',
-    ejemplo: 'Por ejemplo: Cómo cambiar un enchufe viejo en casa, para alguien que no lo ha hecho nunca.',
+    ejemplo: 'Por ejemplo: Una carta a los vecinos para avisarles de que el sábado cortan el agua de 9 a 14.',
     ...EN_PROSA,
   },
 };
@@ -288,6 +304,23 @@ function cuanto(pregunta, { es, de, a }, elegido, alElegir) {
   return [el('label', {}, pregunta, numero)];
 }
 
+/** Con un solo modelo no hay nada que elegir. */
+const quienEscribe = (escriben) =>
+  escriben.length < 2
+    ? []
+    : [
+        el(
+          'label',
+          {},
+          'Quién escribe',
+          el(
+            'select',
+            { onchange: (evento) => ajustar({ modelo: evento.target.value }) },
+            ...escriben.map(({ modelo, dice, este }) => el('option', { value: modelo, selected: este }, dice)),
+          ),
+        ),
+      ];
+
 function losAjustes() {
   const { ajustes, cuanto: caben } = mesa.va,
     { porParte, largo } = preguntas();
@@ -305,6 +338,7 @@ function losAjustes() {
         ),
       ),
     ),
+    ...quienEscribe(mesa.va.escriben),
   ];
 }
 
@@ -392,6 +426,8 @@ function laHoja() {
   return [...loQueFallo(), ...loQueToca];
 }
 
+const DE_UN_ARTICULO = 'Qué cambiarías: «empieza por lo que pasó», «no expliques lo que ya se sabe»…';
+const DE_UN_MANUAL = 'Qué cambiarías: «las herramientas, al principio», «en menos pasos»…';
 const PLANES = {
   novela: () => pintarPlan(mesa.va.plan, mesa.cambios, acciones),
   relato: () => pintarPlan(mesa.va.plan, mesa.cambios, acciones, { conCapitulos: false }),
@@ -412,6 +448,8 @@ const PLANES = {
     pintarPlanRepartido(mesa.va.plan, mesa.cambios, acciones, {
       ejemplo: 'Qué cambiarías: «empieza por el resultado», «en dos bloques»…',
     }),
+  articulo: () => pintarPlanRepartido(mesa.va.plan, mesa.cambios, acciones, { ejemplo: DE_UN_ARTICULO }),
+  manual: () => pintarPlanRepartido(mesa.va.plan, mesa.cambios, acciones, { ejemplo: DE_UN_MANUAL }),
   prosa: () => pintarPlanDeProsa(mesa.va.plan, mesa.cambios, acciones),
 };
 const elPlan = () => segunGenero(PLANES)();

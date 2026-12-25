@@ -58,7 +58,7 @@ def _lo_que_falta(historia, md, leido):
     fichas = " ".join(f"{papel} {firmante.quien}" for papel, firmante in historia.firmantes.items())
     for dato, hecho in historia.aportado:
         texto = de_cada_una.get(hecho.escena, "")
-        if not texto.strip() or dato.startswith(los_datos.COMPROBADO):
+        if not texto.strip() or dato.startswith(los_datos.NO_SE_CUENTAN):
             continue
         for trozo in sin_contar(dato, f"{texto} {fichas}"):
             if not los_datos.tiene_algo(trozo):  # eso ya lo dice `los_datos`

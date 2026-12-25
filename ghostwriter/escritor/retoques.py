@@ -7,6 +7,7 @@ import re
 from ghostwriter.arnes.texto import ESTRUCTURA
 from ghostwriter.lenguaje import frases
 from ghostwriter.manuscrito.dialogos import COMO, NOMBRE
+from ghostwriter.revision import estilo
 
 FIN_DE_FRASE = re.compile(r"(?<=[.!?…])\s+(?=[¿¡«\"A-ZÁÉÍÓÚÑ]|—\s*[¿¡«\"A-ZÁÉÍÓÚÑ])")  # «—¿Qué? —dijo» es una
 NUMERO_DE_PASO = re.compile(r"\d{1,2}[.)]")
@@ -27,6 +28,8 @@ DICE_ALGO = re.compile(
 EXPLICA = re.compile(  # «, a quienes…», «, la cual…»
     r"\s*(?:(?:a|de|con|en|por|para)\s+)?(?:l[ao]s?\s+|el\s+)?(?:que|quien(?:es)?|cual(?:es)?|cuy[oa]s?|donde)\b", re.I
 )
+SIN_SINONIMOS = ". No la cambies por otra que no sea exacta: junta las dos frases, o quítala donde se entienda"
+VARIOS_PASOS = 3  # líneas seguidas: con menos puede ser otra cosa
 COPIA = 8  # palabras seguidas iguales: ya no es casualidad
 A_MEDIAS = 4  # letras: con menos, «mar» sería un trozo de «marea»
 NO_ACABAN_ASI = "bcfghkmpqtv"  # las palabras en español
@@ -80,6 +83,25 @@ def numerar(texto):
             lineas[i] = f"{va}. {linea[paso.end() :]}"
         seguido = bool(paso) or (seguido and not linea.strip())
     return "\n".join(lineas)
+
+
+def en_pasos(texto):
+    """Con su número delante, si el modelo ha puesto cada paso en su línea y se lo ha dejado. Un párrafo no es un paso."""
+    if any(DE_LISTA.match(linea.strip()) for linea in texto.split("\n")):
+        return texto
+    trozos = texto.split("\n\n")
+    for i, trozo in enumerate(trozos):
+        lineas = [linea.strip() for linea in trozo.split("\n") if linea.strip()]
+        if len(lineas) >= VARIOS_PASOS:
+            trozos[i] = "\n".join(f"{n}. {linea}" for n, linea in enumerate(lineas, 1))
+    return "\n\n".join(trozos)
+
+
+def sin_su_numero(texto, parte):
+    """Sin el número de la parte, si el modelo la empieza con él: en la 3, «3. Los zorros…», y no hay más pasos."""
+    pasos = [linea for linea in texto.split("\n") if DE_PASO.match(linea)]
+    suyo = re.compile(rf"{re.escape(str(parte))}[.)]\s+")
+    return suyo.sub("", texto, count=1) if len(pasos) == 1 and suyo.match(texto) else texto
 
 
 def sin_ecos(prosa):
@@ -249,7 +271,9 @@ def para_el_modelo(hallazgo, historia):
     elif tipo == "auditor" and hecho:
         falta = frases.de_linea(hecho[1], historia)
         motivo, cita = f"La escena tiene que contar esto y no queda claro: {falta}.", None
-    return {"motivo": motivo, "cita": cita}
+    elif tipo == "repetición":  # si no, la piedra acaba siendo «el mineral», y la atracción, «el magnetismo»
+        motivo += SIN_SINONIMOS
+    return {"motivo": motivo, "cita": cita, "se_queda": tipo in estilo.COMPROBACIONES}
 
 
 def limpiar_prosa(texto):

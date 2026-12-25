@@ -65,8 +65,8 @@ class Hueco:
 
 class TallerDelVerso:
     def __init__(self, modelo, azar, papel):
-        """`papel`: quién es el modelo y cómo son sus versos."""
-        self.modelo, self.azar, self.papel = modelo, random.Random(azar), papel
+        """`papel`: quién es el modelo y cómo son sus versos. `bastan`: con cuántos buenos deja de pedir."""
+        self.modelo, self.azar, self.papel, self.bastan = modelo, random.Random(azar), papel, BASTAN
 
     def hacer(self, hueco):
         """El mejor verso que encuentra para ese hueco. Si ninguno cumple, el que menos falla."""
@@ -78,7 +78,7 @@ class TallerDelVerso:
         for intento in range(INTENTOS):
             final = finales[intento % len(finales)] if finales else None
             verso = self._proponer(hueco, pedido, final)
-            if not verso or _solo_palabras(verso) in vistos or not _se_lee(verso, conocidas):
+            if not verso or _solo_palabras(verso) in vistos or not se_lee(verso, conocidas):
                 continue
             vistos.add(_solo_palabras(verso))
             medido, licencia = ajustar(verso, hueco.silabas)
@@ -87,7 +87,7 @@ class TallerDelVerso:
                 continue
             se_dice = _concuerda(verso) and self.modelo.bien_dicho(verso)
             (buenos if se_dice else raros).append((_lo_que_repite(verso, hueco) + bool(licencia), verso))
-            if sum(not pega for pega, _ in buenos) >= BASTAN:
+            if sum(not pega for pega, _ in buenos) >= self.bastan:
                 break
         if buenos or raros:
             return self._elegir(hueco, buenos or raros)
@@ -185,7 +185,7 @@ def _ultima(verso):
     return PALABRA.findall(verso)[-1].lower()
 
 
-def _se_lee(verso, conocidas):
+def se_lee(verso, conocidas):
     """Todas sus palabras existen, o ya estaban en lo que ha contado el autor. Al modelo se le pegan: «porla ventana»."""
     dichas = PALABRA.findall(verso)
     return bool(dichas) and all(
