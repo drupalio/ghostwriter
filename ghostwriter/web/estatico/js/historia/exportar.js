@@ -65,6 +65,7 @@ const QUE_LLEVA = {
   relato: 'el texto seguido. Sin anotaciones ni notas.',
   ensayo: 'bibliografía. Cada cita enlaza con su nota.',
   poema: 'un poema detrás de otro. Cada verso, en su línea.',
+  prosa: 'el texto seguido. Los huecos entre corchetes salen tal cual.',
 };
 
 const avisoDeImagenes = (cuantas) =>

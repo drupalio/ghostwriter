@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from ghostwriter.manuscrito import anotaciones
+from ghostwriter.manuscrito import anotaciones, partes
 
 PALABRA = re.compile(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+")
 
@@ -14,6 +14,11 @@ def prosa(texto):
     t = anotaciones.limpiar(texto)
     t = re.sub(r"^\s*(#.*|\*\s*\*\s*\*|\*\*[^*\s]+\.\*\*)\s*$", "", t, flags=re.M)
     return re.sub(r"\*\*[^*\s]+\.\*\*\s*", "", t)
+
+
+def sin_listas(texto):
+    """Lo que va de corrido: en unos ingredientes o en unos pasos se repiten las cosas, y no es un descuido."""
+    return "\n".join(linea for linea in texto.split("\n") if not partes.LISTA.match(linea))
 
 
 def narracion(texto):

@@ -9,11 +9,9 @@ from ghostwriter.lenguaje import lectura
 
 NUMEROS = lista({"type": "integer"})
 ELEGIDAS = obj(frases=NUMEROS)
-PLAN = obj(
-    titulo=TXT,
-    tesis=TXT,
-    secciones=lista(obj(titulo=TXT, que_cuenta=TXT, ideas=lista(obj(idea=TXT, notas=NUMEROS)))),
-)
+SECCIONES = lista(obj(titulo=TXT, que_cuenta=TXT, ideas=lista(obj(idea=TXT, notas=NUMEROS))))
+PLAN = obj(titulo=TXT, tesis=TXT, secciones=SECCIONES)
+PLAN_DE_INFORME = obj(titulo=TXT, secciones=SECCIONES)
 EJEMPLO = {
     "titulo": "La biblioteca que nadie cierra",
     "tesis": "Abrir la biblioteca por la noche cuesta menos que mantener las salas de estudio de los barrios",
@@ -42,22 +40,34 @@ números de las que servirían de prueba en ese ensayo: datos, cifras, hechos, d
 - Fuera títulos, índices, saludos y frases que solo anuncian lo que viene.
 - Como mucho {cuantas}, de la más útil a la menos. Si el trozo no tiene que ver con el tema, ninguna.
 Devuelve JSON: {{"frases": [números]}}."""
-PLANEA = f"""Eres un ensayista que planea un texto para escribirlo después sección a sección. Te dan el tema y unas notas
-numeradas, copiadas de los documentos del autor. Devuelve el plan en JSON. Un comprobador lo revisará; cumple estas reglas:
-- «tesis»: lo que el texto defiende, en una frase que alguien podría discutir. No «este ensayo trata de…».
-- «secciones»: en el orden que convence. La primera plantea el problema; la última dice qué se sigue de todo lo anterior.
-- «que_cuenta»: dos o tres frases con lo que explica la sección.
+EJEMPLO_DE_INFORME = {clave: valor for clave, valor in EJEMPLO.items() if clave != "tesis"}
+DE_LAS_SECCIONES = """- «que_cuenta»: dos o tres frases con lo que explica la sección.
 - «ideas»: una o dos por sección. Cada idea es una afirmación entera que la sección demuestra, no un tema.
 - «notas»: los números de las notas que demuestran esa idea. Solo las que la dicen de verdad: léelas antes de ponerlas.
   La idea no puede decir más que sus notas: si las notas dan un precio, no demuestran que algo sea «más rentable».
 - Reparte las notas: cada sección lleva al menos dos, y mejor si salen de documentos distintos.
 - Una idea que no está en ninguna nota es una opinión: lleva «notas» vacía. Casi todas tienen que llevar notas.
-{{reglas}}
+{reglas}
 
 Ejemplo de la forma (las notas de ese ejemplo no son las tuyas):
-{json.dumps(EJEMPLO, ensure_ascii=False)}"""
-ESCRIBE = """Eres un ensayista que escribe en español una sección de un ensayo o informe. Devuelve SOLO los párrafos de la
-sección: sin título, sin listas, sin notas al final, sin comentarios y sin Markdown.
+"""
+PLANEA = f"""Eres un ensayista que planea un texto para escribirlo después sección a sección. Te dan el tema y unas notas
+numeradas, copiadas de los documentos del autor. Devuelve el plan en JSON. Un comprobador lo revisará; cumple estas reglas:
+- «tesis»: lo que el texto defiende, en una frase que alguien podría discutir. No «este ensayo trata de…».
+- «secciones»: en el orden que convence. La primera plantea el problema; la última dice qué se sigue de todo lo anterior.
+{DE_LAS_SECCIONES}{json.dumps(EJEMPLO, ensure_ascii=False)}"""
+PLANEA_UN_INFORME = f"""Eres un analista que planea {{clase}} para escribirlo después sección a sección. Te dan el encargo y
+unas notas numeradas, copiadas de los documentos del autor. Devuelve el plan en JSON. Un comprobador lo revisará; cumple
+estas reglas:
+- «secciones»: cada una responde a una parte del encargo. Se informa de lo que dicen los documentos, también de lo que no
+  gusta: no se defiende ninguna postura.
+{DE_LAS_SECCIONES}{json.dumps(EJEMPLO_DE_INFORME, ensure_ascii=False)}"""
+ESCRIBE = """Eres un ensayista que escribe en español una sección de {clase}. Devuelve SOLO los párrafos de la sección: sin
+título, sin listas, sin notas al final, sin comentarios y sin Markdown.
+{reglas}"""
+ESCRIBE_UN_INFORME = """Eres un analista que escribe en español una sección de {clase}. Devuelve SOLO los párrafos de la
+sección: sin título, sin listas, sin notas al final, sin comentarios y sin Markdown. Cuenta lo que dicen las pruebas; si te
+piden una recomendación, di de cuál de ellas sale.
 {reglas}"""
 CONSERVA = "lo que sostiene, las pruebas y sus números entre corchetes"
 

@@ -7,11 +7,21 @@ etiqueta, y hay una prueba que no la deja pasar.
 from __future__ import annotations
 
 from ghostwriter.catalogo import reglas
-from ghostwriter.catalogo.piezas import Capacidad, Catalogo, Clase, Entre
+from ghostwriter.catalogo.piezas import (
+    ARGUMENTAR,
+    CITAR,
+    DIALOGAR,
+    INFORMAR,
+    NARRAR,
+    VERSIFICAR,
+    Capacidad,
+    Catalogo,
+    Clase,
+    Entre,
+)
 from ghostwriter.catalogo.subgeneros import SUBGENEROS
 from ghostwriter.verso.formas import FORMAS
 
-NARRAR, DIALOGAR, CITAR, ARGUMENTAR, VERSIFICAR = "narrar", "dialogar", "citar", "argumentar", "versificar"
 CAPACIDADES = (
     Capacidad(  # personajes, lugares y secretos que no se contradicen
         NARRAR,
@@ -41,6 +51,7 @@ CAPACIDADES = (
         ),
     ),
     Capacidad(ARGUMENTAR, (reglas.UN_PARRAFO_POR_IDEA, reglas.POR_QUE_LO_PRUEBA, reglas.QUE_SE_SIGA)),
+    Capacidad(INFORMAR, (reglas.TUS_DATOS,)),  # con los datos que da el autor: que no falten ni aparezcan otros
     Capacidad(VERSIFICAR),  # versos con su medida y su rima: eso no se le dice al modelo, lo mide el programa
 )
 EN_TERCERA = {"voz": "en tercera persona y en pasado, salvo que la idea del libro pida otra cosa"}
@@ -55,13 +66,36 @@ CLASES = (
     ),
     Clase("literario", "Literario", "texto", "Cuenta, imagina o expresa.", reglas=(reglas.SE_NOTA,), agrupa=True),
     Clase(
+        "no-ficcion",
+        "No ficción",
+        "texto",
+        "Habla de cosas reales.",
+        agrupa=True,
+        reglas=(reglas.AL_GRANO, reglas.SIN_CONTRADECIRSE),
+    ),
+    Clase(
         "academico",
         "Académico",
-        "texto",
+        "no-ficcion",
         "Estudia algo y lo demuestra con fuentes.",
         usa=(CITAR,),
         agrupa=True,
-        reglas=(reglas.AL_GRANO, reglas.SIN_CONTRADECIRSE),
+    ),
+    Clase(
+        "profesional",
+        "Profesional",
+        "no-ficcion",
+        "Sirve para que alguien haga algo o decida algo.",
+        agrupa=True,
+        reglas=(reglas.PARA_QUIEN_LEE,),
+    ),
+    Clase(
+        "periodistico",
+        "Periodístico",
+        "no-ficcion",
+        "Se publica para que lo lea mucha gente.",
+        agrupa=True,
+        reglas=(reglas.ENGANCHA,),
     ),
     Clase(
         "novela",
@@ -87,12 +121,60 @@ CLASES = (
     ),
     Clase(
         "ensayo",
-        "Ensayo o informe",
+        "Ensayo",
         "academico",
         "Defiende algo con tus documentos. Vigila que cada cita y cada dato tengan su fuente.",
         usa=(ARGUMENTAR,),
-        es="un ensayo o informe",
+        es="un ensayo",
         parte=("sección", "secciones"),
+    ),
+    Clase(
+        "informe",
+        "Informe",
+        "profesional",
+        "Cuenta lo que dicen tus documentos, y qué se concluye. Vigila que cada dato tenga su fuente.",
+        usa=(CITAR,),
+        valores={"partes": 4},
+        reglas=(reglas.DEL_ENCARGO_A_LAS_CONCLUSIONES, reglas.LO_IMPORTANTE_PRIMERO),
+        es="un informe",
+        parte=("sección", "secciones"),
+    ),
+    Clase(
+        "carta",
+        "Carta o correo",
+        "profesional",
+        "Una carta, un correo, una reclamación. Vigila que no se invente ningún dato: lo que falte, lo deja en blanco.",
+        usa=(INFORMAR,),
+        valores={"voz": "en primera persona: habla quien firma", "registro": "formal, de usted", "palabras": 250},
+        fija={"partes": Entre(1, 1)},
+        reglas=(reglas.DE_PRINCIPIO_A_FIN, reglas.LO_PRIMERO_A_QUE_VIENE, reglas.DEJA_EL_HUECO),
+        es="una carta",
+        parte=("carta", "cartas"),
+        con_titulo=False,
+    ),
+    Clase(
+        "manual",
+        "Manual o instrucciones",
+        "profesional",
+        "Cómo se hace algo, paso a paso. La IA propone los pasos y las medidas, y te pide que los compruebes.",
+        usa=(INFORMAR,),
+        valores={"voz": "de tú, a quien lo va a hacer", "partes": 4, "palabras": 150},
+        reglas=(reglas.PASO_A_PASO, reglas.PROPON_MEDIDAS, reglas.EL_PELIGRO_ANTES, reglas.EN_EL_ORDEN),
+        es="un manual",
+        parte=("apartado", "apartados"),
+        masculino=True,
+    ),
+    Clase(
+        "articulo",
+        "Artículo",
+        "periodistico",
+        "Para un blog, una revista o un periódico. Vigila que no salgan cifras ni nombres que tú no hayas dado.",
+        usa=(INFORMAR,),
+        valores={"partes": 3, "palabras": 250},
+        reglas=(reglas.SIN_DATOS_NUEVOS,),
+        es="un artículo",
+        parte=("apartado", "apartados"),
+        masculino=True,
     ),
     Clase(
         "poema",

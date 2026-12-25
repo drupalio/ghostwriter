@@ -138,6 +138,7 @@ class Historia:
     valores: list = field(default_factory=list)  # (propiedad, de quién, valor, porque, es un cambio, hecho)
     leyes: list = field(default_factory=list)  # Ley
     identidades: list = field(default_factory=list)  # (a, b, hecho): eran la misma persona, y se descubre ahí
+    aportado: list = field(default_factory=list)  # (texto, hecho): los datos que da el autor de una carta o un manual
     tesis: str | None = None  # lo que defiende un ensayo
     fuentes: dict = field(default_factory=dict)  # nombre -> Fuente
     notas: dict = field(default_factory=dict)  # nombre -> Nota

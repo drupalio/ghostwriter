@@ -3,8 +3,9 @@
 Tú escribes la historia. El fantasma vigila que no se contradiga.
 
 Vale para una novela, un cuento, una fábula o un microrrelato. También para un [ensayo o un informe](#ensayos-e-informes),
-donde vigila que cada cita y cada dato salgan de tus documentos, y para un [poema](#poemas), donde cuenta las sílabas y te
-busca rimas.
+donde vigila que cada cita y cada dato salgan de tus documentos; para una [carta, un manual o un
+artículo](#cartas-manuales-y-artículos), donde vigila que no se invente datos tuyos; y para un [poema](#poemas), donde cuenta las
+sílabas y te busca rimas.
 
 ## Instalar en un Mac
 
@@ -134,10 +135,10 @@ modelo de este tamaño, lo que sale es un primer borrador: coherente, pero de pr
 
 ### Ensayos e informes
 
-En **Nueva…**, elige «Ensayo o informe» y añade tus documentos: Word, PDF o texto. Se copian en la carpeta `fuentes`, junto a
+En **Nueva…**, elige «Ensayo», si defiendes algo, o «Informe», si cuentas lo que hay. Añade tus documentos: Word, PDF o texto. Se copian en la carpeta `fuentes`, junto a
 tu ensayo, y no salen de tu equipo. Quedan cuatro pestañas: **Escribir · Escribir con IA · Secciones · Fuentes**.
 
-1. **Fuentes.** Escribe qué quieres demostrar. Selecciona una frase de un documento y pulsa «Copiar como nota»: esa frase es lo
+1. **Fuentes.** En un ensayo, escribe qué quieres demostrar. Selecciona una frase de un documento y pulsa «Copiar como nota»: esa frase es lo
    que podrás citar. Con las notas apoyas las ideas que sostienen el ensayo.
 2. **Escribir.** Pon el cursor en una frase y pulsa, a la derecha, la nota que la respalda. Si es cosa tuya, «Lo digo yo».
 3. **Escribir con IA.** Igual que con una novela: cuentas la idea, apruebas el plan y apruebas cada sección. La IA subraya tus
@@ -156,6 +157,24 @@ si tus documentos dicen la verdad. Para leer un PDF fuera de un Mac hace falta `
 
 En un Mac con chip de Apple, el plan de un ensayo con tres documentos cortos tarda entre uno y cinco minutos: los lee, y si
 algo no cuadra lo vuelve a pensar. Con documentos largos tarda más.
+
+### Cartas, manuales y artículos
+
+En **Nueva…**, elige «Carta o correo», «Manual o instrucciones» o «Artículo», y su tipo: reclamación, solicitud, correo, receta,
+artículo de opinión… Quedan tres pestañas: **Escribir · Escribir con IA** y la de sus partes.
+
+- **Tus datos.** Nombres, fechas, cantidades: lo único que la IA puede dar por cierto. Salen de lo que cuentas en la idea, y añades o
+  quitas los que quieras a la derecha del texto.
+- **En una carta**, lo que falte sale entre corchetes, `[número de contrato]`. En la pestaña **Cartas**, «Rellenar…» lo pone en su sitio.
+  Si sale una cifra, un nombre o una fecha que no has dado, te avisa; si es verdad, pulsa «Es correcto».
+- **En un manual o una receta**, la IA propone los pasos y las medidas, y te pide que los compruebes. **Hazlo de verdad**: el modelo no sabe
+  de electricidad ni de cocina. En las pruebas escribió instrucciones para cambiar un enchufe que eran peligrosas, y muy seguro de sí.
+- **En un artículo**, avisa de las cifras, las fechas y los nombres que no son tuyos. Lo demás que dé por cierto te lo señala para que lo compruebes.
+
+Lo que se comprueba sin IA son las cifras, las fechas («en septiembre», «el curso anterior»), los nombres, las direcciones y los huecos.
+Lo demás que se dé por cierto («desde hace varios años») lo mira la IA, y se le escapan cosas: lee la carta antes de mandarla.
+
+Una carta tarda alrededor de un minuto. Al exportarla, cada renglón va en su sitio y su título no sale: es solo para ti.
 
 ### Poemas
 
@@ -650,7 +669,7 @@ Antes de las escenas:
 
 | Línea | Significado |
 |---|---|
-| `genero terror` | Qué clase de texto es: `novela`, `relato`, `ensayo`, `poema` o [uno de sus tipos](GENEROS.md#de-lo-general-a-lo-particular). Va en la primera línea; sin ella, es una novela. Las órdenes de un ensayo y de un poema están en [GENEROS.md](GENEROS.md#el-lenguaje-de-un-ensayo) |
+| `genero terror` | Qué clase de texto es: `novela`, `relato`, `ensayo`, `informe`, `carta`, `manual`, `articulo`, `poema` o [uno de sus tipos](GENEROS.md#de-lo-general-a-lo-particular). Va en la primera línea; sin ella, es una novela. Las órdenes de los que no son novelas están en [GENEROS.md](GENEROS.md#el-lenguaje-de-un-ensayo) |
 | `pide tono "irónico"` | Cómo quieres el texto: `tono`, `voz`, `estilo`, `registro`, `proposito`, `palabras`… Dentro de una escena, solo para ella |
 | `historia "título"` · `manuscrito "valdemora.md"` | Título y texto donde se buscan las citas |
 | `personaje Marta [nace 1992-05-02]` | La fecha puede ser año, mes o día, o aproximada: `nace hacia 1992` |

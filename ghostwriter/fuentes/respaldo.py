@@ -12,15 +12,14 @@ import re
 from ghostwriter.fuentes import cifras, documentos, literal
 from ghostwriter.lenguaje import sintaxis
 from ghostwriter.lenguaje.modelo import ErrorGhost
-from ghostwriter.manuscrito import anotaciones, partes, prosa
-from ghostwriter.manuscrito.avisos import Aviso
+from ghostwriter.manuscrito import anotaciones, partes
+from ghostwriter.manuscrito.avisos import Aviso, en_que_frase, sitio
 
 # FALSO: no es verdad que lo diga. SIN_FUENTE: no se sabe quién lo dice. SUELTO: sobra o falta algo.
 FALSO, SIN_FUENTE, SUELTO = "falso", "sin_fuente", "suelto"
 ENTRE_COMILLAS = re.compile(r"«([^»]+)»|“([^”]+)”|\"([^\"\n]+)\"")
 DE_CITA = 5  # palabras: unas comillas más cortas suelen ser un título o una palabra dicha con retintín
 ANOTADO = re.compile(r"\[\[\s*(cita|propio)\b([^\]]*)\]\]")
-NO_ES_TEXTO = re.compile(r"(?m)^[ \t]*(#.*|::.*|\*\*\d+\.\*\*|\d+[.)](?=\s)|!\[[^\]]*\]\([^)]*\))")
 
 
 def comprobar(historia, md, carpeta):
@@ -67,7 +66,7 @@ class _Respaldo:
                 )  # fmt: skip
 
     def _de_las_ideas(self):
-        if self.historia.ideas and not self.historia.tesis:
+        if self.historia.genero.defiende and self.historia.ideas and not self.historia.tesis:
             yield Aviso(SUELTO, "Falta la tesis: qué defiende el texto")
         usadas = set()
         for parte in self.historia.escenas.values():
@@ -105,13 +104,13 @@ class _Parrafo:
                 nombres = [pieza for pieza, _ in sintaxis.trocear(m[2])]
                 self.notas += [respaldo.historia.notas[n] for n in nombres if n in respaldo.historia.notas]
         # lo que no lee el lector, en blanco: así las posiciones siguen valiendo
-        self.texto = NO_ES_TEXTO.sub(_en_blanco, anotaciones.EN_FRASE.sub(_en_blanco, escrito))
+        self.texto = anotaciones.en_blanco(escrito)
 
     def avisos(self):
         if self.propio:
             return
         yield from self._comillas()
-        fuera = ENTRE_COMILLAS.sub(lambda m: _en_blanco(m) if _es_cita(m) else m[0], self.texto)
+        fuera = ENTRE_COMILLAS.sub(lambda m: anotaciones.tapar(m) if _es_cita(m) else m[0], self.texto)
         halladas = cifras.en(fuera)
         if self.notas:
             yield from self._cifras_citadas(halladas)
@@ -152,31 +151,12 @@ class _Parrafo:
 
     def _aviso(self, clase, motivo, donde):
         desde, hasta = donde.span() if isinstance(donde, re.Match) else (donde.desde, donde.hasta)
-        return Aviso(clase, motivo, [], self.parte, self._frase(desde), self._sitio(desde, hasta))
-
-    def _frase(self, posicion):
-        """La frase del párrafo en la que está algo."""
-        pasado = 0
-        limpio = " ".join(self.texto.split())
-        antes = len(" ".join(self.texto[:posicion].split()))
-        for frase in prosa.frases(limpio):
-            pasado = limpio.find(frase, pasado) + len(frase)
-            if antes < pasado:
-                return re.sub(r"\s+([.,;:])", r"\1", frase)
-        return limpio
-
-    def _sitio(self, desde, hasta):
-        md, desde, hasta = self.respaldo.md, self.inicio + desde, self.inicio + hasta
-        principio = md.rfind("\n", 0, desde) + 1
-        return md.count("\n", 0, desde) + 1, desde - principio, hasta - principio
+        donde = sitio(self.respaldo.md, self.inicio + desde, self.inicio + hasta)
+        return Aviso(clase, motivo, [], self.parte, en_que_frase(self.texto, desde), donde)
 
 
 def _es_cita(m):
     return len((m[1] or m[2] or m[3]).split()) >= DE_CITA
-
-
-def _en_blanco(m):
-    return re.sub(r"[^\n]", " ", m[0])
 
 
 def _nombres(nombres):

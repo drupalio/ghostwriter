@@ -175,7 +175,13 @@ def _en_verso(historia, md):
 
 
 def _se_parece(genero):
-    return {"novela": genero.cuenta, "ensayo": genero.argumenta, "poema": genero.versifica}
+    return {
+        "novela": genero.cuenta,
+        "ensayo": genero.argumenta,
+        "poema": genero.versifica,
+        "prosa": genero.informa,
+        "por-partes": not genero.de_una_pieza,
+    }
 
 
 def _genero(genero):
@@ -191,5 +197,6 @@ def _genero(genero):
         "masculino": generos.AL_MASCULINO if genero.masculino else None,
         "cuenta": genero.cuenta,
         "argumenta": genero.argumenta,
+        "defiende": genero.defiende,
         "versifica": genero.versifica,
     }

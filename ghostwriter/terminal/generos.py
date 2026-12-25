@@ -51,7 +51,7 @@ def proponer(cuenta):
         print(f"Todavía no sé escribir {propuesta['aun_no']}.")
         return 1
     if not propuesta["clase"]:
-        print("No me queda claro qué quieres: ¿un cuento, un poema, un ensayo?")
+        print("No me queda claro qué quieres: ¿un cuento, una carta, un ensayo?")
         return 1
     suyo = propuesta["segun"][propuesta["clase"]]
     print(f"Te propongo {propuesta['es']}.")

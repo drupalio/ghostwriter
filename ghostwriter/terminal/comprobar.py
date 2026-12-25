@@ -117,7 +117,8 @@ def revisar(libro, _opciones):
 def revisar_texto(libro):
     """Lo que su género comprueba en el texto. Falla si algo está mal; lo que solo falta no cuenta."""
     historia, mal = libro.historia, 0
-    for aviso in avisos.comprobar(historia, libro.prosa() if libro.manuscrito else "", libro.ruta.parent):
+    todos = avisos.comprobar(historia, libro.prosa() if libro.manuscrito else "", libro.ruta.parent)
+    for aviso in todos:
         clase, donde = avisos.CLASES[aviso.clase], ""
         mal += clase.como == "choque"
         if aviso.sitio:
@@ -128,11 +129,19 @@ def revisar_texto(libro):
         print(f"{MARCAS[clase.como]} {donde}[{clase.nombre.lower()}] {historia.genero.decir(aviso.motivo)}\n{frase}")
     if mal:
         print(f"{mal} por corregir")
-    elif historia.genero.argumenta:
-        print("Todo lo que se cita está en los documentos. Que lo apoye de verdad, léelo tú.")
     else:
-        print("Cada verso cumple su forma. Que el poema sea bueno, léelo tú.")
+        print(_nada_mal(historia.genero, todos))
     return 1 if mal else 0
+
+
+def _nada_mal(genero, pendientes):
+    if genero.versifica:
+        return "Cada verso cumple su forma. Que el poema sea bueno, léelo tú."
+    if genero.argumenta:
+        return "Todo lo que se cita está en los documentos. Que lo apoye de verdad, léelo tú."
+    if pendientes:
+        return "Lo de arriba solo lo puedes resolver tú, y conviene hacerlo antes de darlo por bueno."
+    return "Los nombres y las cifras son los que has dado. Que diga lo que quieres decir, léelo tú."
 
 
 def mostrar_hecho(libro, hecho):

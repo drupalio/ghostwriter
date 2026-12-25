@@ -1,7 +1,8 @@
-/** El plan de un ensayo: qué defiende y, sección a sección, con qué ideas y qué frase de los documentos las respalda. */
+/** El plan de un ensayo o un informe: qué defiende (un informe, nada) y, sección a sección, con qué ideas y qué frase de los documentos las respalda. */
 
 import { el } from '../base/dom.js';
 import { estado } from '../base/estado.js';
+import { defiende } from '../base/genero.js';
 import { campo, confirmarDescarte, losProblemas, pieDeDecidir } from './decidir.js';
 
 /** `notas`: las frases de los documentos entre las que ha elegido la IA; el plan las nombra por su puesto en la lista. */
@@ -15,12 +16,11 @@ export function pintarPlanDeEnsayo({ plan, problemas, dudas }, notas, cambios, {
       el(
         'p',
         { class: 'es-nota' },
-        'Lee y corrige lo que quieras. Al aprobarlo, sus secciones y notas pasan a tu ensayo.',
+        'Lee y corrige lo que quieras. Al aprobarlo, sus secciones y notas pasan a tu texto.',
       ),
       ...losProblemas(problemas),
       ...lasDudas(dudas),
-      el('h2', {}, 'Lo que defiende'),
-      estado.historia.tesis ? el('p', {}, estado.historia.tesis) : campo(mio, 'tesis', 'Lo que defiende el ensayo'),
+      ...(defiende() ? laTesis(mio) : []),
       el('h2', {}, 'Las secciones'),
       ...(mio.secciones ?? []).map((seccion, i) => unaSeccion(seccion, i + 1, notas)),
     ),
@@ -35,6 +35,11 @@ export function pintarPlanDeEnsayo({ plan, problemas, dudas }, notas, cambios, {
     }),
   ];
 }
+
+const laTesis = (mio) => [
+  el('h2', {}, 'Lo que defiende'),
+  estado.historia.tesis ? el('p', {}, estado.historia.tesis) : campo(mio, 'tesis', 'Lo que defiende el ensayo'),
+];
 
 const lasDudas = (dudas) =>
   dudas?.length

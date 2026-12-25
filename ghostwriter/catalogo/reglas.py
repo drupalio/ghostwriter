@@ -13,7 +13,7 @@ from ghostwriter.catalogo.piezas import CORTAR, CRITICAR, ESCRIBIR, FRASEAR, PLA
 ALGO_NUEVO = Regla(
     "algo-nuevo", "No repitas la misma idea en dos escenas: que cada parte traiga algo nuevo.", (PLANEAR,)
 )
-SIGUE = Regla("sigue", "Sigue donde acabó la escena anterior, sin repetirla.", (ESCRIBIR,))
+SIGUE = Regla("sigue", "Sigue donde acabó la escena anterior, sin repetir lo que ya dice.", (ESCRIBIR,))
 SIN_MORALEJA = Regla(
     "sin-moraleja",
     "No acabes con una moraleja ni resumiendo la escena.",
@@ -119,7 +119,7 @@ UNA_SOLA_LINEA = Regla(
     (PLANEAR,),
 )
 
-# De lo académico
+# De lo que no es ficción
 
 UN_PARRAFO_POR_IDEA = Regla(
     "un-parrafo-por-idea",
@@ -140,6 +140,95 @@ SIN_CONTRADECIRSE = Regla(
     "Que ninguna frase contradiga a otra.",
     (CRITICAR,),
     falta=("se contradice", "dos frases de la escena no pueden ser ciertas a la vez."),
+)
+
+PARA_QUIEN_LEE = Regla(
+    "para-quien-lee",
+    "Escribe para quien lo va a leer: que sepa enseguida qué pasa, qué se le pide o qué tiene que hacer.",
+    (PLANEAR, ESCRIBIR),
+)
+ENGANCHA = Regla(
+    "engancha",
+    "La primera frase ya cuenta algo concreto que da ganas de seguir. Nada de «en este artículo» ni de empezar por la "
+    "historia del tema.",
+    (ESCRIBIR, CRITICAR),
+    falta=("arranque flojo", "el texto empieza anunciando de qué va a hablar, o con una frase que valdría para todo."),
+)
+
+# Al dar los datos del autor
+
+TUS_DATOS = Regla(
+    "tus-datos",
+    "Pon todos los datos que da el autor, tal cual: los nombres, las fechas, las cantidades.",
+    obliga=True,
+)
+DEJA_EL_HUECO = Regla(
+    "deja-el-hueco",
+    "No inventes ningún dato. Si hace falta un nombre, un número o una fecha que el autor no ha dado, deja el hueco entre "
+    "corchetes diciendo qué va ahí: [número de contrato].",
+    (ESCRIBIR, PULIR, REESCRIBIR),
+    obliga=True,
+)
+SIN_DATOS_NUEVOS = Regla(
+    "sin-datos-nuevos",
+    "No des ninguna cifra, estudio, encuesta, cita ni nombre de experto que no haya dado el autor: di lo mismo sin ellos.",
+    (PLANEAR, ESCRIBIR, PULIR, REESCRIBIR),
+    obliga=True,
+)
+
+# De una carta
+
+DE_PRINCIPIO_A_FIN = Regla(
+    "de-principio-a-fin",
+    "Lleva el saludo en su propia línea al empezar y, al acabar, la despedida y la firma, cada una en la suya.",
+    obliga=True,
+    # sin nombres de ejemplo: con «Hola, Luis:» aquí, una carta a la abuela la firmó Luis
+    molde="La primera línea es el saludo; si no se sabe a quién va, «A quien corresponda:». Al final, la despedida en su línea y, "
+    "debajo, el nombre de quien firma; si no está en los datos, [tu nombre].",
+    se_ve="un saludo y una despedida",
+)
+LO_PRIMERO_A_QUE_VIENE = Regla(
+    "lo-primero-a-que-viene",
+    "El primer párrafo dice para qué se escribe. Después, lo que ha pasado. Al final, qué se espera del otro.",
+    anula=("sigue", "algo-nuevo", "sin-moraleja"),  # una carta es una sola parte, y acaba diciendo lo que pide
+)
+
+# De un manual
+
+PASO_A_PASO = Regla(
+    "paso-a-paso",
+    "Lo que hay que hacer va en pasos numerados, cada uno en su línea: «1. Cierra la llave de paso.» Un paso es una sola "
+    "acción y empieza por el verbo.",
+    (ESCRIBIR, PULIR, REESCRIBIR),
+    obliga=True,
+    molde="Lo que haya que hacer, un paso en cada línea, así:\n1. El primer paso.\n2. El segundo paso.\nEmpieza donde "
+    "acabó la escena anterior: lo que ya está hecho no se vuelve a decir. Una lista con guiones, solo en la escena de "
+    "lo que hace falta tener.",
+)
+PROPON_MEDIDAS = Regla(
+    "propon-medidas",
+    "Da medidas, tiempos y cantidades concretas, aunque no las haya dicho el autor: él las comprobará.",
+)
+EL_PELIGRO_ANTES = Regla("el-peligro-antes", "Si un paso tiene peligro, avísalo antes de ese paso, no después.")
+EN_EL_ORDEN = Regla(
+    "en-el-orden",
+    "Empieza por lo que hace falta tener, sigue en el orden en que se hacen las cosas y acaba con qué hacer si algo sale "
+    "mal.",
+    (PLANEAR,),
+)
+
+# De un informe
+
+DEL_ENCARGO_A_LAS_CONCLUSIONES = Regla(
+    "del-encargo-a-las-conclusiones",
+    "Empieza por qué se ha mirado y para qué, sigue con lo que se ha encontrado y acaba con lo que se concluye y lo que se "
+    "recomienda.",
+    (PLANEAR,),
+)
+LO_IMPORTANTE_PRIMERO = Regla(
+    "lo-importante-primero",
+    "Empieza la escena por lo que se ha encontrado y después da los detalles. Varias cosas del mismo tipo pueden ir en una "
+    "lista, cada una en su línea y con un guion delante.",
 )
 
 # Al citar

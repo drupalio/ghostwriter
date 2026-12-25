@@ -12,7 +12,8 @@ from ghostwriter.lenguaje import instrucciones
 class Problema(NamedTuple):
     motivo: str
     cita: str | None = None  # el trozo del texto donde está, si está en un sitio
-    falta: bool = False  # no está mal: hay que añadir algo al final, y lo demás se queda como está
+    falta: bool = False  # si es algo que tendría que estar y no está
+    al_final: bool = False  # si va detrás de todo: con añadirlo basta, y lo demás se queda como está
 
 
 class Corrector:
@@ -28,7 +29,7 @@ class Corrector:
         """(texto nuevo, cómo): frase a frase si todo lo que hay que arreglar tiene su sitio en el texto (así no se
         estropea lo demás); la escena entera si algo es de toda la escena (un choque, alguien que falta). Antes, lo que
         solo hay que añadir."""
-        faltan = [problema.motivo for problema in problemas if problema.falta]
+        faltan = [problema.motivo for problema in problemas if problema.al_final]
         if faltan:
             return self.completar(mensajes, prosa, faltan[0], semilla), "Completada"
         sitios = [

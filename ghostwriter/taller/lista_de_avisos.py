@@ -91,4 +91,4 @@ class _Redaccion:
             dicho["hechos"] = [
                 {"linea": None, "escena": aviso.parte, "cita": None, "frase": frase, "sitio": aviso.sitio}
             ]
-        return {**dicho, "nombre": clase.nombre}
+        return {**dicho, "nombre": clase.nombre, "que": aviso.clase, "cosas": aviso.cosas}

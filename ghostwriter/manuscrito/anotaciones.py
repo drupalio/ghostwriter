@@ -8,6 +8,7 @@ from ghostwriter.manuscrito import partes
 
 EN_FRASE = re.compile(r"\[\[(.*?)\]\]")
 DE_ESCENA = re.compile(r"(?m)^[ \t]*::(.*)$")
+NO_ES_TEXTO = re.compile(r"(?m)^[ \t]*(#.*|::.*|\*\*\d+\.\*\*|\d+[.)](?=\s)|!\[[^\]]*\]\([^)]*\))")
 FIN_FRASE = re.compile(r"[.!?…][»”\"')]*\s+")
 
 
@@ -18,6 +19,15 @@ def limpiar(md):
     md = re.sub(r"\n[ \t]*(?=\n)", "\n", md)  # la línea de la anotación no deja huecos raros
     md = re.sub(r"\n{3,}", "\n\n", md)
     return EN_FRASE.sub("", md)
+
+
+def en_blanco(md):
+    """El texto con lo que no lee el lector tapado con espacios: así las posiciones siguen valiendo."""
+    return NO_ES_TEXTO.sub(tapar, EN_FRASE.sub(tapar, md))
+
+
+def tapar(m):
+    return re.sub(r"[^\n]", " ", m[0])
 
 
 def _frase(md, inicio, fin):

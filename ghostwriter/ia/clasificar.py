@@ -43,12 +43,17 @@ CON_VARIAS_PALABRAS = {"voz", "proposito"}  # «irónico» puede ser un tono, pe
 NADA = "nada de eso: es el tema, lo que pasa, para quién es, lo largo o la clase de texto"
 # «Contado por el perro», «desde una panadera». Sin esto, el modelo toma por narrador a cualquier personaje
 ALGUIEN_CUENTA = re.compile(r"\b(cont|cuent|narr|desde|voz|habl|persona\b)")
+# Quien empieza así ya ha dicho para qué es el texto, aunque no nombre su clase: «reclamar al gimnasio que…»
+PARA_ALGO = re.compile(
+    r"\W*(?:(?:quiero|quisiera|necesito|tengo que|hay que|para)\s+)?"
+    r"(?:reclamar|quejar|solicitar|pedir|avisar|responder|contestar|agradecer|devolver|explicar|como\s+(?:se\s+)?\w+)"
+)
 TROZOS, PALABRAS = 4, 8  # cuántos señala como mucho, y lo largo que puede ser uno
 ARTICULOS = frozenset("un una unos unas el la los las sea escribe escribeme hazme haz quiero necesito".split())
 SUELTAS = ARTICULOS | frozenset("de que con en y muy algo pero lo".split())
 DE_CLASE = frozenset(
     """texto historia libro cuento relato novela verso versos poema poemas ensayo informe articulo carta trabajo
-    microrrelato fabula leyenda oda elegia soneto""".split()
+    microrrelato fabula leyenda oda elegia soneto correo reclamacion solicitud manual instrucciones receta columna""".split()
 )
 
 
@@ -86,8 +91,8 @@ def _cual(pregunta, cuenta, opciones, modelo):
 
 
 def _nombra_una_clase(cuenta):
-    """«Un haiku de la lluvia» ya lo dice: no hay que preguntárselo al modelo."""
-    return any(_nombra(cuenta, nombre) for nombre in _nombres())
+    """«Un haiku de la lluvia» ya lo dice: no hay que preguntárselo al modelo. «Reclamar al banco», también."""
+    return bool(PARA_ALGO.match(llano(cuenta))) or any(_nombra(cuenta, nombre) for nombre in _nombres())
 
 
 def _nombra(cuenta, nombre):

@@ -145,11 +145,13 @@ def _sitio(hecho):
 
 
 def escenas(nucleo, prosa):
+    decir = nucleo.historia.genero.decir
     return [
         {
             "id": escena.id,
             "numero": numero,
-            "titulo": escena.titulo,
+            # la que solo está en el texto se llama «Escena 1»; en una carta, «Carta 1»
+            "titulo": decir(escena.titulo) if escena.titulo == f"Escena {escena.id}" else escena.titulo,
             "capitulo": escena.capitulo,
             "prosa": prosa.get(escena.id),
             "lugar": escena.lugar[0] if escena.lugar else None,

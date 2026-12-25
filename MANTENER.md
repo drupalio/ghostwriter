@@ -150,6 +150,15 @@ carpeta en `escritor/` con su `Oficio` ([novela](ghostwriter/escritor/novela/__i
 [genero.js](ghostwriter/web/estatico/js/base/genero.js) y [pantalla.js](ghostwriter/web/estatico/js/base/pantalla.js). Lo que falta
 para el siguiente está en [GENEROS.md](GENEROS.md).
 
+Antes de hacer un oficio nuevo, mira si vale el de [escritor/prosa](ghostwriter/escritor/prosa/__init__.py): escribe cualquier texto que
+salga solo de lo que cuenta el autor. La carta, el manual y el artículo son tres clases con reglas distintas y el mismo oficio.
+
+**Que el texto salga con una forma** (pasos numerados, un saludo): el `molde` de su regla, que se le repite al modelo lo último. Si el
+programa puede ver si está, su `se_ve`, con su función en `SE_VE` de [lo_pedido.py](ghostwriter/textos/lo_pedido.py).
+
+**Una comprobación de los datos de una carta o un manual**: en [los_datos.py](ghostwriter/textos/los_datos.py), sin IA; con ella, en
+[auditor_de_datos.py](ghostwriter/revision/auditor_de_datos.py).
+
 **Una comprobación de un ensayo**: en [respaldo.py](ghostwriter/fuentes/respaldo.py), si no necesita IA; si la necesita, solo puede ser un
 aviso, y va en [auditor_de_fuentes.py](ghostwriter/revision/auditor_de_fuentes.py).
 

@@ -14,6 +14,7 @@ import { deEscena, enChoque, escenaDe } from '../historia/datos.js';
 import { mostrarHecho } from '../historia/ir.js';
 import { pos } from '../historia/momento.js';
 import { tareaIA } from '../historia/tareas.js';
+import { tusDatos } from '../historia/tus_datos.js';
 
 export function pintarCentro() {
   const escena = escenaDe(estado.escena),
@@ -36,13 +37,13 @@ export function pintarCentro() {
   if (estado.editando) $('centro').querySelector('.hecho input')?.focus();
 }
 
-/** Una sección de un ensayo, con las ideas que sostiene, o un poema. */
+/** Una sección de un ensayo, con las ideas que sostiene; un poema; o una parte de una carta, con los datos del autor. */
 function pintarParte(parte) {
   if (!parte) return $('centro').replaceChildren(...sinPartes());
   $('centro').replaceChildren(
     el('h1', {}, parte.titulo),
     ...(estado.borrador ? editorDeTexto() : textoDe(parte, [])),
-    ...segunGenero({ ensayo: loQueSostiene, poema: () => [] })(parte),
+    ...segunGenero({ ensayo: loQueSostiene, poema: () => [], prosa: tusDatos })(parte),
   );
 }
 

@@ -2,7 +2,7 @@
 
 import { $, decir, el, icono, plural } from '../base/dom.js';
 import { estado } from '../base/estado.js';
-import { conSuNombre, cuenta, segunGenero } from '../base/genero.js';
+import { conSuNombre, cuenta, porPartes, segunGenero } from '../base/genero.js';
 import { pintar } from '../base/pantalla.js';
 import { capituloNuevo, escenaNueva, renombrarCapitulo } from './organizar.js';
 import { cambiar } from '../historia/cambios.js';
@@ -13,7 +13,7 @@ export function pintarEscenas() {
   const { escenas, origen } = estado.historia,
     sePuedenMover = !origen && escenas.length > 1,
     lista = cuenta() ? [botonDeEscena(null, 'Fichas', 'Personajes, secretos, hilos…')] : [];
-  if (!origen) lista.push(botonesDeNueva());
+  if (!origen && (porPartes() || !estado.historia.escenas.length)) lista.push(botonesDeNueva());
   let capitulo = null;
   for (const escena of escenas) {
     if (escena.capitulo && escena.capitulo !== capitulo) lista.push(botonDeCapitulo(escena.capitulo, sePuedenMover));
@@ -37,6 +37,8 @@ const LO_SUYO = {
       ? `${poema.forma?.nombre ?? 'Verso libre'}, ${plural(poema.versos.length, 'verso', 'versos')}`
       : 'Por escribir';
   },
+  prosa: ({ prosa }) =>
+    prosa ? plural(prosa.split(/\s+/).filter(Boolean).length, 'palabra', 'palabras') : 'Por escribir',
 };
 
 const botonesDeNueva = () =>

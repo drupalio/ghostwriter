@@ -56,6 +56,8 @@ const botonDeFicha = () => boton('Nueva ficha…', fichaNueva, 'Personaje, lugar
 const EN_LAS_FICHAS = {
   novela: 'Aquí declaras personajes, lugares y reglas.',
   ensayo: 'Aquí están la tesis, las fuentes, las notas y las ideas. En «Fuentes» se cambian sin escribir la sintaxis.',
+  prosa:
+    'Aquí están tus datos y de qué trata cada parte. Los datos se cambian a la izquierda, sin escribir la sintaxis.',
   poema: 'Aquí están tus poemas y la forma de cada uno. Las tuyas se declaran arriba: forma mia "7a 11B 7a 7b 11B".',
 };
 

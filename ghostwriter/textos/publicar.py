@@ -7,19 +7,21 @@ from ghostwriter.manuscrito import anotaciones, con_titulos, epub, escribir_word
 
 
 def publicable(historia, md, carpeta):
-    """El texto sin anotaciones. Un ensayo, con sus notas al pie y su bibliografía; un poema, con cada verso en su línea.
-    `carpeta`: donde está el .ghost."""
+    """El texto sin anotaciones. Un ensayo, con sus notas al pie y su bibliografía; un poema y una carta, con cada renglón
+    en su línea. `carpeta`: donde está el .ghost."""
     if historia.genero.argumenta:
         return publicar.publicar(historia, md, carpeta)
-    if historia.genero.versifica:
-        return con_titulos.juntar(con_titulos.montar(historia, md, versos.para_leer))
+    if historia.genero.versifica or historia.genero.informa:
+        titulo, *resto = con_titulos.montar(historia, md, versos.para_leer)
+        return con_titulos.juntar([titulo, *resto] if historia.genero.con_titulo else resto)
     return anotaciones.limpiar(md)
 
 
 def a_word(historia, texto):
     if historia.genero.cuenta:
         return escribir_word.a_word(texto, historia.titulo)
-    return escribir_word.publicado_a_word(texto, historia.titulo, historia.genero.versifica)
+    titulo = historia.titulo if historia.genero.con_titulo else ""
+    return escribir_word.publicado_a_word(texto, titulo, historia.genero.versifica)
 
 
 def a_epub(historia, texto, autor, leer_imagen):

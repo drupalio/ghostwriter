@@ -1,6 +1,7 @@
 /**
  * La paleta: un personaje, lugar u objeto se arrastra a una frase del texto y queda anotado ahí. En un ensayo, lo que se
- * arrastra son las notas copiadas de los documentos, y la frase queda citándolas. En un poema se elige su forma.
+ * arrastra son las notas copiadas de los documentos, y la frase queda citándolas. En un poema se elige su forma, y en
+ * una carta o un manual están los datos que ha dado el autor.
  */
 
 import { $, el, icono } from '../base/dom.js';
@@ -11,6 +12,7 @@ import { citar } from './citar.js';
 import { laForma } from './forma.js';
 import { enManuscrito } from './textos.js';
 import { entrecomillar } from '../formularios/opciones.js';
+import { susDatos, tusDatos } from '../historia/tus_datos.js';
 
 const TIPOS_DE_FICHA = {
   persona: { palabra: 'presentes', dice: 'está en la escena' },
@@ -19,7 +21,7 @@ const TIPOS_DE_FICHA = {
 };
 
 /** Cada una dice con qué datos se pinta y qué partes tiene: { datos, partes() }. */
-const PALETAS = { novela: lasFichas, ensayo: lasNotas, poema: laForma };
+const PALETAS = { novela: lasFichas, ensayo: lasNotas, poema: laForma, prosa: losDatos };
 
 let pintada = null; // con qué datos, para no rehacerla con cada tecla
 
@@ -122,6 +124,12 @@ const unaNota = ({ nombre, texto, citada }) =>
     },
     texto,
   );
+
+// Los datos de una carta o un manual
+
+function losDatos() {
+  return { datos: [susDatos()], partes: tusDatos };
+}
 
 const conIntro =
   (hacer) =>

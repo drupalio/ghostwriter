@@ -40,10 +40,13 @@ def con_reglas(texto, genero, *momentos):
 
 
 def al_final(pedido, genero, *momentos):
-    """El encargo de una parte, y detrás lo que ha pedido el autor. Ya está entre las reglas, pero ahí se pierde: con «en
-    primera persona» solo allí, 0 de 5 textos la usaban; repetido al final, 5 de 5."""
-    suyas = [puesta.es for puesta in genero.configuracion().para(*momentos) if puesta.de == AUTOR]
-    return "\n".join([pedido, *(genero.decir(regla.dice) for regla in suyas)])
+    """El encargo de una parte, y detrás el molde de su clase (el de la más particular) y lo que ha pedido el autor. Ya
+    está entre las reglas, pero ahí se pierde: con «en primera persona» solo allí, 0 de 5 textos la usaban; repetido al
+    final, 5 de 5. Con los pasos de un manual pasó lo mismo."""
+    puestas = genero.configuracion().para(*momentos)
+    con_molde = sorted((puesta for puesta in puestas if puesta.es.molde), key=lambda puesta: puesta.nivel)
+    dichas = [puesta.es.molde for puesta in con_molde[-1:]] + [p.es.dice for p in puestas if p.de == AUTOR]
+    return "\n".join([pedido, *map(genero.decir, dichas)])
 
 
 def por_momentos(genero):

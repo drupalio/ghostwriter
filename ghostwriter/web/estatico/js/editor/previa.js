@@ -15,7 +15,7 @@ export function mostrarPrevia() {
 
 export function pintarPrevia() {
   if ($('ed-previa').hidden) return;
-  const preparado = segunGenero({ novela: (texto) => texto, ensayo: conLlamadas, poema: conSaltos });
+  const preparado = segunGenero({ novela: (texto) => texto, ensayo: conLlamadas, poema: conSaltos, prosa: conSaltos });
   $('ed-previa').innerHTML = aHtml(preparado(estado.editor.md.texto));
   llevarPrevia();
 }

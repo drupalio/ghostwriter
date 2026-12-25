@@ -10,6 +10,7 @@ import re
 from pathlib import Path
 
 from ghostwriter.lenguaje import (
+    aportado,
     argumentos,
     datos,
     declaraciones,
@@ -24,6 +25,7 @@ from ghostwriter.lenguaje import (
 )
 from ghostwriter.lenguaje.modelo import SIN_RESOLVER, ErrorGhost, Escena, Hecho, Historia
 from ghostwriter.lenguaje.vocabulario import (
+    APORTADO,
     ARGUMENTOS,
     ARGUMENTOS_EN_PARTE,
     EN_ESCENA,
@@ -121,6 +123,8 @@ class _Lector:
         historia, actual = self.historia, self.escena
         if verbo == "pide" and verbo not in historia.propiedades:
             peticiones.leer(historia, actual, args)
+        elif verbo in APORTADO and historia.genero.informa:
+            aportado.leer(historia, actual, args, hecho)
         elif verbo in ARGUMENTOS and historia.genero.admite(verbo):
             argumentos.leer(historia, actual, verbo, args, hecho)
         elif verbo in VERSOS and historia.genero.admite(verbo):

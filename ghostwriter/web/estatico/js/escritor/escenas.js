@@ -45,6 +45,13 @@ const DICHO = {
     unidad: ['palabra', 'palabras'],
     cuantas: (texto) => texto.split(/\s+/).filter(Boolean).length,
   },
+  prosa: {
+    ejemplo: 'Qué cambiarías: «más corta», «menos seca», «pon al principio lo que pido»…',
+    avisos: 'No lo has dicho tú',
+    cuenta: 'El plan le pide',
+    unidad: ['palabra', 'palabras'],
+    cuantas: (texto) => texto.split(/\s+/).filter(Boolean).length,
+  },
   poema: {
     ejemplo: 'Qué cambiarías: «el final más alegre», «cambia el segundo verso», «más corto»…',
     avisos: 'No cumple su forma',
@@ -63,8 +70,20 @@ const queHacerCon = ({ escena, hay_anterior }, hacer) => ({
 });
 
 function unaEscena(parte, textos, { hacer, corregir }, varias) {
-  const { escena, titulo, capitulo, que_pasa, texto, cuenta, avisos, ausentes, sin_nombrar, hallazgos, pruebas } =
-      parte,
+  const {
+      escena,
+      titulo,
+      capitulo,
+      que_pasa,
+      texto,
+      cuenta,
+      avisos,
+      le_falta: leFalta,
+      ausentes,
+      sin_nombrar,
+      hallazgos,
+      pruebas,
+    } = parte,
     cuantas = el('small', {}),
     dicho = segunGenero(DICHO),
     contar = () => (cuantas.textContent = plural(dicho.cuantas(area.value), ...dicho.unidad)),
@@ -85,6 +104,7 @@ function unaEscena(parte, textos, { hacer, corregir }, varias) {
     el('h1', {}, `${escena}. ${titulo}`),
     el('p', { class: 'es-nota' }, [capitulo, que_pasa].filter(Boolean).join(' · ')),
     ...lista(dicho.avisos, avisos, 'mal'),
+    ...lista('Le falta', leFalta),
     ...lista('Quién está', [
       ...ausentes.map((quien) => [
         `${quien} sale en el texto y no está en el plan de esta escena. `,

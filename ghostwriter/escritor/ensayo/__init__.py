@@ -1,12 +1,24 @@
-"""Cómo planea y escribe la IA un ensayo o un informe: solo con lo que hay en los documentos del autor."""
+"""Cómo planea y escribe la IA un ensayo o un informe: solo con lo que hay en los documentos del autor. Un ensayo defiende
+una tesis; un informe cuenta lo que hay."""
 
 from __future__ import annotations
+
+from dataclasses import replace
 
 from ghostwriter.escritor.ensayo.dudas import dudar
 from ghostwriter.escritor.ensayo.lectura import reunir
 from ghostwriter.escritor.ensayo.marcas import a_citas, a_marcas, en_marcas, para_el_autor
 from ghostwriter.escritor.ensayo.pedido import pedido
-from ghostwriter.escritor.ensayo.textos import CONSERVA, ESCRIBE, PLAN, PLANEA, encargar
+from ghostwriter.escritor.ensayo.textos import (
+    CONSERVA,
+    ESCRIBE,
+    ESCRIBE_UN_INFORME,
+    PLAN,
+    PLAN_DE_INFORME,
+    PLANEA,
+    PLANEA_UN_INFORME,
+    encargar,
+)
 from ghostwriter.escritor.ensayo.traduccion import Traduccion
 from ghostwriter.escritor.oficio import Oficio
 
@@ -27,3 +39,4 @@ ENSAYISTA = Oficio(
     temperatura=0.6,
     pule_con_el_pedido=True,
 )
+INFORMADOR = replace(ENSAYISTA, esquema=PLAN_DE_INFORME, planea=PLANEA_UN_INFORME, escribe=ESCRIBE_UN_INFORME)

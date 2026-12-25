@@ -71,7 +71,7 @@ const enFrase = (dicho) => dicho[0].toUpperCase() + dicho.slice(1);
 
 function loQuePropone({ aun_no: aunNo, clase, es, forma }, nombreDeForma) {
   if (aunNo) return [`Todavía no sé escribir ${aunNo}. Si te sirve otra cosa, elígela aquí abajo.`];
-  if (!clase) return ['No me queda claro qué quieres: ¿un cuento, un poema, un ensayo? Elígelo aquí abajo.'];
+  if (!clase) return ['No me queda claro qué quieres: ¿un cuento, una carta, un ensayo? Elígelo aquí abajo.'];
   const conForma = forma ? `, con forma de ${nombreDeForma(forma).toLowerCase()}` : '';
   return ['Te propongo ', el('b', {}, `${es}${conForma}`), '. Si no es eso, cámbialo aquí abajo.'];
 }

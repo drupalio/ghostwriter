@@ -50,7 +50,7 @@ def montar(historia, prosas):
         if escena.capitulo and escena.capitulo != previo:
             trozos.append(f"## {escena.capitulo}")
             previo = escena.capitulo
-        trozos.append(f"**{escena.id}.** {ordenar(prosas[escena.id])}")
+        trozos.append(partes.con_su_numero(escena.id, ordenar(prosas[escena.id])))
     return "\n\n".join(trozos) + "\n"
 
 
@@ -63,7 +63,7 @@ def insertar(md, historia, escena, prosa):
         raise ErrorGhost(f"la escena {escena} ya tiene texto")
     if escritas and not partes.numerado(md):  # sin números no se sabría cuál falta
         md = montar(historia, escritas)
-    orden, puesta = list(historia.escenas), f"**{escena}.** {ordenar(prosa)}"
+    orden, puesta = list(historia.escenas), partes.con_su_numero(escena, ordenar(prosa))
     aqui = orden.index(escena)
     antes = next((ident for ident in reversed(orden[:aqui]) if ident in escritas), None)
     despues = next((ident for ident in orden[aqui + 1 :] if ident in escritas), None)

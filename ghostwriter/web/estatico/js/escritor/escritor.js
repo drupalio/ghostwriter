@@ -17,6 +17,7 @@ import { pintarPorAprobar } from './escenas.js';
 import { pintarPlan } from './plan.js';
 import { pintarPlanDeEnsayo } from './plan_de_ensayo.js';
 import { pintarPlanDePoemas } from './plan_de_poemas.js';
+import { pintarPlanDeProsa } from './plan_de_prosa.js';
 import { releerSiEs } from '../historia/abrir.js';
 import { irEditor } from '../historia/ir.js';
 import { seguir } from '../historia/tareas.js';
@@ -83,6 +84,13 @@ const comoSeEscribe = () =>
     alAbrir: (abierta) => (mesa.comoAbierta = abierta),
   });
 
+const EN_PROSA = {
+  cuantas: 'Cuántas partes',
+  porParte: 'Palabras de cada una, más o menos',
+  largo: 'palabras',
+  elPlan: 'De qué trata cada parte. Lo cambias a tu gusto.',
+};
+
 /** Lo que se pregunta para empezar, en cada género. `largo`: con qué se mide lo que ocupa cada parte. */
 const EMPEZAR = {
   novela: {
@@ -124,6 +132,29 @@ const EMPEZAR = {
     largo: 'versos',
     elPlan: 'De qué va cada poema y con qué forma. Lo cambias a tu gusto.',
   },
+  informe: {
+    pregunta: 'Qué hay que averiguar y quién lo va a leer',
+    ejemplo:
+      'Por ejemplo: En qué estado está la red de agua y cuánto cuesta arreglarla. Es para concejales que no son técnicos.',
+    cuantas: 'Cuántas secciones',
+    porParte: 'Palabras por sección, como mucho',
+    largo: 'palabras',
+    elPlan: 'Qué secciones tiene y qué frase de tus documentos respalda cada idea. Lo cambias a tu gusto.',
+  },
+  carta: {
+    pregunta: 'A quién escribes, qué ha pasado y qué quieres. Con tus datos: nombres, fechas, cantidades',
+    ejemplo:
+      'Por ejemplo: El 3 de marzo el Banco Sol me cobró 45 euros por una transferencia que es gratis. Llamé dos veces y ' +
+      'no me hacen caso. Quiero que me los devuelvan. Me llamo Ana Ruiz.',
+    ...EN_PROSA,
+    cuantas: 'Cuántas cartas',
+    elPlan: 'Qué va a decir. Lo cambias a tu gusto.',
+  },
+  prosa: {
+    pregunta: 'De qué va, para quién es y lo que sabes tú: nombres, fechas, cantidades',
+    ejemplo: 'Por ejemplo: Cómo cambiar un enchufe viejo en casa, para alguien que no lo ha hecho nunca.',
+    ...EN_PROSA,
+  },
 };
 const preguntas = () => segunGenero(EMPEZAR);
 
@@ -158,6 +189,7 @@ const DONDE_SE_PARA = {
   relato: ['parte', 'duda'],
   ensayo: ['parte', 'capitulo', 'duda'],
   poema: ['parte', 'duda'],
+  prosa: ['parte', 'duda'],
 };
 
 /** Un número entre los que admite este texto. Si solo cabe uno, no se pregunta: lo dice «Así se va a escribir». */
@@ -282,6 +314,7 @@ const PLANES = {
   relato: () => pintarPlan(mesa.va.plan, mesa.cambios, acciones, { conCapitulos: false }),
   ensayo: () => pintarPlanDeEnsayo(mesa.va.plan, mesa.va.material.notas, mesa.cambios, acciones),
   poema: () => pintarPlanDePoemas(mesa.va.plan, mesa.cambios, acciones),
+  prosa: () => pintarPlanDeProsa(mesa.va.plan, mesa.cambios, acciones),
 };
 const elPlan = () => segunGenero(PLANES)();
 

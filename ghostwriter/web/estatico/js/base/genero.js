@@ -1,6 +1,6 @@
 /**
  * Qué clase de texto es el que está abierto, y cómo llama a sus partes: «escena» en una novela, «sección» en un ensayo,
- * «poema» en un poemario.
+ * «poema» en un poemario, «apartado» en un manual.
  *
  * Los mensajes se escriben hablando de escenas y conSuNombre() les pone el suyo; lo mismo hace con los del programa
  * ghostwriter/lenguaje/generos.py. En index.html, lo que lleva data-solo="novela ensayo" solo sale en esos géneros, y
@@ -14,12 +14,13 @@ import { estado } from './estado.js';
 
 const NOVELA = {
   clave: 'novela',
-  familia: ['novela'],
+  familia: ['novela', 'por-partes'],
   parte: 'escena',
   partes: 'escenas',
   masculino: null,
   cuenta: true,
   argumenta: false,
+  defiende: false,
   versifica: false,
 };
 
@@ -31,14 +32,26 @@ export const cuenta = () => genero().cuenta;
 /** ¿Se apoya en documentos lo que dice? */
 export const argumenta = () => genero().argumenta;
 
+/** ¿Defiende una tesis? */
+export const defiende = () => genero().defiende;
+
 /** ¿Está en verso? */
 export const versifica = () => genero().versifica;
 
-/** Lo que toque de una tabla con una entrada para cada género: segunGenero({ novela, relato, ensayo, poema }). */
+/** ¿Se parte en escenas, secciones, apartados? Una carta va de una pieza. */
+export const porPartes = () => genero().familia.includes('por-partes');
+
+/** Lo que toque de una tabla con una entrada para cada género: segunGenero({ novela, relato, ensayo, poema, prosa }). «prosa»
+ * es una carta, un manual, un artículo: lo que sale de los datos del autor. */
 export const segunGenero = (tabla) => tabla[genero().familia.find((clave) => clave in tabla)];
 
 /** Cómo se llama el botón del archivo .ghost. */
-const FICHAS = { novela: 'Fichas y reglas', ensayo: 'Fuentes y plan', poema: 'Formas y plan' };
+const FICHAS = {
+  novela: 'Fichas y reglas',
+  ensayo: 'Fuentes y plan',
+  poema: 'Formas y plan',
+  prosa: 'Datos y plan',
+};
 
 /** Un mensaje nuestro (no del autor), con el nombre que este género da a sus partes. */
 export function conSuNombre(mensaje) {

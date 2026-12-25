@@ -1,7 +1,7 @@
 /**
  * El diálogo «Nuevo texto»: qué se va a escribir, de qué tipo y con qué se empieza. Se elige a mano o se cuenta con
  * palabras corrientes y la IA lo propone (encargo.js). Una novela o un relato pueden seguir un Word de la carpeta; un
- * ensayo empieza por sus documentos, y un poema, por su forma.
+ * ensayo empieza por sus documentos; un poema, por su forma; y una carta, por lo que le cuentes a la IA.
  */
 
 import { api } from '../base/api.js';
@@ -73,8 +73,12 @@ async function nuevoTexto() {
     deCadaGenero = {
       novela: queSigueUnWord(words, proponerTitulo),
       relato: queSigueUnWord(words, proponerTitulo),
-      ensayo: deEnsayo(),
+      ensayo: conDocumentos('tu ensayo'),
+      informe: conDocumentos('tu informe'),
       poema: dePoema(formas),
+      carta: conTusDatos('Un .txt o .md. Se copia tal cual.'),
+      manual: conTusDatos(),
+      articulo: conTusDatos(),
     },
     tipos = Object.fromEntries(generos.map((genero) => [genero.clave, elegirTipo(genero, () => ajustar())])),
     encargo = leerEncargo({
@@ -167,14 +171,14 @@ function queSigueUnWord(words, proponerTitulo) {
   };
 }
 
-function deEnsayo() {
+function conDocumentos(queEs) {
   const documentos = el('input', { type: 'file', multiple: true, accept: ADMITE });
   return {
     campo: el(
       'div',
       {},
       el('label', {}, 'Tus documentos (puedes añadir más después)', documentos),
-      nota('Word, PDF o texto. Es lo único que se puede citar. Se copian junto a tu ensayo y no salen de este equipo.'),
+      nota(`Word, PDF o texto. Es lo único que se puede citar. Se copian junto a ${queEs} y no salen de este equipo.`),
     ),
     elegido: () => ({
       vista: 'fuentes',
@@ -182,6 +186,16 @@ function deEnsayo() {
     }),
   };
 }
+
+const conTusDatos = (
+  comoSeParte = 'Un .txt o .md. Se copia tal cual; si tiene títulos, cada uno empieza un apartado.',
+) => ({
+  campo: nota(
+    'La IA solo da por cierto lo que le cuentes: nombres, fechas, cantidades. Donde le falte algo, deja un hueco.',
+  ),
+  comoSeParte,
+  elegido: () => ({}),
+});
 
 function dePoema(formas) {
   const forma = elegirDeLista([

@@ -82,8 +82,8 @@ def test_si_no_se_sabe_que_quiere_no_se_inventa(dice):
 
 
 def test_lo_que_aun_no_se_escribe_se_dice(dice):
-    dice("carta")
-    assert encargos.proponer(clasificar.leer("una carta al ayuntamiento")) == {"aun_no": "una carta"}
+    dice("noticia")
+    assert encargos.proponer(clasificar.leer("la noticia de la inauguración")) == {"aun_no": "una noticia"}
     assert not set(AUN_NO) & set(CATALOGO.clases)  # al entrar en el árbol, se quita de la lista
 
 
@@ -97,6 +97,10 @@ def test_lo_que_aun_no_se_escribe_se_dice(dice):
         ("diez décimas a la milpa", True),
         ("Carta de renuncia", True),
         ("unos versos para mi abuelo", True),
+        ("Reclamar al gimnasio que me siga cobrando", True),  # ni la nombra, pero ya dice para qué es
+        ("quiero quejarme a la aerolínea", True),
+        ("¿Cómo se poda un limonero?", True),
+        ("algo sobre pedir perdón", False),
         ("algo sobre el mar", False),
         ("un texto sobre mi madre", False),
     ],
@@ -210,8 +214,8 @@ def test_desde_la_terminal(dice, capsys):
     assert principal.main(["genero", "--para", "una fábula irónica sobre un burro"]) == 0
     dicho = capsys.readouterr().out
     assert "una fábula" in dicho and "Tono: irónica" in dicho and "genero fabula" in dicho
-    dice("carta")
-    assert principal.main(["genero", "--para", "una carta al alcalde"]) == 1
+    dice("noticia")
+    assert principal.main(["genero", "--para", "la noticia de la inauguración"]) == 1
     assert "Todavía no" in capsys.readouterr().out
 
 

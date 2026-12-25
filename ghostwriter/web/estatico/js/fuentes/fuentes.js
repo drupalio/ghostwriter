@@ -5,6 +5,7 @@
 
 import { $, el, plural } from '../base/dom.js';
 import { estado } from '../base/estado.js';
+import { defiende } from '../base/genero.js';
 import { anadirDocumentos, elegirDocumentos } from './anadir.js';
 import { apuntar } from './cambios.js';
 import { abrirDocumento, documentoAbierto, elegirDocumento, pintarDocumento } from './documento.js';
@@ -13,7 +14,7 @@ import { abrirIdea, ideaNueva } from './ideas.js';
 export function pintarFuentes() {
   const { fuentes } = estado.historia;
   elegirDocumento();
-  $('fu-mando').replaceChildren(...laTesis(), ...losDocumentos(fuentes), ...lasIdeas());
+  $('fu-mando').replaceChildren(...(defiende() ? laTesis() : []), ...losDocumentos(fuentes), ...lasIdeas());
   pintarDocumento();
 }
 
@@ -47,7 +48,7 @@ const losDocumentos = (fuentes) => [
         'Lo que diga el texto tiene que salir de aquí. Arrastra tus archivos a esta pantalla o elígelos.',
       ),
   el('button', { class: fuentes.length ? '' : 'fuerte', onclick: elegirDocumentos }, 'Añadir documentos…'),
-  el('p', { class: 'fu-nota' }, 'Word, PDF o texto. Se copian junto a tu ensayo y no salen de este equipo.'),
+  el('p', { class: 'fu-nota' }, 'Word, PDF o texto. Se copian junto a tu texto y no salen de este equipo.'),
 ];
 
 function unDocumento({ nombre, archivo, referencia, palabras, problema }) {

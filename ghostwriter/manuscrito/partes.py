@@ -10,6 +10,9 @@ NUMERO = re.compile(r"(?m)^\*\*(\d+)\.\*\*")  # **1.** empieza la escena 1
 SEPARADOR = re.compile(r"(?m)^(?:[ \t]*(?:\*[ \t]*){3,}|-{3,}|#{2,} .*)$")
 
 
+LISTA = re.compile(r"\s*(?:[-•*]|\d{1,2}[.)])\s")
+
+
 def tramos(texto):
     """[(escena, inicio, fin)]: marcadas con **1.**, con un título ## o separadas por *** o ---."""
     titulo = TITULO_DEL_LIBRO.match(texto)
@@ -72,6 +75,11 @@ def recomponer(texto, escenas, primera=1):
     return _montar(titulo[0].strip() if titulo else "", escenas, primera if con_numeros else None, raya)
 
 
+def con_su_numero(numero, prosa):
+    """**1.** y su texto. Si empieza por una lista, en otro renglón: pegada al número no se leería como una."""
+    return f"**{numero}.**" + ("\n\n" if LISTA.match(prosa) else " ") + prosa
+
+
 def _montar(cabeza, escenas, numero=None, raya="***"):
     """`numero`: el de la primera escena, si van numeradas."""
     partes, previo, tras_titulo = [cabeza] if cabeza else [], None, True
@@ -82,7 +90,7 @@ def _montar(cabeza, escenas, numero=None, raya="***"):
             partes.append(f"## {capitulo}")
             tras_titulo = True
         if numero is not None:
-            partes.append(f"**{numero + n}.** {prosa}")
+            partes.append(con_su_numero(numero + n, prosa))
         else:
             partes += [prosa] if tras_titulo else [raya, prosa]
         previo, tras_titulo = capitulo, False

@@ -136,6 +136,25 @@ def _prosa(abierto, pide):
     abierto.prosa = organizador.cambiar_prosa(abierto.prosa, pide)
 
 
+def _rellenar(abierto, pide):
+    """El autor dice lo que va en un hueco, [número de contrato]: se pone en el texto y pasa a ser un dato suyo."""
+    hueco, valor = f"[{pide['hueco']}]", sintaxis.limpio(pide["valor"])
+    if not valor:
+        raise ErrorGhost("escribe lo que va en el hueco")
+    if hueco not in (abierto.prosa or ""):
+        raise ErrorGhost(f"el hueco {hueco} ya no está en el texto")
+    abierto.prosa = _con_lo_suyo(abierto.prosa, hueco, valor)
+    abierto.lineas = [_con_lo_suyo(linea, hueco, valor) for linea in abierto.lineas]  # y donde lo repita un dato suyo
+    edicion.anadir(abierto.lineas, None, [f'dato "{sintaxis.limpio(pide["hueco"])}: {valor}"'])
+
+
+def _con_lo_suyo(texto, hueco, valor):
+    """«antes de [fecha]» con «el 30 de abril»: «antes del 30 de abril»."""
+    if valor.startswith("el "):
+        texto = re.sub(rf"\b([Dd]e|[Aa]) {re.escape(hueco)}", lambda m: f"{m[1]}l{valor[2:]}", texto)
+    return texto.replace(hueco, valor)
+
+
 def _organizar(abierto, pide):
     abierto.lineas, abierto.prosa = organizador.organizar(abierto.lineas, abierto.prosa, pide)
 
@@ -165,11 +184,12 @@ ACCIONES = {
     "fecha": _fecha,
     "prosa": _prosa,
     "partir": _partir,
+    "rellenar": _rellenar,
     "escena": _organizar,
     "organizar": _organizar,
     "borrar_escena": _organizar,
     "capitulo": _organizar,
     "nuevo_capitulo": _organizar,
 }
-CAMBIAN_EL_TEXTO = {"prosa", "partir", *organizador.ACCIONES}
+CAMBIAN_EL_TEXTO = {"prosa", "partir", "rellenar", *organizador.ACCIONES}
 ESCENAS_DE_MAS = {"escena": 1, "partir": 1, "borrar_escena": -1}

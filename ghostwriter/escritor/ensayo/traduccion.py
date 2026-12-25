@@ -23,6 +23,7 @@ class Traduccion:
         self.suyo = lectura.leer(idea.ghost)  # lo que el autor ya tiene
         self.lista = (idea.material or {}).get("notas", [])
         self.errores = []
+        self.dudas = []  # lo que estaría mejor de otra manera, pero no estropea el plan: lo decide el autor
         self.notas = dict.fromkeys(self.suyo.notas)  # las que tienen nombre
         self.nombres = {}  # puesto en la lista -> nombre de la nota
         self.ideas = {llano(suya.texto): nombre for nombre, suya in self.suyo.ideas.items()}
@@ -36,7 +37,7 @@ class Traduccion:
             f"# Plan del escritor local ({modelo}). Es tuyo: cámbialo cuando quieras y el escritor seguirá.",
             f"# idea: {_linea(idea.texto, 1000)}",
             f'historia "{self.titulo}"',
-            f'tesis "{self._tesis()}"',
+            *([f'tesis "{self._tesis()}"'] if self.suyo.genero.defiende else []),
             "",
         ]
         self.del_autor = [
@@ -106,7 +107,7 @@ class Traduccion:
         """Dos secciones con las mismas pruebas acaban diciendo lo mismo. Si no hay notas para todas, qué remedio."""
         for otra, (suyos, donde) in self.apoyos.items():
             if donde != titulo and numeros <= suyos and self.hay_de_sobra:
-                self.errores.append(
+                self.dudas.append(
                     f"La idea «{texto}» se apoya en lo mismo que «{otra}», de otra sección: dirán lo mismo. Dale otras "
                     "notas o cámbiala por otra idea."
                 )

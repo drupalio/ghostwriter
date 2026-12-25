@@ -5,6 +5,8 @@ Que el tono sea irónico no se puede contar: de eso se ocupa quien escribe, y lo
 
 from __future__ import annotations
 
+import re
+
 from ghostwriter.catalogo.configuracion import AUTOR
 from ghostwriter.manuscrito import anotaciones, partes, prosa, versos
 from ghostwriter.manuscrito.avisos import Aviso
@@ -12,7 +14,10 @@ from ghostwriter.manuscrito.avisos import Aviso
 NO_CABE = "no cabe"  # dos cosas pedidas no pueden ir juntas
 SE_SALE = "se sale"  # el texto se sale de los límites de su clase
 OTRO_LARGO = "otro largo"  # no es lo largo que pedía el autor
-LE_FALTA = "le falta"  # algo que su clase lleva siempre, y no está
+LE_FALTA = "le falta"  # algo que su clase lleva siempre al final, y no está: con añadirlo basta
+NO_LLEVA = "no lleva"  # lo mismo, pero va dentro: el saludo de una carta, los pasos de una receta
+AL_FINAL = "una frase aparte al final"
+CORTO = 8  # palabras de un saludo o de una firma
 MAS_O_MENOS = 1 / 3  # cuánto se puede apartar de las palabras que pide el autor: «800» son unas 800
 
 
@@ -78,7 +83,8 @@ def _lo_que_falta(historia, md):
             continue
         for puesta in historia.genero.en(parte).configuracion().reglas.values():
             if puesta.obliga and puesta.es.se_ve and not SE_VE[puesta.es.se_ve](texto):
-                yield Aviso(LE_FALTA, f"«{puesta.de}» lo lleva siempre, y no está. {puesta.es.dice}", [], ident)
+                clase = LE_FALTA if puesta.es.se_ve == AL_FINAL else NO_LLEVA
+                yield Aviso(clase, f"«{puesta.de}» lo lleva siempre, y no está. {puesta.es.dice}", [], ident)
 
 
 def _frase_aparte(texto):
@@ -87,7 +93,25 @@ def _frase_aparte(texto):
     return bool(otros) and len(prosa.frases(ultimo)) == 1
 
 
-SE_VE = {"una frase aparte al final": _frase_aparte}
+def _saludo_y_despedida(texto):
+    """Si empieza y acaba con un renglón corto: «Estimada señora:», «Un saludo,». El asunto va antes del saludo."""
+    renglones = [renglon for renglon in texto.split("\n") if renglon.strip() and not renglon.startswith("Asunto")]
+    return len(renglones) > 2 and all(len(renglones[donde].split()) <= CORTO for donde in (0, -1))
+
+
+def hay_pasos(texto):
+    return bool(re.search(r"(?m)^\s*2[.)] ", texto))
+
+
+def _lista_y_pasos(texto):
+    return hay_pasos(texto) and bool(re.search(r"(?m)^\s*[-•*] ", texto))
+
+
+SE_VE = {
+    AL_FINAL: _frase_aparte,
+    "un saludo y una despedida": _saludo_y_despedida,
+    "una lista y unos pasos": _lista_y_pasos,
+}
 
 
 def _versos(md, desde, hasta):

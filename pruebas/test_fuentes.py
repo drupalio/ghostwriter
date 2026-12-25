@@ -92,7 +92,7 @@ def test_el_plan_se_cumple_con_lo_que_se_anota():
         ('idea otra "algo" con plan-9', "línea 8: nota sin declarar: plan-9; ¿querías decir plan-1?"),
         ('tesis "otra"', "la tesis va una vez"),
         ("cita plan-1", "«cita» va dentro de una escena"),
-        ("personaje Ana", r"«personaje» no se usa en este género \(ensayo o informe\)"),
+        ("personaje Ana", r"«personaje» no se usa en este género \(ensayo\)"),
         (SECCION + 'fuente dos "x.txt"', "«fuente» va delante de las escenas"),
         (SECCION + "sostiene nada", "idea sin declarar: nada"),
     ],

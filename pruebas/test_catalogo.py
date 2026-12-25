@@ -40,7 +40,7 @@ def test_un_soneto_hereda_de_poema_y_de_literario():
 
 
 def test_un_ensayo_cita_porque_es_academico():
-    assert configurar("ensayo").capacidades == {CITAR: "Académico", ARGUMENTAR: "Ensayo o informe"}
+    assert configurar("ensayo").capacidades == {CITAR: "Académico", ARGUMENTAR: "Ensayo"}
 
 
 def test_cada_forma_de_poema_es_una_clase_y_el_lenguaje_la_conoce():
@@ -61,7 +61,8 @@ def test_los_versos_que_admite_una_clase_son_los_que_admite_su_forma(forma):
 
 
 def test_los_generos_salen_del_catalogo():
-    assert set(CATALOGO.clases) - set(generos.GENEROS) == {"texto", "literario", "academico"}  # solo reúnen a otras
+    solo_reunen = {"texto", "literario", "no-ficcion", "academico", "profesional", "periodistico"}
+    assert set(CATALOGO.clases) - set(generos.GENEROS) == solo_reunen
     for clave, genero in generos.GENEROS.items():
         suya = configurar(clave)
         assert (genero.nombre, genero.parte, genero.para) == (suya.clase.nombre, suya.parte, suya.clase.dice)

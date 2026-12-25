@@ -144,9 +144,9 @@ def a_word(texto, titulo):
 
 def publicado_a_word(texto, titulo, en_verso=False):
     """Un texto ya listo para el lector (textos/publicar.py): con títulos ##, notas al pie y versos. `en_verso`: todo
-    él, también las estrofas de un verso solo."""
+    él, también las estrofas de un verso solo. Una carta va sin título."""
     texto, notas = notas_al_pie.separar(texto)
-    cuerpo = [_parrafo(titulo, "Title")]
+    cuerpo = [_parrafo(titulo, "Title")] if titulo else []
     for bloque in _parrafos(re.sub(r"\A\s*# .*", "", texto)):
         cuerpo += _bloque(bloque, en_verso)
     return _documento(cuerpo, notas)

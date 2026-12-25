@@ -15,9 +15,10 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, replace
 
-from ghostwriter.catalogo.arbol import CATALOGO, CITAR, NARRAR, VERSIFICAR
+from ghostwriter.catalogo.arbol import CATALOGO
 from ghostwriter.catalogo.configuracion import configurar
-from ghostwriter.lenguaje.vocabulario import ARGUMENTOS, VERSOS
+from ghostwriter.catalogo.piezas import ARGUMENTAR, CITAR, INFORMAR, NARRAR, VERSIFICAR
+from ghostwriter.lenguaje.vocabulario import APORTADO, ARGUMENTOS, FUENTES, VERSOS
 
 DEL_AUTOR = re.compile(r"(«[^»]*»|“[^”]*”|\"[^\"]*\")")  # lo que un mensaje cita: no es nuestro
 # Los mensajes hablan de «la escena». Si la parte es en masculino, lo que va pegado a ella tiene que concordar: «la
@@ -67,6 +68,17 @@ class Genero:
         return configurar(self.clave, *map(dict, self.pide))
 
     @property
+    def de_una_pieza(self):
+        """Si su clase no se parte nunca: una carta, una fábula."""
+        partes = self.configuracion().valores.get("partes")
+        return bool(partes and partes.limite and partes.limite.maximo == 1)
+
+    @property
+    def con_titulo(self):
+        """Si el lector ve el título: el de una carta es solo para el autor."""
+        return all(clase.con_titulo for clase in CATALOGO.linaje(self.clave))
+
+    @property
     def linaje(self):
         """Las claves de sus clases, de la suya a la más general."""
         return [clase.clave for clase in reversed(CATALOGO.linaje(self.clave))]
@@ -96,6 +108,16 @@ class Genero:
     def argumenta(self):
         """Si lo que dice se tiene que apoyar en fuentes."""
         return self.admite("cita")
+
+    @property
+    def defiende(self):
+        """Si tiene una tesis que defender. Un informe se apoya en fuentes y no la tiene."""
+        return self.admite("tesis")
+
+    @property
+    def informa(self):
+        """Si lo que dice sale de los datos que da el autor, sin documentos ni personajes: una carta, un manual."""
+        return not self.cuenta and self.admite("dato")
 
     @property
     def versifica(self):
@@ -128,7 +150,12 @@ def _al_masculino(m):
 ESTRUCTURA = frozenset(
     {"historia", "manuscrito", "capitulo", "escena", "sigue", "pendiente", "debe", "pide"}
 )  # de todos
-DE_CADA_CAPACIDAD = {CITAR: ARGUMENTOS, VERSIFICAR: VERSOS}  # las órdenes que trae cada una
+DE_CADA_CAPACIDAD = {  # las órdenes que trae cada una
+    CITAR: FUENTES,
+    ARGUMENTAR: ARGUMENTOS - FUENTES,
+    INFORMAR: APORTADO,
+    VERSIFICAR: VERSOS,
+}
 
 
 def del_catalogo(clave):

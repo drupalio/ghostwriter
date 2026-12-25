@@ -8,6 +8,9 @@ from ghostwriter.arnes.texto import ESTRUCTURA
 from ghostwriter.lenguaje import frases
 
 FIN_DE_FRASE = re.compile(r"(?<=[.!?…])\s+(?=[¿¡«\"A-ZÁÉÍÓÚÑ]|—\s*[¿¡«\"A-ZÁÉÍÓÚÑ])")  # «—¿Qué? —dijo» es una
+NUMERO_DE_PASO = re.compile(r"\d{1,2}[.)]")
+DE_PASO = re.compile(r"\s*(?:\d{1,2}[.)]\s+)+")  # también «4. 4. », que se le escapa al modelo
+DE_LISTA = re.compile(r"(?:[-•]|\d{1,2}[.)])\s+")
 ACABA = re.compile(r"[.!?…][\"»”)\]—]*\s*$")
 ACABADA = re.compile(r"(?s)(?:.*[.!?…][\"»”)\]—]*(?=\s))?")  # hasta la última frase entera
 RAYA_PEGADA = re.compile(r"^(—[^—]*[^—\s])— (?=[a-záéíóúñ])")  # la que abre «—dijo»
@@ -25,21 +28,43 @@ MARCA = re.compile(r"\s*\[(?:[\d,; y]+|propio)\]")  # las citas de un ensayo: [1
 
 
 def en_frases(prosa):
-    """La prosa partida en frases: [(párrafo, frase)], sin perder los párrafos."""
-    return [
-        (n, frase)
-        for n, parrafo in enumerate(prosa.split("\n"))
-        for frase in FIN_DE_FRASE.split(parrafo.strip())
-        if frase
-    ]
+    """La prosa partida en frases: [(párrafo, frase)], sin perder los párrafos. El «1.» de un paso va con su frase."""
+    salida = []
+    for n, parrafo in enumerate(prosa.split("\n")):
+        frases = [frase for frase in FIN_DE_FRASE.split(parrafo.strip()) if frase]
+        if len(frases) > 1 and NUMERO_DE_PASO.fullmatch(frases[0]):
+            frases[:2] = [f"{frases[0]} {frases[1]}"]
+        salida += [(n, frase) for frase in frases]
+    return salida
 
 
 def sustituir(prosa, cambios):
-    """La prosa con las frases {índice: nueva} cambiadas, párrafos incluidos."""
+    """La prosa con las frases {índice: nueva} cambiadas, párrafos incluidos. Un paso sigue siendo un paso, y si se quita
+    uno, los demás se numeran otra vez."""
     parrafos = [[] for _ in prosa.split("\n")]
     for indice, (parrafo, frase) in enumerate(en_frases(prosa)):
-        parrafos[parrafo].append(cambios.get(indice, frase))
-    return _sin_huecos("\n".join(" ".join(filter(None, frases)) for frases in parrafos))
+        nueva, marca = cambios.get(indice, frase), DE_LISTA.match(frase)
+        if marca and nueva and not DE_LISTA.match(nueva):
+            nueva = marca[0] + nueva
+        parrafos[parrafo].append(nueva)
+    quedan = [" ".join(filter(None, frases)) for frases in parrafos if any(frases) or not frases]
+    return numerar(_sin_huecos("\n".join(quedan)))
+
+
+def numerar(texto):
+    """Los pasos desde el 1 y seguidos, aunque el modelo los haya numerado mal o siga la cuenta de la parte anterior.
+    Una frase entre dos pasos no corta la cuenta; un «1.» detrás de ella, sí: son otros pasos. Un número suelto no es un
+    paso: en una novela, un párrafo puede empezar por «15.»."""
+    lineas, va, seguido = texto.split("\n"), 0, False
+    if sum(bool(DE_PASO.match(linea)) for linea in lineas) < 2:
+        return texto
+    for i, linea in enumerate(lineas):
+        if paso := DE_PASO.match(linea):
+            otra_lista = not seguido and re.match(r"\s*1[.)]\s", linea)
+            va = 1 if otra_lista else va + 1
+            lineas[i] = f"{va}. {linea[paso.end() :]}"
+        seguido = bool(paso) or (seguido and not linea.strip())
+    return "\n".join(lineas)
 
 
 def sin_ecos(prosa):

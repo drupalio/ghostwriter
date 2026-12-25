@@ -545,7 +545,7 @@ def test_un_bucle_largo_se_queda_en_una_vuelta():
 def test_lo_que_falta_se_anade_sin_tocar_lo_demas(monkeypatch, del_modelo):
     monkeypatch.setattr(ollama, "charlar", lambda *_, **__: _cortada(del_modelo, "stop"))
     corrector = Corrector(Modelo(), 300, None, None)
-    problemas = [Problema("Esta frase cojea", "La cigarra llamó."), Problema("Falta la moraleja", falta=True)]
+    problemas = [Problema("Esta frase cojea", "La cigarra llamó."), Problema("Falta la moraleja", al_final=True)]
     entera = "La cigarra llamó.\n\nQuien no guarda, no abre."
     assert corrector.arreglar([], "La cigarra llamó.", problemas, 1) == (entera, "Completada")
     pegada = "La cigarra llamó. Quien no guarda, no abre."  # ya la había escrito, pero sin separarla
@@ -582,7 +582,7 @@ def test_de_lo_que_falta_solo_vale_la_ultima_frase(monkeypatch):
     dicho = "La cigarra se fue y la hormiga quedó sola. Quien no guarda, no abre."
     monkeypatch.setattr(ollama, "charlar", lambda *_, **__: _cortada(dicho, "stop"))
     corrector = Corrector(Modelo(), 300, None, None)
-    entera, _ = corrector.arreglar([], "La cigarra llamó.", [Problema("Falta la moraleja", falta=True)], 1)
+    entera, _ = corrector.arreglar([], "La cigarra llamó.", [Problema("Falta la moraleja", al_final=True)], 1)
     assert entera == "La cigarra llamó.\n\nQuien no guarda, no abre."
 
 

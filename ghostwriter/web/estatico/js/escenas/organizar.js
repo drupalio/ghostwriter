@@ -109,6 +109,7 @@ const QUE_SE_QUITA = {
   novela: 'Se quitan su texto y sus hechos.',
   ensayo: 'Se quita su texto; las ideas y las notas se quedan.',
   poema: 'Se quitan sus versos.',
+  prosa: 'Se quita su texto; tus datos se quedan.',
 };
 
 async function borrar(escena, i) {

@@ -23,8 +23,9 @@ from ghostwriter.manuscrito import anotaciones
 from ghostwriter.textos import lo_pedido
 
 # Lo que pide que lo lea el autor aunque haya dicho «sigue mientras no dudes»: el texto no cuenta lo que dice el plan, o
-# cuenta algo que no estaba previsto; en un ensayo, algo que la fuente quizá no dice. Lo demás son mejoras de estilo.
-SON_DUDAS = {"auditor", "sin anotar", "no lo apoya", "sin fuente"}
+# cuenta algo que no estaba previsto; en un ensayo, algo que la fuente quizá no dice; en una carta, algo que
+# no ha dicho él. Lo demás son mejoras de estilo.
+SON_DUDAS = {"auditor", "sin anotar", "no lo apoya", "sin fuente", "no lo has dicho", "compruébalo"}
 MUCHO_POR_PULIR = 5  # hallazgos: aunque sean de estilo, la escena no está para entrar sola
 
 
@@ -141,6 +142,7 @@ class PorPasos:
                         if piezas[0] not in ("en", "presentes")
                     ],
                     "avisos": [libro.historia.genero.decir(motivo) for motivo in avisos],
+                    "le_falta": libro.del_autor(escena) + libro.no_lleva(escena) + libro.le_falta(escena),
                     "ausentes": ausentes,  # parece que están, y el plan no los pone
                     "sin_nombrar": sin_nombrar,
                     "hallazgos": _copias(libro, escena, prosa) + libro.hallazgos(escena)[0],

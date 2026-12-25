@@ -1,6 +1,7 @@
 # Propuesta: escribir de lo general a lo particular
 
-Responde al requerimiento «Motor de escritura General-to-Specific». **Estado: hechas las fases 1, 2 y 3**; lo demás es todavía propuesta.
+Responde al requerimiento «Motor de escritura General-to-Specific». **Estado: hechas las cinco fases.** Lo que queda para después está al final
+del plan de migración.
 Los números salen del código de antes de empezar (commit `f91d41f`) y de un prototipo desechable, hecho fuera del proyecto y probado con el
 modelo local (qwen3:8b).
 
@@ -198,6 +199,10 @@ De los 13 que quedan mal, 8 son «no me queda claro», y entonces eliges tú. Ta
 modelo inventaba peticiones (19 de más en 22 encargos) hasta que solo se le dejó señalar palabras del autor (1 de más); con 26 encargos
 nuevos recogió 17 de 24 cosas, con 2 de más. Se deja más de lo que inventa, y lo que falte se pone a mano.
 
+Con las cartas, los manuales y los artículos (fase 5) se midió otra vez, con 129 encargos: acertó 98, otra vez tres de cada cuatro. De los
+18 que no había visto, 16. Cuatro manuales los tomó por recetas, porque la receta no decía que fuera de cocina; corregida su descripción, los
+acierta.
+
 Los encargos los escribí yo, así que con los tuyos acertará menos. Además, su seguridad no sirve de guía: cuando falla se da una
 probabilidad de 0,98 a 1, igual que cuando acierta. Y en la primera medida, con «Un texto sobre mi madre», que no dice qué se quiere, contestó que era un
 ensayo expositivo. Por eso **nunca decide solo**: la clase sale en «Nueva…», tú la cambias, y si el encargo no basta, te lo dice.
@@ -212,7 +217,7 @@ Cinco fases. Cada una acaba con todas las pruebas pasando y se puede usar sin es
 | **2. Instrucciones por reglas** (hecha) | Las instrucciones de los tres géneros se montan desde sus reglas. Primero, **letra por letra iguales** a las de hoy; después se juntan las repetidas, midiendo que no empeore | Nada, o un poco mejor |
 | **3. Subgéneros** (hecha) | Los de novela, relato, ensayo y poesía. `genero fabula`, `pide`, conflictos y crítico. En la página, una tarjeta «Así se va a escribir» con cada valor y su origen | Lo eliges y lo ves |
 | **4. Clasificación** (hecha) | «Cuenta qué quieres» y propone la clase | No hace falta saber el nombre del género |
-| **5. Prosa general** | Un oficio de prosa sin fichas ni fuentes: carta, manual, artículo. El informe se separa del ensayo | Géneros nuevos sin motor nuevo |
+| **5. Prosa general** (hecha) | Un oficio de prosa sin fichas ni fuentes: carta, manual, artículo. El informe se separa del ensayo | Géneros nuevos sin motor nuevo |
 
 **Lo que salió en la fase 3**, con fábulas, microrrelatos, un relato, una elegía y un cuento de terror escritos por la IA y leídos enteros:
 
@@ -227,6 +232,20 @@ escenas, la segunda casi repitió la primera. Lo último lo avisa la app.
 
 En la fase 3, las tablas de la página buscan por linaje: si no hay entrada para «fábula», usan la de su madre. Lo que depende de tener
 personajes pasa a depender de la capacidad de narrar, y así vale también para el relato.
+
+**Lo que salió en la fase 5**, con cartas, un correo, una receta, un manual, dos artículos y un informe escritos por la IA y leídos enteros:
+
+| Qué pasaba | Qué se hizo |
+|---|---|
+| La carta a la abuela salió firmada por «Luis», que era el nombre de un ejemplo de las instrucciones | Ningún ejemplo lleva nombres, y se comprueba quién firma |
+| Ponía datos que nadie había dado: «desde el curso anterior» | Los meses, los días y «el año pasado» se comprueban como las cifras y los nombres, sin IA |
+| En la receta, «4 patatas» pasaba por bueno porque el autor había dicho «para 4 personas» | Se compara la cantidad y también lo que se cuenta |
+| Las instrucciones para cambiar un enchufe eran peligrosas y el programa las daba por terminadas | Los pasos que propone la IA quedan pendientes hasta que el autor diga que los ha comprobado |
+| El manual repetía en cada apartado los materiales y los pasos de antes: 56 líneas de 103 | Otro molde: 22 de 89, y cada apartado cuenta desde el 1 |
+| El informe se quedaba sin plan: cinco intentos repitiendo la misma idea | Repetir notas en dos secciones es una duda, y la decide el autor |
+
+Lo que sigue flojo es del modelo: las cartas y los correos se pueden mandar con pocos retoques; los artículos dan vueltas a lo mismo, y
+los manuales repiten pasos de un apartado a otro y hay que comprobarlos enteros.
 
 Después vienen el contrato y el guion, que sí necesitan fichas y comprobaciones propias.
 

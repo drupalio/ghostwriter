@@ -38,7 +38,7 @@ class Propuesta:
 
     plan: dict
     problemas: list
-    dudas: list = field(default_factory=list)  # lo que no convence al modelo: que lo decida el autor
+    dudas: list = field(default_factory=list)  # lo que no convence: que lo decida el autor
 
 
 class Planificador:
@@ -67,7 +67,7 @@ class Planificador:
             plan = self.modelo.plan(mensajes, self.oficio.esquema, semilla=semilla + intento)
             propuesta = self.probar(self.oficio.asentar(plan, idea, desde), idea, pedidas)
             if not propuesta.problemas:
-                propuesta.dudas = self.oficio.dudar(self._historia(), self.modelo)
+                propuesta.dudas += self.oficio.dudar(self._historia(), self.modelo)
                 con_dudas += 1
             if mejor is None or _cuanto_falla(propuesta) < _cuanto_falla(mejor):
                 mejor = propuesta
@@ -99,7 +99,7 @@ class Planificador:
         ghost = plan_del_arnes.con_lo_del_autor(traduccion.ghost, idea.ghost)
         problemas = [] if aunque_choque else traduccion.errores or self.comprobar(ghost)
         problemas = problemas or self._declarar(plan, ghost)
-        return Propuesta(plan, problemas)
+        return Propuesta(plan, problemas, list(getattr(traduccion, "dudas", ())))
 
     @staticmethod
     def _cambio(plan, idea):

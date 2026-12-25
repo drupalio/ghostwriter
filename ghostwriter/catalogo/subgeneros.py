@@ -6,7 +6,7 @@ uno, basta con ponerlo aquí: ni la app ni el escritor necesitan saber que exist
 
 from __future__ import annotations
 
-from ghostwriter.catalogo.piezas import CRITICAR, ESCRIBIR, PLANEAR, Clase, Entre, Regla
+from ghostwriter.catalogo.piezas import ARGUMENTAR, CRITICAR, ESCRIBIR, PLANEAR, Clase, Entre, Regla
 
 
 def _al_planear(clave, dice, **mas):
@@ -291,4 +291,129 @@ DE_POEMA = (  # la forma es otra cosa: una elegía puede ser un soneto
         ),
     ),
 )
-SUBGENEROS = (*DE_NOVELA, *DE_RELATO, *DE_ENSAYO, *DE_POEMA)
+DE_CARTA = (
+    Clase(
+        "reclamacion",
+        "Reclamación",
+        "carta",
+        "Algo ha salido mal y pides que lo arreglen.",
+        es="una reclamación",
+        reglas=(
+            _al_escribir(
+                "lo-que-paso-en-orden",
+                "Cuenta lo que pasó en orden, con sus fechas, y di exactamente qué pides y, si lo ha dicho el autor, para cuándo. Firme "
+                "y sin insultos: nada de amenazar con algo que el autor no ha dicho.",
+            ),
+        ),
+    ),
+    Clase(
+        "solicitud",
+        "Solicitud",
+        "carta",
+        "Pides algo a quien puede dártelo: una ayuda, un permiso, un trabajo.",
+        es="una carta de solicitud",
+        reglas=(
+            _al_escribir(
+                "por-que-a-mi",
+                "Di qué pides en la primera frase y después por qué te corresponde o por qué eres quien buscan, con hechos y sin "
+                "adornos.",
+            ),
+        ),
+    ),
+    Clase(
+        "correo",
+        "Correo",
+        "carta",
+        "Breve, con su asunto.",
+        es="un correo",
+        parte=("correo", "correos"),
+        masculino=True,
+        valores={"palabras": 120, "registro": "correcto y cercano"},
+        reglas=(
+            _al_escribir(
+                "asunto",
+                "La primera línea es «Asunto: » y de qué va, en menos de diez palabras. En la siguiente, el saludo.",
+                molde="La primera línea, «Asunto: » y de qué va. Debajo, el saludo. Al final, la despedida en su línea y, debajo, "
+                "el nombre de quien firma; si no está en los datos, [tu nombre].",
+            ),
+        ),
+    ),
+    Clase(
+        "personal",
+        "Carta personal",
+        "carta",
+        "A alguien que conoces.",
+        es="una carta personal",
+        valores={"registro": "cercano, de tú"},
+        reglas=(
+            _al_escribir(
+                "a-esa-persona",
+                "Es para una persona, y solo para ella: cuéntale algo concreto que habéis vivido o que te ha pasado, con tus "
+                "palabras de siempre.",
+                anula=("lo-primero-a-que-viene", "sigue", "algo-nuevo", "sin-moraleja"),
+                molde="Habla quien la firma: los datos los cuenta esa persona, no quien la recibe. La primera línea es el "
+                "saludo, como se saluda a alguien a quien quieres. Al final, una despedida cariñosa en su línea y, debajo, el "
+                "nombre de quien firma; si no está en los datos, [tu nombre].",
+            ),
+        ),
+    ),
+)
+DE_MANUAL = (
+    Clase(
+        "receta",
+        "Receta",
+        "manual",
+        "Un plato de cocina: ingredientes y pasos.",
+        es="una receta",
+        parte=("receta", "recetas"),
+        fija={"partes": Entre(1, 1)},
+        reglas=(
+            _al_escribir(
+                "ingredientes",
+                "Primero los ingredientes, cada uno en su línea, con un guion delante y su cantidad. Después los pasos.",
+                obliga=True,
+                anula=("sigue", "algo-nuevo"),  # es una sola parte
+                molde="Así, cada cosa en su línea:\nIngredientes:\n- 200 g de harina\n- …\n\nPreparación:\n1. El primer paso.\n"
+                "2. El segundo paso.",
+                se_ve="una lista y unos pasos",
+            ),
+        ),
+    ),
+)
+DE_ARTICULO = (
+    Clase(
+        "opinion",
+        "Artículo de opinión",
+        "articulo",
+        "Una columna: dices lo que piensas y por qué.",
+        usa=(ARGUMENTAR,),
+        es="un artículo de opinión",
+        valores={"voz": "en primera persona"},
+        reglas=(
+            _al_planear(
+                "opinion",
+                "Una sola opinión recorre el artículo: se dice pronto, se defiende y se contesta a quien no la comparte.",
+            ),
+            _al_escribir(
+                "moja", "Di lo que piensas sin rodeos: nada de «hay quien opina» ni de darle la razón a todos."
+            ),
+        ),
+    ),
+    Clase(
+        "divulgativo",
+        "Artículo divulgativo",
+        "articulo",
+        "Explica algo difícil a quien no sabe del tema.",
+        es="un artículo divulgativo",
+        reglas=(
+            _al_planear(
+                "divulgativo", "Va de lo que el lector ya conoce a lo que no: cada parte se entiende con la anterior."
+            ),
+            _al_escribir(
+                "palabra-tecnica",
+                "Cada palabra técnica se explica la primera vez, con un ejemplo de la vida de todos los días.",
+            ),
+        ),
+    ),
+)
+SUBGENEROS = (*DE_NOVELA, *DE_RELATO, *DE_ENSAYO, *DE_POEMA, *DE_CARTA, *DE_MANUAL, *DE_ARTICULO)

@@ -27,6 +27,9 @@ SE_CUENTAN = frozenset({"partes", "versos", "palabras"})  # las que son un núme
 PLANEAR, ESCRIBIR, FRASEAR = "planear", "escribir", "frasear"
 PULIR, REESCRIBIR, CRITICAR = "pulir", "reescribir", "criticar"
 CORTAR = "cortar"  # el verso libre: dónde acaba cada verso
+# Lo que se sabe hacer. Cada una es una Capacidad de `arbol.py`
+NARRAR, DIALOGAR, CITAR, ARGUMENTAR, VERSIFICAR = "narrar", "dialogar", "citar", "argumentar", "versificar"
+INFORMAR = "informar"
 # Lo que se decide con palabras se le dice al modelo. La forma y lo que se cuenta, no: de eso se ocupa el programa
 SE_DICEN = {
     "proposito": (PLANEAR, ESCRIBIR),
@@ -66,6 +69,7 @@ class Regla:
     obliga: bool = False
     anula: tuple = ()  # las claves de otras más generales que con esta no valen
     falta: tuple = ()  # para el crítico: (cómo se llama saltársela, en qué se nota)
+    molde: str = ""  # cómo tiene que quedar, para decírselo al modelo lo último: entre las demás reglas se pierde
     se_ve: str = ""  # si el programa puede mirar si se cumple, en qué: una de las de textos/lo_pedido.py
 
 
@@ -88,6 +92,7 @@ class Clase:
     parte: tuple = ()  # cómo se llama una de sus partes, y varias; sin decirlo, como en su madre
     masculino: bool = False  # si esa parte lo es: «el poema»
     es: str = ""  # qué es un texto suyo: «una novela de terror»; sin decirlo, lo que en su madre
+    con_titulo: bool = True  # si el lector ve su título: una carta lo tiene solo para el autor
     agrupa: bool = False  # si solo reúne a otras: de esa clase no se escribe nada
 
 

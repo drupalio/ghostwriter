@@ -12,7 +12,8 @@ from ghostwriter import disco
 from ghostwriter.ia import ollama
 from ghostwriter.ia.ollama import MODELO, Cortada
 from ghostwriter.lenguaje.modelo import ErrorGhost
-from ghostwriter.revision import auditor, auditor_de_fuentes, critico, estilo
+from ghostwriter.manuscrito import prosa as leida
+from ghostwriter.revision import auditor, auditor_de_datos, auditor_de_fuentes, critico, estilo
 
 # El modelo que audita y critica: local, y puede ser distinto del que escribe. Se cambia con GHOSTWRITER_REVISOR.
 REVISOR = os.environ.get("GHOSTWRITER_REVISOR", MODELO)
@@ -28,6 +29,8 @@ class Cuaderno:
         self.prosas = prosas
         self.nombres = [*historia.personajes, *historia.lugares, *historia.objetos, *_del_tema(historia)]
         self.decir = historia.genero.decir
+        # en unos pasos numerados se repiten las cosas porque de eso hablan
+        self.de_corrido = leida.sin_listas if historia.genero.informa else str
         self.en_verso = historia.genero.versifica  # las manías de la prosa (frases, repeticiones) ahí no lo son
 
     def _leer(self):
@@ -43,11 +46,11 @@ class Cuaderno:
         libro y lo que dijeron auditor y crítico de la versión actual de cada escena; menos lo descartado con motivo.
         Sin revisar: las que la IA no ha leído, o han cambiado desde que las leyó."""
         datos = self._leer()
-        libro = "\n\n".join(self.prosas.values())
+        libro = "\n\n".join(map(self.de_corrido, self.prosas.values()))
         hallazgos, sin_revisar = [], []
         for ident in self.prosas if escena is None else [escena] if escena in self.prosas else []:
             prosa, dicho = self.prosas[ident], datos["ia"].get(ident)
-            de_la_escena = [] if self.en_verso else estilo.revisar(prosa, self.nombres, libro)[0]
+            de_la_escena = [] if self.en_verso else estilo.revisar(self.de_corrido(prosa), self.nombres, libro)[0]
             if dicho and dicho.get("huella") == _huella(prosa):
                 de_la_escena = [*de_la_escena, *dicho["hallazgos"]]
             else:
@@ -69,7 +72,9 @@ class Cuaderno:
             return self._leer_con((("crítico", lambda: critico.criticar_poema(prosa, modelo)),), escena)
         genero = historia.genero.en(historia.escenas[escena])
         if genero.argumenta:
-            return self._leer_con(_de_un_ensayo(prosa, historia, genero, modelo), escena)
+            return self._leer_con(_por_lo_que_dice(auditor_de_fuentes, prosa, historia, genero, modelo), escena)
+        if genero.informa:
+            return self._leer_con(_por_lo_que_dice(auditor_de_datos, prosa, historia, genero, modelo), escena)
         lineas = [
             (hecho.texto, origen.get(hecho.linea, hecho.linea)) for _, _, hecho in historia.escenas[escena].lineas
         ]
@@ -119,9 +124,10 @@ class Cuaderno:
         return len(abiertos) - 1
 
 
-def _de_un_ensayo(prosa, historia, genero, modelo):
+def _por_lo_que_dice(quien, prosa, historia, genero, modelo):
+    """En un ensayo se mira contra las fuentes, y en una carta, contra los datos del autor."""
     return (
-        ("auditor", lambda: list(auditor_de_fuentes.auditar(prosa, historia, modelo))),
+        ("auditor", lambda: list(quien.auditar(prosa, historia, modelo))),
         ("crítico", lambda: critico.criticar(prosa, genero, modelo)),
     )
 

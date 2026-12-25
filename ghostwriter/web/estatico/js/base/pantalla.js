@@ -30,6 +30,7 @@ const DE_CADA_GENERO = {
   novela: Object.keys(PARTES).filter((vista) => !['saga', 'fuentes'].includes(vista)),
   ensayo: ['editor', 'escritor', 'texto', 'fuentes'],
   poema: ['editor', 'escritor', 'texto'],
+  prosa: ['editor', 'escritor', 'texto'],
 };
 
 const susVistas = (historia) => (historia.saga ? DE_UNA_SAGA : segunGenero(DE_CADA_GENERO));
@@ -126,6 +127,20 @@ function resumenDePoemas({ poemas, avisos }) {
     .join(', ');
 }
 
+/** En una carta o un manual: lo que no ha dicho el autor y, aparte, lo que tiene que rellenar o comprobar. */
+function resumenDeProsa({ avisos }) {
+  const suyos = avisos.filter(({ clase }) => clase === 'abierto').length,
+    otros = avisos.length - suyos;
+  return (
+    [
+      otros ? plural(otros, 'aviso', 'avisos') : null,
+      suyos ? plural(suyos, 'cosa por completar', 'cosas por completar') : null,
+    ]
+      .filter(Boolean)
+      .join(', ') || 'Nombres y cifras: los tuyos'
+  );
+}
+
 function resumenDeNovela({ hechos, avisos }) {
   const deClase = (clase) => avisos.filter((aviso) => aviso.clase === clase).length,
     dudas = hechos.filter((hecho) => hecho.duda).length,
@@ -139,4 +154,9 @@ function resumenDeNovela({ hechos, avisos }) {
     .join(', ');
 }
 
-const RESUMENES = { novela: resumenDeNovela, ensayo: resumenDeEnsayo, poema: resumenDePoemas };
+const RESUMENES = {
+  novela: resumenDeNovela,
+  ensayo: resumenDeEnsayo,
+  poema: resumenDePoemas,
+  prosa: resumenDeProsa,
+};

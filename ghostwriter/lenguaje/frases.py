@@ -161,7 +161,7 @@ FRASES = {
     "relacion": lambda a: f"{a[0]}, {a[1]} {a[2]}",
     "vinculo": vinculo,
     "sabe": lambda a: f"{a[0]} sabe «{a[1]}» desde " + (a[3] if len(a) > 3 else "el principio"),
-    "dato": lambda a: f"{_mayuscula(a[1])} de {a[0]}: {a[2]}",
+    "dato": lambda a: f"{_mayuscula(a[1])} de {a[0]}: {a[2]}" if len(a) > 1 else f"Dato: {a[0]}",
     "trasfondo": lambda a: f"Fuera de las páginas: {a[1]}",
     "tipo": _tipo,
     "propiedad": lambda a: f"Propiedad «{a[0].rstrip(':')}»: no cambia sin motivo",

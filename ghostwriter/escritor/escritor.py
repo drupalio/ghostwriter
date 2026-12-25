@@ -15,6 +15,7 @@ from ghostwriter.lenguaje import generos, instrucciones, lectura
 from ghostwriter.lenguaje.modelo import ErrorGhost
 from ghostwriter.lenguaje.peticiones import CUANTO
 from ghostwriter.manuscrito import anotaciones
+from ghostwriter.revision.auditor_de_datos import COMPRUEBALO
 from ghostwriter.textos.avisos import CLASES as DEL_TEXTO
 
 CORTADA = "Esta frase tiene una palabra cortada por la mitad y no se entiende: escríbela entera."
@@ -218,7 +219,8 @@ class Escritor:
             self._de_aviso(aviso, self.oficio.avisar(historia, escena, aviso["motivo"], borrador.anotado))
             for aviso in respuesta.get("en_esta_escena", [])
         ]
-        problemas += [Problema(motivo, falta=True) for motivo in respuesta.get("le_falta", [])]
+        problemas += [Problema(motivo, falta=True, al_final=True) for motivo in respuesta.get("le_falta", [])]
+        problemas += [Problema(motivo, falta=True) for motivo in respuesta.get("no_lleva", [])]
         problemas += [
             Problema(pista)
             for pista in respuesta.get("pistas", [])
@@ -249,7 +251,7 @@ class Escritor:
         if self.oficio.autor:
             self._hallazgos(borrador.escena)  # queda apuntado para el autor: aquí no hay nada que reescribir
             return
-        abiertos = self._hallazgos(borrador.escena)
+        abiertos = self._que_puede_arreglar(borrador.escena)
         if abiertos is None:
             return
         self.decir(
@@ -266,7 +268,7 @@ class Escritor:
                 continue
             _, problemas = self.poner(borrador, nueva)
             pierde = any(problema.falta for problema in problemas)  # al pulir se llevó algo que su clase lleva siempre
-            quedan = None if pierde else self._hallazgos(borrador.escena)
+            quedan = None if pierde else self._que_puede_arreglar(borrador.escena)
             if quedan is not None and len(quedan) < len(abiertos):
                 self.decir(f"  {como} tras la revisión: {len(abiertos)} → {len(quedan)} hallazgos.")
                 borrador.prosa, abiertos = nueva, quedan
@@ -276,9 +278,14 @@ class Escritor:
                 self._hallazgos(borrador.escena)
         if abiertos:
             self.problemas.append(
-                f"La escena {borrador.escena} queda con {len(abiertos)} hallazgo(s) abiertos: mira «Pulir la escena» "
-                "en la app."
+                f"La escena {borrador.escena} queda con {len(abiertos)} hallazgo(s) abiertos: los tienes en la app, "
+                "en «Pulir»."
             )
+
+    def _que_puede_arreglar(self, escena):
+        """Los hallazgos, menos los que solo puede resolver el autor. None si la revisión no termina."""
+        abiertos = self._hallazgos(escena)
+        return abiertos and [uno for uno in abiertos if uno.get("tipo") != COMPRUEBALO]
 
     def _hallazgos(self, escena):
         """Lo que la revisión deja abierto, o None si la IA no la termina ni a la segunda."""

@@ -188,17 +188,20 @@ def test_el_plan_se_escribe_en_el_lenguaje_del_ensayo(idea):
         (lambda s: s[0].update(ideas=[]), "no tiene ninguna idea"),
         (lambda s: s[1]["ideas"].append(s[0]["ideas"][0]), "está en dos secciones"),
         (lambda s: s[0]["ideas"][0].update(notas=[1]), "solo tiene 1 nota"),
-        (
-            lambda s: s[1]["ideas"].append(
-                {"idea": "Hay muchas fugas en la red", "notas": s[0]["ideas"][0]["notas"][:1]}
-            ),
-            "se apoya en lo mismo que",
-        ),
         (lambda s: s.pop(), "tiene 1 secciones y tienen que ser 2"),
     ],
 )
 def test_lo_que_esta_mal_en_el_plan_se_le_dice_al_modelo(idea, cambio, dice):
     assert any(dice in error for error in Traduccion(cambiado(cambio), idea, "m", 2).errores)
+
+
+def test_repetir_notas_en_dos_secciones_es_una_duda_y_no_tumba_el_plan(idea):
+    """Un modelo pequeño no sale de ahí: devolvía el mismo plan cinco veces, y el autor se quedaba sin ninguno."""
+    repite = cambiado(
+        lambda s: s[1]["ideas"].append({"idea": "Hay muchas fugas en la red", "notas": s[0]["ideas"][0]["notas"][:1]})
+    )
+    t = Traduccion(repite, idea, "m", 2)
+    assert t.errores == [] and ["se apoya en lo mismo que" in duda for duda in t.dudas] == [True]
 
 
 def test_la_tesis_las_notas_y_las_ideas_del_autor_se_respetan(idea):
@@ -383,3 +386,25 @@ def test_el_auditor_avisa_de_lo_que_la_fuente_no_dice(historia, monkeypatch):
     assert len(motivos) == 1 and "Esto sale de tu nota «" in motivos.pop()
     monkeypatch.setattr(segunda_opinion, "da_un_hecho", lambda *a: 0.2)
     assert list(auditor_de_fuentes.auditar(sin_citas, historia)) == []
+
+
+# Un informe no defiende nada
+
+
+def test_un_informe_se_escribe_igual_y_sin_tesis(banco):
+    (banco.carpeta / "agua.ghost").write_text(GHOST.replace("genero ensayo", "genero informe"), encoding="utf-8")
+    sin_tesis = {clave: valor for clave, valor in PLAN.items() if clave != "tesis"}
+    f = ensayista(banco, sin_tesis)
+    vista = banco.pide("empezar", idea=TEMA, escenas=2)
+    assert vista["plan"]["problemas"] == [] and vista["plan"]["dudas"] == []
+    del_plan = next(uno for uno in f.recibidos if uno["formato"] and "secciones" in uno["formato"]["properties"])
+    assert "tesis" not in del_plan["formato"]["properties"] and "analista" in del_plan["mensajes"][0]["content"]
+    vista = banco.aprobar(banco.aprobar(banco.pide("aprobar")))
+    assert como(vista) == ["escrita", "escrita"] and "tesis" not in texto(banco, "ghost")
+    informe = banco.taller.historias.ver("agua.ghost")
+    assert not [aviso for aviso in informe["avisos"] if "tesis" in aviso["motivo"]]
+
+
+def test_un_informe_no_admite_tesis():
+    with pytest.raises(ErrorGhost, match="no entiendo «tesis»"):
+        lectura.leer(GHOST.replace("genero ensayo", "genero informe") + 'tesis "Hay que arreglar las fugas"\n')

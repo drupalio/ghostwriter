@@ -6,6 +6,7 @@
 import { api } from '../base/api.js';
 import { $, el } from '../base/dom.js';
 import { edicion, estado } from '../base/estado.js';
+import { cuenta } from '../base/genero.js';
 import { anotar } from './anotar.js';
 import { comprobaciones } from './comprobar.js';
 import { pulir } from './pulir.js';
@@ -51,7 +52,7 @@ function partes(id, situacion) {
       pintarEstadoDeEscena(id);
     };
   return [
-    ...(ideas ? ideas.map(unaIdea) : genteYLugar(situacion)),
+    ...(cuenta() ? genteYLugar(situacion) : (ideas ?? []).map(unaIdea)),
     ...(revision?.escrita ? [pulir(id, revision, repintar)] : []),
   ];
 }

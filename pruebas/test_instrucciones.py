@@ -72,8 +72,8 @@ def test_lo_comun_esta_escrito_una_sola_vez():
 
 
 def test_una_regla_de_todos_los_textos_llega_a_los_tres_con_sus_palabras():
-    assert "- Sigue donde acabó la escena anterior, sin repetirla." in al_escribir(NOVELA)
-    assert "- Sigue donde acabó la sección anterior, sin repetirla." in al_escribir(ENSAYO)
+    assert "- Sigue donde acabó la escena anterior, sin repetir lo que ya dice." in al_escribir(NOVELA)
+    assert "- Sigue donde acabó la sección anterior, sin repetir lo que ya dice." in al_escribir(ENSAYO)
     for genero, su_parte in ((NOVELA, "la escena"), (ENSAYO, "la sección"), (POEMA, "el poema")):
         assert f"No acabes con una moraleja ni resumiendo {su_parte}." in instrucciones.reglas(genero, ESCRIBIR)
 

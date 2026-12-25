@@ -58,6 +58,11 @@ const DE_POEMA = [
   { palabra: 'licencia', dice: 'este verso se sale de la forma a propósito', ejemplo: 'licencia' },
 ];
 
+/** Lo de una carta, un manual o un artículo. */
+const DE_PROSA = [
+  { palabra: 'dato', dice: 'algo cierto que el texto puede decir', ejemplo: 'dato "Me llamo Ana Ruiz"', esFicha: true },
+];
+
 /** Lo que vale en cualquier texto. */
 const DE_TODOS = [{ palabra: 'pide', dice: 'cómo quieres el texto', ejemplo: 'pide tono "irónico"', esFicha: true }];
 
@@ -78,6 +83,11 @@ const DE_CADA_GENERO = {
     enElTexto:
       'Un verso en cada línea; una línea vacía empieza otra estrofa. A la derecha, «Rimas» busca con qué rima.',
     enLasFichas: 'Poemas y formas',
+  },
+  prosa: {
+    palabras: [...DE_PROSA, ...DE_TODOS],
+    enElTexto: 'Lo que falte por saber va entre corchetes: [número de contrato]',
+    enLasFichas: 'Tus datos y de qué trata cada parte',
   },
 };
 

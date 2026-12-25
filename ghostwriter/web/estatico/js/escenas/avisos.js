@@ -8,6 +8,7 @@ import { comillas, entrecomillar, porque } from '../formularios/opciones.js';
 import { abrirSaga } from '../historia/abrir.js';
 import { actuar, cambiar } from '../historia/cambios.js';
 import { ir, irAlTexto } from '../historia/ir.js';
+import { darDato, rellenar } from '../historia/tus_datos.js';
 import { irAlLibro } from '../saga/senales.js';
 
 const NOMBRES = {
@@ -23,6 +24,7 @@ const NADA_QUE_AVISAR = {
   novela: 'Nada que avisar. La historia es coherente con los hechos anotados.',
   ensayo: 'Nada que avisar. Cada cita está en su documento y cada dato lleva su fuente.',
   poema: 'Nada que avisar. Cada verso mide y rima como pide su forma.',
+  prosa: 'Nada que avisar. Los nombres, fechas y cantidades son los que has dado tú.',
 };
 /** Hechos que admiten un «porque». */
 const SE_EXPLICAN = ['vinculo', 'contradice', 'coge', 'usa', 'da', 'deja', 'muestra', 'ocurre'];
@@ -66,6 +68,7 @@ const botonDeHecho = ({ escena, linea, frase, sitio }) =>
 /** Lo que se puede hacer con el aviso, si se puede hacer algo. */
 function respuesta(aviso) {
   const boton = (texto, onclick, title) => el('button', { title, onclick }, texto);
+  if (aviso.que in DE_TUS_DATOS) return DE_TUS_DATOS[aviso.que](aviso, boton);
   if (!cuenta()) return null; // se arregla en el texto o en «Fuentes»
   if (aviso.va)
     return boton(`Ver en el libro ${aviso.va.numero}`, () => irAlLibro(aviso.va), `Abre «${aviso.va.titulo}» ahí`);
@@ -82,6 +85,24 @@ function respuesta(aviso) {
     return boton('Explicar…', () => explicar(aviso));
   if (aviso.clase === 'abierto') return boton('Es a propósito…', () => dejarAbierto(aviso));
   return null;
+}
+
+/** Lo que contesta el autor de una carta o un manual cuando el texto dice algo que no ha dicho él, o le falta algo. */
+const DE_TUS_DATOS = {
+  'no lo has dicho': ({ hechos }, boton) =>
+    boton('Es correcto', () => darPorBueno(sinComillas(hechos[0].frase)), 'Pasa a «Tus datos» y deja de avisar'),
+  'por comprobar': ({ cosas }, boton) =>
+    boton('Ya está comprobado', () => darPorBueno(cosas.join('; ')), 'Pasa a «Tus datos» y deja de avisar'),
+  'por rellenar': ({ cosas: [hueco] }, boton) => boton('Rellenar…', () => pedirLoQueFalta(hueco)),
+};
+
+const darPorBueno = (dicho) => darDato(`Comprobado: ${dicho}`);
+const sinComillas = (frase) => frase.replace(/^«|»$/g, '');
+
+async function pedirLoQueFalta(hueco) {
+  const campo = el('input', { required: true }),
+    acepta = await preguntar('Rellenar el hueco', 'Ponerlo en el texto', el('label', {}, hueco, campo));
+  if (acepta && campo.value.trim()) rellenar(hueco, campo.value.trim());
 }
 
 /** El hecho de la historia del que habla el aviso. */

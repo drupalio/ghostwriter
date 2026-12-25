@@ -140,6 +140,15 @@ mark.activo {
 .nuevo input {
   flex: 1;
 }
+.otro-dato {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.otro-dato input {
+  flex: 1;
+  min-width: 0;
+}
 .ayuda {
   color: var(--suave);
   font-size: 13px;
@@ -164,6 +173,9 @@ aside section {
 }
 aside section:first-child {
   flex: 0 1 55%;
+}
+aside section:has(+ .de-otro-genero) {
+  flex-basis: 100%; /* sin Médium, los avisos ocupan todo el lado */
 }
 aside section:last-child {
   flex: 1 1 45%;

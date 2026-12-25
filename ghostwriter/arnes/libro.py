@@ -12,7 +12,8 @@ from ghostwriter.manuscrito import anotaciones
 from ghostwriter.nucleo import cumplimiento
 from ghostwriter.revision.cuaderno import Cuaderno
 from ghostwriter.textos import avisos as avisos_del_texto
-from ghostwriter.textos.lo_pedido import LE_FALTA
+from ghostwriter.textos.lo_pedido import LE_FALTA, NO_LLEVA
+from ghostwriter.textos.los_datos import POR_COMPROBAR, POR_RELLENAR, SIN_USAR
 
 # los avisos con los que el libro no compila
 BLOQUEAN = ("contradiccion", "sin_explicar", "sin_resolver", "cita", *avisos_del_texto.BLOQUEAN)
@@ -79,9 +80,20 @@ class Libro:
         return self.cuaderno.abiertos(escena)
 
     def le_falta(self, escena):
-        """Lo que su clase lleva siempre y esa escena no tiene: la moraleja de una fábula."""
+        """Lo que su clase lleva siempre al final y esa escena no tiene: la moraleja de una fábula."""
+        return self._de_clase((LE_FALTA,), escena)
+
+    def no_lleva(self, escena):
+        """Lo que tendría que estar dentro y no está: el saludo de una carta, un dato del autor."""
+        return self._de_clase((NO_LLEVA, SIN_USAR), escena)
+
+    def del_autor(self, escena):
+        """Lo que solo sabe el autor: un hueco por rellenar, unas medidas por comprobar."""
+        return self._de_clase((POR_RELLENAR, POR_COMPROBAR), escena)
+
+    def _de_clase(self, clases, escena):
         decir = self.historia.genero.decir
-        return [decir(uno.motivo) for uno in self.del_texto if uno.clase == LE_FALTA and uno.parte == escena]
+        return [decir(uno.motivo) for uno in self.del_texto if uno.clase in clases and uno.parte == escena]
 
     def plan(self, escena):
         """Lo que la escena tiene que contar, y si ya lo cuenta."""
@@ -107,6 +119,7 @@ class Libro:
             "en_esta_escena": aqui,
             "en_otras_escenas": len(self.avisos) - len(aqui),
             "le_falta": self.le_falta(escena),
+            "no_lleva": self.no_lleva(escena),
             "plan": self.plan(escena),
             "pistas": respuestas.pistas(self.nucleo, escena, prosa, self.origen) if prosa else [],
             "estilo": self.hallazgos(escena)[0] if prosa else [],

@@ -28,7 +28,7 @@ class Oficio:
     esquema: dict  # la forma del JSON que devuelve el modelo
     planea: str  # lo que se le explica antes de pedírselo
     encargar: Callable  # (Idea) -> cómo se le cuenta el encargo
-    traducir: Callable  # (plan, Idea, modelo, pedidas) -> algo con .ghost y .errores
+    traducir: Callable  # (plan, Idea, modelo, pedidas) -> algo con .ghost, .errores y, si las hay, .dudas
     # Cada parte, si se escribe de un tirón y se corrige después: la prosa
     escribe: str = ""
     pedido: Callable | None = None  # (historia, ghost, parte, estado, palabras) -> lo que se le pide

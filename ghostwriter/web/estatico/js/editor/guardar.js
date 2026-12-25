@@ -3,6 +3,7 @@
 import { api } from '../base/api.js';
 import { $, decir, decirUnRato } from '../base/dom.js';
 import { editorSucio, estado } from '../base/estado.js';
+import { cuenta } from '../base/genero.js';
 import { pintarResumen } from '../base/pantalla.js';
 import { anunciar } from '../base/sucesos.js';
 import { preferencias } from './preferencias.js';
@@ -75,6 +76,7 @@ async function guardar() {
     guardado = true;
     anunciar('guardado');
     estado.historia = await api('historia?archivo=' + encodeURIComponent(estado.historia.archivo));
+    if (!cuenta()) estado.escena ??= estado.historia.escenas[0]?.id ?? null; // la primera que se escribe aquí
     $('deshacer').disabled = !estado.historia.deshacer;
     pintarResumen();
   } catch (error) {
