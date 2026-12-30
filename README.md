@@ -25,8 +25,13 @@ En un Mac hace falta macOS 13 o posterior. Para un Linux con chip ARM están los
 
 **2. La primera vez, tu sistema avisa** de que no conoce la app. Es porque no lleva una firma de pago, no porque haya encontrado nada:
 
-- **Mac:** al abrirla dice que no puede comprobarla. Cierra ese aviso, ve a **Ajustes del Sistema → Privacidad y seguridad**, baja hasta el
-  mensaje sobre Ghostwriter y pulsa **Abrir igualmente**. La primera vez tarda unos segundos en abrirse.
+- **Mac:** dice que «Apple no pudo verificar» la app. En esa ventana no está el botón para abrirla:
+  1. Pulsa **Listo**, no lo de mover la app a la papelera o al basurero.
+  2. Ve a **Configuración del Sistema** (en España, **Ajustes del Sistema**) **→ Privacidad y seguridad** y baja hasta **Seguridad**.
+  3. Donde dice que se bloqueó Ghostwriter, pulsa **Abrir de todos modos** (en España, **Abrir igualmente**), y confírmalo con tu contraseña.
+
+  Si no ves ese botón, intenta abrir Ghostwriter otra vez y vuelve ahí: solo sale un rato después de intentarlo. La primera vez, la app tarda unos
+  segundos en abrirse.
 - **Windows:** en «Windows protegió su PC», pulsa **Más información → Ejecutar de todas formas**.
 
 **3. Para la IA, instala [Ollama](https://ollama.com)**, que es gratis, y baja el modelo que lee y revisa (unos 5 GB). En la Terminal
@@ -54,8 +59,9 @@ encima: tus textos no se tocan. Si algo falla, el detalle está en `Ghostwriter.
 
 ### Desde el código
 
-Si quieres cambiar algo, o prefieres no usar los instaladores, descarga el código. En un Mac, abre `instalar.command`: prepara todo en la carpeta `.venv`,
-crea `Ghostwriter.app` y ofrece descargar los modelos. Si mueves la carpeta, vuelve a abrirlo. En cualquier sistema, con Python 3.9 o posterior:
+Si quieres cambiar algo, o prefieres no usar los instaladores, descarga el código. En un Mac, abre `instalar.command` (si no te deja, son los
+mismos pasos de arriba): prepara todo en la carpeta `.venv`, crea `Ghostwriter.app` y ofrece descargar los modelos. Si mueves la carpeta, vuelve a
+abrirlo. En cualquier sistema, con Python 3.9 o posterior:
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && .venv/bin/python -m ghostwriter escritorio
