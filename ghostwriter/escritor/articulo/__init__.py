@@ -8,11 +8,12 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from ghostwriter.escritor import retoques
+from ghostwriter.escritor import encargo, retoques
 from ghostwriter.escritor.prosa import REDACTOR, reparto
 from ghostwriter.ia.esquemas import TXT
 from ghostwriter.lenguaje import lectura
 from ghostwriter.lenguaje.aportado import DE_QUE_VA
+from ghostwriter.manuscrito import prosa as leida
 from ghostwriter.textos import lo_pedido, los_datos
 
 POCO = 6  # palabras: menos, y no dice qué cuenta
@@ -62,6 +63,21 @@ class Traduccion(reparto.Traduccion):
                 self.errores.append(f"El plan dice «{cifra}», y el autor no lo ha dicho: quítalo.")
 
 
+def _dudar(historia, ghost, _idea, modelo):
+    """Lo que el plan da por cierto y ni la propia IA se cree: si se queda en el plan, acaba en el texto."""
+    if los_datos.sale_todo_del_autor(historia.genero):
+        return []
+    cuenta = {parte: encargo.bloque(ghost, parte).get("que_pasa") or "" for parte in historia.escenas}
+    plan = "\n".join(f"- {historia.escenas[parte].titulo}: {dicho}" for parte, dicho in cuenta.items())
+    frases = [frase for dicho in cuenta.values() for frase in leida.frases(dicho) if len(frase.split()) >= POCO]
+    fallos = [(frase, modelo.que_falla(frase, historia.titulo, plan)) for frase in frases]
+    return [
+        f"El plan dice «{frase}», y parece falso: {falla} Dilo como es de verdad, o quítalo"
+        for frase, falla in fallos
+        if falla
+    ]
+
+
 def _anotar(historia, parte, prosa, anotado="", del_autor=False):
     """En un manual, con los pasos numerados."""
     if not del_autor and lo_pedido.va_por_pasos(historia.genero):
@@ -73,6 +89,7 @@ ARTICULISTA = replace(
     REDACTOR,
     esquema=reparto.esquema(de_cada_parte={"que_cuenta": TXT}),
     planea=reparto.planea(CABEZA, DETALLE, EJEMPLO),
+    dudar=_dudar,
     encargar=reparto.encargar,
     asentar=reparto.asentar,
     traducir=Traduccion,

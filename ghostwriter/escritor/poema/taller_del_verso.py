@@ -12,7 +12,7 @@ import random
 from dataclasses import dataclass, field
 
 from ghostwriter.escritor.poema import textos
-from ghostwriter.ia.esquemas import lista, obj, uno_de
+from ghostwriter.ia.esquemas import justas, obj, uno_de
 from ghostwriter.lenguaje.sintaxis import llano
 from ghostwriter.verso import diccionario
 from ghostwriter.verso.medida import ajustar
@@ -113,7 +113,7 @@ class TallerDelVerso:
         if len(libres) <= SE_ESCOGEN:
             return libres
         pide = pedido + textos.QUE_RIMA.format(palabras=", ".join(libres), cuantas=SE_ESCOGEN)
-        esquema = obj(palabras={**lista(uno_de(libres), SE_ESCOGEN), "minItems": SE_ESCOGEN})
+        esquema = obj(palabras=justas(uno_de(libres), SE_ESCOGEN))
         elegidas = self.modelo.datos(self._mensajes(pide), esquema, 300, 0.3, self._semilla()).get("palabras")
         return list(dict.fromkeys(elegidas or libres[:SE_ESCOGEN]))
 

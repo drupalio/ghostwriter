@@ -41,11 +41,16 @@ class Original:
         actual = self.abrir()
         historia, md = lectura.leer(actual.ghost), actual.md
         for escena, prosa in textos.items():
-            md = texto.insertar(md, historia, escena, prosa)
+            md = texto.poner(md, historia, escena, prosa)
         self._guardar(actual, actual.ghost, md)
         mio, suyo = Cuaderno(self.ruta.parent, self.ruta.stem, historia, texto.partir(md)), borrador.libro().cuaderno
         for escena in textos:
             mio.traer(suyo, escena)
+
+    def declarar(self, ghost):
+        """Otras fichas para la misma historia. El texto no se toca."""
+        actual = self.abrir()
+        self._guardar(actual, ghost, actual.md)
 
     def _guardar(self, actual, ghost, md):
         """Si junto no se puede leer, no se guarda nada."""
@@ -103,7 +108,7 @@ class _LibroAparte(Libro):
 
 
 # Lo que puede haber antes del plan: el encargo, y en un ensayo los documentos y lo que el autor ya sabe que quiere decir
-DEL_ENCARGO = ("#", "genero", "historia", "manuscrito", "pide", "fuente", "nota", "tesis", "idea")
+DEL_ENCARGO = ("#", "genero", "historia", "manuscrito", "pide", "fuente", "nota", "tesis", "idea", "objecion")
 DE_UN_POEMA = ("escena", "forma")  # y en uno recién creado, su título y su forma
 SUS_DATOS = (
     "dato",

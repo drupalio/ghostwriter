@@ -1,5 +1,45 @@
 # Novedades
 
+## 2.1.0
+
+- **Que te lo discutan.** En un ensayo, una tesis o un artículo de opinión, la IA cambia de bando e intenta echar abajo lo que defiendes, con tus
+  propios documentos: primero el plan, y luego el texto acabado. Tú marcas qué merece respuesta; el texto la contesta y la conclusión se rehace
+  con lo que queda en pie. No bloquea nada.
+- **Desconfía de lo que explica.** Con Gemma 4, lo que la IA cuenta por su cuenta en un artículo o en los pasos de un manual se le pregunta otra
+  vez, aparte. Si entonces no se lo cree, dice qué falla y lo corrige o lo quita; si no puede, te lo señala con el porqué.
+- **Marca menos cosas por marcar.** Lo que un modelo señala como fallo lo juzga el otro, y lo que no se sostiene ya no te llega. Además se
+  ahorran los arreglos que no servían para nada, y escribir tarda menos.
+- **Respeta tu idea.** El plan de una novela, un cuento o un guion se compara con lo que has contado: si resucita a un muerto, junta a dos
+  personas en una o hace demasiado joven a alguien, la IA lo cambia o te avisa.
+- **Libros largos.** El plan de un libro de veinte escenas sale con las que pides, y ya no se corta a la mitad. Si algo no cuadra en una
+  escena, se corrige esa; antes se pedía otro plan entero.
+- **No se adelanta.** «Revisar con IA» señala la frase que cuenta un secreto antes de que el lector lo tenga que saber. Si escribe la IA,
+  intenta cambiarla sola; si no le sale, te la deja señalada.
+- **No borra lo que tenía que contar.** Si en una escena alguien le cuenta a otro lo que el lector ya sabe, se anota en vez de
+  quitarse, y lo que se parece a otra escena se cuenta de otra manera. Al cambiar una frase, el diálogo conserva sus rayas y sus
+  comillas, y la réplica de antes no se repite.
+- **Escenas que no se parecen.** El plan de un libro largo se hace por pasos: quién sale, qué pasa en cada capítulo y, una a una, las escenas.
+  Cada una va en otro sitio que la anterior y con otra situación, y no siempre con el protagonista. Si en un capítulo se vuelve a hacer
+  lo de otro, se pide de nuevo; y la última escena cierra el libro. Al escribir se evita lo que ya ha salido en muchas: la hoja sobre la
+  mesa, los dedos en el papel. «Pulir» te dice cuáles son, sin IA.
+- **Los detalles no bailan.** El plan fija en qué país y época pasa todo, cuándo pasó lo de antes del libro y lo que no cambia, y lo puedes
+  corregir ahí. Al escribir, la IA sabe qué edad tiene cada uno, quién lleva cada objeto y dónde se quedaron los demás. Si el texto da
+  otra fecha, la luz no es la de su hora o alguien hace algo sin estar allí, avisa; y con Gemma 4, también si cambia un detalle o si sale
+  algo que no está en la escena.
+- **Sabe adónde va.** El plan de una novela dice también qué se acaba sabiendo de cada pregunta, y lo puedes cambiar ahí. Antes una escena
+  «respondía» el misterio sin que nadie hubiera decidido la respuesta.
+- **Palabras que no existen, o que ahí no se dicen.** Con Gemma 4, si se le escapa una palabra mal escrita o inventada, la corrige, y ya desde
+  el plan; y si pone un mediodía a las diez y media, también. Al pulir ya no entran sinónimos rebuscados: «observó el lomo del hombre».
+- **Cada uno sabe lo suyo.** En el plan, el protagonista no cuenta con lo que pasó sin él, quien ya ha muerto no sale, y lo que alguien se
+  lleva no vuelve solo a manos de otro. Y el libro no acaba haciendo lo contrario de lo que se había decidido.
+- **Citas que sí lo dicen.** En un ensayo, si el documento citado no apoya la frase, busca en los tuyos el que la apoya y cambia la cita; si no
+  hay ninguno, te la señala.
+- **Dice quién lo dice.** En un ensayo, lo que un documento pone en boca de alguien sale con su nombre: «Según el técnico municipal, don Andrés
+  Quiroga, …». Antes, a veces, se daba por probado. Y unas palabras entre comillas llevan siempre la cita de quien las dice.
+- **Más rápido.** Con Gemma 4, una novela de tres escenas baja de catorce minutos a siete. Un ensayo de seis secciones sigue en unos
+  veinte, aunque ahora además se lo discute.
+- **Recuerda lo que ha pasado.** Al escribir una escena, la IA sabe lo que ocurre en todas las anteriores, no solo cómo acaba la última.
+
 ## 2.0.0
 
 La 1.0 era para novelas. La 2.0 vale para casi cualquier texto, y la IA de tu equipo puede escribirlo contigo: cuentas qué quieres, apruebas el

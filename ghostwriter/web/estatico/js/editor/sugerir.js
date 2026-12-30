@@ -44,10 +44,17 @@ const DE_ENSAYO = [
   {
     palabra: 'nota',
     dice: 'una frase copiada tal cual',
-    ejemplo: 'nota plan-1 de plan "Se pierde el 31 %"',
+    ejemplo: 'nota plan-1 de plan "Se pierde el 31 %" segun "el técnico"',
     esFicha: true,
   },
   { palabra: 'idea', dice: 'algo que afirmas', ejemplo: 'idea fugas "La red pierde agua" con plan-1', esFicha: true },
+  {
+    palabra: 'objecion',
+    dice: 'lo que te pueden responder',
+    ejemplo: 'objecion plazo a tesis "Se tardaría décadas" con plan-2',
+    esFicha: true,
+  },
+  { palabra: 'contesta', dice: 'aquí respondes a una objeción', ejemplo: 'contesta plazo' },
   { palabra: 'cita', dice: 'de qué nota sale la frase', ejemplo: 'cita plan-1' },
   { palabra: 'propio', dice: 'lo dices tú, sin fuente', ejemplo: 'propio' },
 ];

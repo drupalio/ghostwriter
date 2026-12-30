@@ -8,10 +8,11 @@ from ghostwriter.ia.esquemas import lista, obj, uno_de
 DENTRO, FUERA = "interior", "exterior"
 ESCENA = obj(**{**textos.ESCENA["properties"], "donde_es": uno_de([DENTRO, FUERA])})
 PLAN = obj(**{**textos.PLAN["properties"], "capitulos": lista(obj(escenas=lista(ESCENA)))})
-DE_UN_GUION = f"""- Todas las escenas van en un solo elemento de «capitulos»: un guion no tiene capítulos.
-- «donde_es»: «{DENTRO}» o «{FUERA}», según dónde esté ese lugar.
+DE_CADA_ESCENA = f"""- «donde_es»: «{DENTRO}» o «{FUERA}», según dónde esté ese lugar.
 - «que_pasa»: lo que se ve y de qué hablan. Lo que alguien piensa no se ve.
-- «nace»: 0 si la edad no importa.
+"""
+DE_UN_GUION = f"""- Todas las escenas van en un solo elemento de «capitulos»: un guion no tiene capítulos.
+{DE_CADA_ESCENA}- «nace»: 0 si la edad no importa.
 """
 ESCRIBE = """Eres un guionista que escribe en español una escena de {clase}. Devuelve SOLO la escena, con esta forma:
 - Lo que se ve, en su propia línea.

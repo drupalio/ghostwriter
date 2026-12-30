@@ -29,7 +29,7 @@ class Grafo:
         self.archivo = archivo
         self.saga = saga
         self.archivos = archivos or ({libro.numero: libro.ruta for libro in saga.libros} if saga else {})
-        self.titulo = self.libro.titulo if self.libro.titulo != "Sin título" else Path(archivo or "historia").stem
+        self.titulo = self.libro.su_titulo or Path(archivo or "historia").stem
         self.prosa = prosa or {}
         self.nodos, self.aristas = {}, []
         self.lectura = list(self.libro.escenas)  # orden del libro

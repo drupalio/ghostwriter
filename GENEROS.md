@@ -55,23 +55,29 @@ nota informe-1 de informe "El 31 % del agua suministrada se perdió por fugas."
 tesis "La ciudad debe reparar su red antes de pagar un trasvase"
 idea fugas "La red pierde casi un tercio del agua" con informe-1
 idea prudencia "Conviene empezar por lo barato" propia
+objecion plazo a tesis "Renovar la red llevará décadas, y mientras tanto falta agua"
 
 escena 1 "Cuánta agua se pierde"
   debe sostiene fugas
+  debe contesta plazo
 ```
 
 | Línea | Significado |
 |---|---|
 | `fuente NOMBRE "documento" ["cómo se cita"]` | Un documento tuyo, junto al ensayo |
-| `nota NOMBRE de FUENTE "frase"` | Una frase copiada de él. Tiene que estar tal cual |
+| `nota NOMBRE de FUENTE "frase" [segun "quién"]` | Una frase copiada de él. Tiene que estar tal cual. Con `segun`, quién lo dice en el documento |
 | `tesis "…"` | Lo que el ensayo defiende. Un informe no la lleva |
 | `idea NOMBRE "…" con NOTA, NOTA` | Una idea y las notas en que se apoya. Con `propia`, la dices tú |
+| `objecion NOMBRE a tesis "…" [con NOTA]` | Lo que te puede responder quien no está de acuerdo. En vez de `tesis`, el nombre de la idea a la que ataca. Un informe no la lleva |
 
 En el texto, `[[cita informe-1]]` detrás de lo que esa nota respalda, y `[[propio]]` detrás de lo que dices tú. Al citar una
 nota de una idea, la sección ya la sostiene; si es una idea propia, dilo con `:: sostiene prudencia`.
 
+Una objeción se contesta con `:: contesta plazo` en la sección que le responde. Si ninguna lo hace, avisa.
+
 Si la nota cuenta lo que dijo alguien («Explica que…», «El concejal asegura que…»), la frase tiene que decir de quién es: «Según el
-acta…». Si no, avisa: un documento que recoge una opinión no la demuestra. Y al revés: «los autores consideran que…», en un párrafo sin
+acta…». Si no, avisa: un documento que recoge una opinión no la demuestra. La IA busca quién lo dice, lo apunta con `segun` y lo pone en la
+frase: «Según el técnico municipal, don Andrés Quiroga, …». Y al revés: «los autores consideran que…», en un párrafo sin
 ninguna cita, también avisa.
 
 Una tesis es igual y va por capítulos: `capitulo "La pregunta"` delante de la primera sección de cada uno.

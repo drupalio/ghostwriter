@@ -8,6 +8,7 @@ from pathlib import Path
 
 from ghostwriter.fuentes import documentos, literal, notas
 from ghostwriter.lenguaje import lectura, sintaxis
+from ghostwriter.lenguaje.argumentos import TESIS
 from ghostwriter.lenguaje.modelo import ErrorGhost
 from ghostwriter.taller import edicion
 
@@ -105,11 +106,15 @@ class Fuentes:
         """Quita un documento con sus notas (`fuente`), una nota (`nota`) o una idea (`idea`), si nada se apoya en ellos.
         El archivo del documento se queda en la carpeta."""
         ruta, historia = self._abrir(pide)
-        completa = lectura.leer(self.historias.biblioteca.todo(ruta)[0])  # con lo que se cita en el texto
+        completa, siguen = lectura.leer(self.historias.biblioteca.todo(ruta)[0]), []  # con lo que se cita en el texto
         if pide.get("idea"):
             sintaxis.conocido(pide["idea"], historia.ideas, "idea")
             de_la_idea = (["idea", pide["idea"]], ["debe", "sostiene", pide["idea"]])
             fuera = [n for n, piezas in _ordenes(ruta) if any(piezas[: len(de)] == de for de in de_la_idea)]
+            for n, piezas in _ordenes(ruta):  # lo que se le objetaba a la idea se le sigue objetando a la tesis
+                if piezas[:1] == ["objecion"] and piezas[3] == pide["idea"]:
+                    fuera.append(n)
+                    siguen.append(" ".join(map(sintaxis.entrecomillar, [*piezas[:3], TESIS, *piezas[4:]])))
         elif pide.get("nota"):
             sintaxis.conocido(pide["nota"], historia.notas, "nota")
             _exigir_que_sobren(completa, [pide["nota"]])
@@ -119,7 +124,7 @@ class Fuentes:
             suyas = [nombre for nombre, nota in historia.notas.items() if nota.fuente == fuente]
             _exigir_que_sobren(completa, suyas)
             fuera = [historia.fuentes[fuente].hecho.linea, *(historia.notas[nota].hecho.linea for nota in suyas)]
-        return self._anotar(pide, ruta, [], fuera)
+        return self._anotar(pide, ruta, siguen, fuera)
 
     def _abrir(self, pide):
         ruta = self.carpeta.ruta(pide["archivo"])
@@ -216,6 +221,9 @@ def _exigir_que_sobren(historia, nombres):
         for idea in historia.ideas.values():
             if nombre in idea.notas:
                 raise ErrorGhost(f"no se puede quitar: ahí se apoya la idea «{idea.texto}»")
+        for objecion in historia.objeciones.values():
+            if nombre in objecion.notas:
+                raise ErrorGhost(f"no se puede quitar: ahí se apoya una objeción, «{objecion.texto}»")
         for escena in historia.escenas.values():
             if any(verbo == "cita" and nombre in args for verbo, args, _ in escena.lineas):
                 raise ErrorGhost(f"no se puede quitar: se cita en la escena {escena.id}, «{escena.titulo}»")

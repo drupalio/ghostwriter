@@ -283,7 +283,10 @@ def test_quien_sale_y_no_esta_apuntado_es_una_duda():
         dice: ghost.replace("  encabezado", f"  # qué pasa: {dice}\n  encabezado")
         for dice in ("Luis encuentra a su hermana.", "Luis mira a Eva.", "Luis cierra la puerta.")
     }
-    dudas = {dice: GUIONISTA.dudar(historia(uno), uno, None) for dice, uno in con.items()}
+    modelo = Modelo("m")  # aquí no hay ninguno que sepa: no se le pregunta si cabe en la idea
+    dudas = {
+        dice: GUIONISTA.dudar(historia(uno), uno, Idea("Luis busca a su hermana"), modelo) for dice, uno in con.items()
+    }
     assert ["Ana" in dudas["Luis encuentra a su hermana."][0], "Eva" in dudas["Luis mira a Eva."][0]] == [True, True]
     assert dudas["Luis cierra la puerta."] == []
     pide = {dice: pedido(historia(uno), uno, "1", {}, 100) for dice, uno in con.items()}

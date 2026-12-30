@@ -13,6 +13,7 @@ import { pintar } from '../base/pantalla.js';
 import { anunciar, escuchar } from '../base/sucesos.js';
 import { guardarEditor } from '../editor/guardar.js';
 import { pintarComo } from './como.js';
+import { laDiscusion } from './discusion.js';
 import { pintarPorAprobar } from './escenas.js';
 import { pintarPlan } from './plan.js';
 import { pintarPlanDeEnsayo } from './plan_de_ensayo.js';
@@ -342,12 +343,17 @@ function losAjustes() {
   ];
 }
 
-const MARCAS = { escrita: '✓', 'por aprobar': '●', falta: '○' };
-const DICHO = { escrita: 'ya en tu texto', 'por aprobar': 'por aprobar', falta: 'por escribir' };
+const MARCAS = { escrita: '✓', cambiada: '●', 'por aprobar': '●', falta: '○' };
+const DICHO = {
+  escrita: 'ya en tu texto',
+  cambiada: 'ya en tu texto, con un cambio por aprobar',
+  'por aprobar': 'por aprobar',
+  falta: 'por escribir',
+};
 
 function porDondeVa() {
   const { partes, ahora } = mesa.va,
-    escritas = partes.filter(({ como }) => como === 'escrita').length,
+    escritas = partes.filter(({ como }) => como === 'escrita' || como === 'cambiada').length,
     lista = [];
   let capitulo = null;
   for (const parte of partes) {
@@ -421,8 +427,8 @@ function laHoja() {
     : va.por_aprobar.length
       ? pintarPorAprobar(va.por_aprobar, mesa.cambios, { ...acciones, falta: falta() })
       : va.partes.length
-        ? enBlanco()
-        : comoFunciona();
+        ? [...enBlanco(), ...loQueDiscuten()]
+        : [...comoFunciona(), ...loQueDiscuten()];
   return [...loQueFallo(), ...loQueToca];
 }
 
@@ -471,9 +477,10 @@ function loQueFallo() {
 
 function loQueHace() {
   const { ahora, partes, diario } = mesa.va,
-    parte = partes.find(({ escena }) => escena === ahora);
+    parte = partes.find(({ escena }) => escena === ahora),
+    sinParte = partes.length ? 'Intentando refutarlo' : 'Pensando el plan';
   return [
-    el('h1', {}, parte ? conSuNombre(`Escribiendo la escena ${ahora}, `) + `«${parte.titulo}»` : 'Pensando el plan'),
+    el('h1', {}, parte ? conSuNombre(`Escribiendo la escena ${ahora}, `) + `«${parte.titulo}»` : sinParte),
     el('p', { class: 'es-nota' }, 'Tarda unos minutos. Puedes seguir con otra cosa: te avisa al acabar.'),
     el('ol', { class: 'es-diario' }, ...diario.map((dicho) => el('li', {}, dicho))),
   ];
@@ -497,6 +504,20 @@ const comoFunciona = () =>
     versifica() ? el('p', {}, 'La IA propone los versos; las sílabas y las rimas las cuenta Ghostwriter.') : null,
     el('p', {}, 'Nada entra en tu texto hasta que lo apruebas, y siempre lo puedes deshacer.'),
   ].filter(Boolean);
+
+/** Un texto que defiende algo se puede poner a prueba en cuanto haya algo que discutir. */
+function loQueDiscuten() {
+  const { discusion, partes } = mesa.va,
+    hayAlgo = partes.some(({ como }) => como === 'escrita') || estado.historia.tesis || estado.historia.ideas?.length;
+  return discusion && hayAlgo ? laDiscusion(discusion, hacer) : [];
+}
+
+/** Desde otra vista: viene aquí y le pide a la IA que intente refutarlo. */
+async function ponerAPrueba() {
+  estado.vista = 'escritor';
+  pintar();
+  await hacer('refutar');
+}
 
 function enBlanco() {
   if (falta()) {
@@ -654,4 +675,5 @@ async function alEscribir() {
 
 export function preparar() {
   escuchar('escribiendo', alEscribir);
+  escuchar('poner a prueba', ponerAPrueba);
 }

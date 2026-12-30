@@ -7,9 +7,9 @@ from dataclasses import replace
 
 from ghostwriter.escritor import encargo
 from ghostwriter.escritor.guion.pedido import pedido
-from ghostwriter.escritor.guion.textos import CONSERVA, DE_UN_GUION, ESCRIBE, PLAN, encargar
+from ghostwriter.escritor.guion.textos import CONSERVA, DE_CADA_ESCENA, DE_UN_GUION, ESCRIBE, PLAN, encargar
 from ghostwriter.escritor.guion.traduccion import Traduccion
-from ghostwriter.escritor.novela import NOVELISTA
+from ghostwriter.escritor.novela import NOVELISTA, a_lo_largo, dudas
 from ghostwriter.escritor.novela.textos import PLANEA, QUIEN
 from ghostwriter.lenguaje.instrucciones import HUECO
 from ghostwriter.manuscrito import dialogos
@@ -21,16 +21,16 @@ def _anotar(historia, _parte, prosa, _anotado="", del_autor=False):
     return prosa if del_autor else dialogos.ordenar(prosa, historia.personajes)
 
 
-def _dudar(historia, ghost, _modelo):
-    """Quien sale en una escena y no está apuntado se queda sin hablar: solo hablan los presentes."""
-    dudas = []
+def _dudar(historia, ghost, idea, modelo):
+    """Lo mismo que en una novela. Y quien sale en una escena y no está apuntado se queda sin hablar: solo hablan los presentes."""
+    salida = dudas.dudar(historia, ghost, idea, modelo)
     for n, (ident, escena) in enumerate(historia.escenas.items(), 1):
         for quien in guion.nombra(encargo.bloque(ghost, ident).get("que_pasa"), historia, escena):
-            dudas.append(
+            salida.append(
                 f"En la escena {n} se habla de {quien}, que no está entre los presentes: si sale en ella, ponlo; si no, di en "
                 "«que_pasa» que no está."
             )
-    return dudas
+    return salida
 
 
 GUIONISTA = replace(
@@ -39,6 +39,7 @@ GUIONISTA = replace(
     planea=PLANEA.replace(QUIEN, "un guionista").replace(HUECO, DE_UN_GUION + HUECO),
     encargar=encargar,
     traducir=lambda plan, idea, modelo, pedidas: Traduccion(plan, idea, modelo, pedidas),
+    a_lo_largo=a_lo_largo("un guionista", DE_CADA_ESCENA, se_parte=False),
     escribe=ESCRIBE,
     pedido=pedido,
     conserva=CONSERVA,

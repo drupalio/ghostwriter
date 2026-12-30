@@ -3,15 +3,25 @@
 from __future__ import annotations
 
 import json
+import re
 
 from ghostwriter.escritor import retoques
 from ghostwriter.ia import ollama
 from ghostwriter.ia.esquemas import TXT, lista, obj
 from ghostwriter.ia.ollama import MODELO, Cortada
 from ghostwriter.revision import auditor_de_datos, segunda_opinion
+from ghostwriter.revision.auditor import LO_CUENTA
+from ghostwriter.revision.cuaderno import REVISOR
+from ghostwriter.revision.ortografia import DE_OTRO_ALFABETO
 
 EN_BUCLE = 0.8  # si al quitar lo repetido queda menos que esto, el texto daba vueltas
+CABE, LO_HACE, REPITE, ERA_ADULTO, NO_LO_VIO = 0.2, 0.5, 0.6, 0.75, 0.8  # medidos con `pruebas/medir_planes.py`
+SEGURO = 0.5  # las que contestan 0 o 1, sin nada en medio
+RARA = 0.6  # con `pruebas/medir_palabras_raras.py`
+PLAN_CORTO, PLAN_SIN_PARTES, PLAN_DE_UNA_PARTE = 6000, 3000, 300  # tokens, como mucho
 OTRA = 1000  # lo que se suma a una semilla para probar con otra que no use nadie más
+# «…en el muelle de carga.}} <i>(O una opción más corta:)* **Un camión…», en el plan de un libro; «con un炭 lápiz», en el de otro
+SE_LE_ESCAPA = re.compile(rf"[{{}}]|\*\*|</?\w+>|\((?:Nota|O una opción)\b|{DE_OTRO_ALFABETO.pattern}")
 FRASES = obj(frases=lista(obj(n={"type": "integer"}, nueva=TXT)))  # las que se reescriben, con su número
 
 
@@ -27,9 +37,11 @@ class Modelo:
         self.antes()
         return ollama.charlar(mensajes, self.nombre, tope, **mas)
 
-    def plan(self, mensajes, esquema, semilla=1):
+    def plan(self, mensajes, esquema, semilla=1, partes=0):
+        """`partes`: las que tendrá; el de una novela de veinte escenas es largo."""
+        tope = max(PLAN_CORTO, PLAN_SIN_PARTES + partes * PLAN_DE_UNA_PARTE)
         for intento in range(2):
-            respuesta = self._charlar(mensajes, 6000, temperatura=0.6, formato=esquema, semilla=semilla + intento)
+            respuesta = self._charlar(mensajes, tope, temperatura=0.6, formato=esquema, semilla=semilla + intento)
             if respuesta.get("done_reason", "stop") == "stop":
                 try:
                     return json.loads(respuesta["message"]["content"])
@@ -38,13 +50,19 @@ class Modelo:
         raise Cortada("el modelo no devolvió un plan completo")
 
     def datos(self, mensajes, esquema, tope=600, temperatura=0.0, semilla=1):
-        """Un objeto con esa forma; vacío si el modelo no lo termina."""
-        respuesta = self._charlar(mensajes, tope, temperatura=temperatura, formato=esquema, semilla=semilla)
-        try:
-            datos = json.loads(respuesta["message"]["content"])
-        except (ValueError, KeyError, TypeError):
-            return {}
-        return datos if isinstance(datos, dict) else {}
+        """Un objeto con esa forma; vacío si el modelo no lo termina. Si se le escapa lo que está pensando, otra vez."""
+        for intento in range(2):
+            respuesta = self._charlar(
+                mensajes, tope, temperatura=temperatura, formato=esquema, semilla=semilla + intento * OTRA
+            )
+            dicho = str((respuesta.get("message") or {}).get("content") or "")
+            try:
+                datos = json.loads(dicho)
+            except ValueError:
+                return {}
+            if not SE_LE_ESCAPA.search(" ".join(_textos(datos))):
+                return datos if isinstance(datos, dict) else {}
+        return {}
 
     def texto(self, mensajes, tope, temperatura=0.9, semilla=1):
         """Lo que contesta, tal cual."""
@@ -65,6 +83,111 @@ class Modelo:
         """Probabilidad de que unas citas demuestren lo que se dice con ellas."""
         self.antes()
         return segunda_opinion.lo_apoya(frase, pruebas, self.nombre)
+
+    def hace_dano(self, afirmacion, pruebas, objecion):
+        self.antes()
+        return segunda_opinion.hace_dano(afirmacion, pruebas, objecion, ollama.el_que_sabe() or self.nombre)
+
+    def cita_bien(self, objecion, pruebas):
+        self.antes()
+        return segunda_opinion.cita_bien(objecion, pruebas, ollama.el_que_sabe() or self.nombre)
+
+    def ya_contesta(self, texto, objecion):
+        self.antes()
+        return segunda_opinion.ya_contesta(texto, objecion, ollama.el_que_sabe() or self.nombre)
+
+    def lo_cuenta(self, texto, que):
+        """Lo mira el que revisa, que es el que se va a cargar después."""
+        self.antes()
+        return segunda_opinion.lo_cuenta(texto, que, REVISOR) >= LO_CUENTA
+
+    def suena_raro(self, frase):
+        """Si en una frase de una novela hay una palabra que ahí no se dice. Un modelo pequeño no lo nota."""
+        self.antes()
+        sabe = ollama.el_que_sabe()
+        return sabe is not None and segunda_opinion.suena_raro(frase, sabe) >= RARA
+
+    def cabe_en(self, dicho, idea):
+        """Si algo de un plan no lleva la contraria a lo que ha contado el autor. Si no hay ninguna que sepa, se da por bueno."""
+        self.antes()
+        sabe = ollama.el_que_sabe()
+        return sabe is None or segunda_opinion.cabe_en(dicho, idea, sabe) >= CABE
+
+    def hace_lo_pedido(self, escena, paso):
+        """Si lo que se ha planeado para una escena no dice lo contrario del paso del capítulo del que sale."""
+        self.antes()
+        sabe = ollama.el_que_sabe()
+        return sabe is None or segunda_opinion.hace_lo_pedido(escena, paso, sabe) >= LO_HACE
+
+    def es_lo_mismo(self, antes, ahora):
+        """Si en un paso del plan se vuelve a hacer lo que ya se hizo en otro."""
+        self.antes()
+        sabe = ollama.el_que_sabe()
+        return sabe is not None and segunda_opinion.se_repite(antes, ahora, sabe) >= REPITE
+
+    def pasa_en(self, escena, lugar, quienes, lugares):
+        """Si lo que se ha planeado para una escena puede pasar en su lugar."""
+        self.antes()
+        sabe = ollama.el_que_sabe()
+        return sabe is None or segunda_opinion.cabe_en_el_lugar(escena, lugar, quienes, lugares, sabe) >= CABE
+
+    def cada_uno_con_lo_suyo(self, escena, donde):
+        self.antes()
+        sabe = ollama.el_que_sabe()
+        return sabe is None or segunda_opinion.cada_uno_con_lo_suyo(escena, donde, sabe) >= CABE
+
+    def delata(self, dicho, secreto):
+        """Si algo de un plan cuenta un secreto. Lo mira el mismo que `cabe_en`, para no cargar otro a mitad del plan."""
+        self.antes()
+        sabe = ollama.el_que_sabe()
+        return sabe is not None and segunda_opinion.lo_cuenta(dicho, secreto, sabe) >= LO_CUENTA
+
+    def sabe_lo_que_no_vio(self, quien, escena, sin_estar):
+        """Si alguien cuenta en una escena con lo que pasó en otras en las que no estaba."""
+        self.antes()
+        sabe = ollama.el_que_sabe()
+        return sabe is not None and segunda_opinion.sabe_lo_que_no_vio(quien, escena, sin_estar, sabe) >= NO_LO_VIO
+
+    def ya_habia_muerto(self, quien, es, idea):
+        self.antes()
+        sabe = ollama.el_que_sabe()
+        return sabe is not None and segunda_opinion.ya_habia_muerto(quien, es, idea, sabe) >= SEGURO
+
+    def ya_lo_sabia(self, quien, que, idea):
+        """Si alguien sabe algo desde antes de que empiece el libro. Si no hay a quién preguntar, lo que diga el plan."""
+        self.antes()
+        sabe = ollama.el_que_sabe()
+        return sabe is None or segunda_opinion.ya_lo_sabia(quien, que, idea, sabe) >= SEGURO
+
+    def acaba_como_se_decidio(self, escena, decidido):
+        self.antes()
+        sabe = ollama.el_que_sabe()
+        return sabe is None or segunda_opinion.acaba_como_se_decidio(escena, decidido, sabe) >= SEGURO
+
+    def esta_bien_escrita(self, palabra, frase):
+        self.antes()
+        sabe = ollama.el_que_sabe()
+        return sabe is None or segunda_opinion.esta_bien_escrita(palabra, frase, sabe) >= SEGURO
+
+    def deja_dicho(self, escena, dicho):
+        """Si una escena de un plan cuenta lo que tenía que contar. Si no hay a quién preguntar, se da por contado."""
+        self.antes()
+        sabe = ollama.el_que_sabe()
+        return sabe is None or segunda_opinion.lo_cuenta(escena, dicho, sabe) >= LO_CUENTA
+
+    def ya_era_adulto(self, quien, ano, idea):
+        self.antes()
+        sabe = ollama.el_que_sabe()
+        return sabe is not None and segunda_opinion.ya_era_adulto(quien, ano, idea, sabe) >= ERA_ADULTO
+
+    def era_un_muchacho(self, quien, ano, idea):
+        self.antes()
+        sabe = ollama.el_que_sabe()
+        return sabe is not None and segunda_opinion.era_un_muchacho(quien, ano, idea, sabe) >= ERA_ADULTO
+
+    def que_falla(self, frase, de_que_va, entero):
+        self.antes()
+        return auditor_de_datos.que_falla(frase, de_que_va, entero)
 
     def lo_ha_dicho(self, frase, datos):
         """Si todo lo que dice una frase sale de los datos del autor, sin adornos."""
@@ -89,3 +212,12 @@ class Modelo:
             if acaba and len(limpio.split()) >= EN_BUCLE * len(texto.split()):
                 break
         return limpio
+
+
+def _textos(datos):
+    """Todo lo que va escrito dentro de una respuesta."""
+    if isinstance(datos, dict):
+        datos = list(datos.values())
+    if isinstance(datos, list):
+        return [texto for dentro in datos for texto in _textos(dentro)]
+    return [datos] if isinstance(datos, str) else []

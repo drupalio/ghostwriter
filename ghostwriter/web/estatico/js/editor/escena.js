@@ -46,13 +46,14 @@ export async function pintarEstadoDeEscena(id) {
 const dato = (texto) => el('p', { class: 'dato' }, texto);
 
 function partes(id, situacion) {
-  const { revision, ideas } = situacion,
+  const { revision, ideas, objeciones } = situacion,
     repintar = () => {
       olvidarEscena();
       pintarEstadoDeEscena(id);
     };
   return [
     ...(cuenta() ? genteYLugar(situacion) : (ideas ?? []).map(unaIdea)),
+    ...(objeciones ?? []).map(unaObjecion),
     ...(revision?.escrita ? [pulir(id, revision, repintar)] : []),
   ];
 }
@@ -68,6 +69,17 @@ const unaIdea = ({ nombre, texto, propia, dicha, notas }) =>
       ? el('button', { class: 'mas', onclick: () => anotar(`sostiene ${nombre}`) }, 'Ya está dicha')
       : null,
     ...notas.map((nota) => el('div', { title: nota.citada ? 'Ya la citas' : 'Aún no la citas' }, dice(nota))),
+  );
+
+const unaObjecion = ({ nombre, texto, contestada }) =>
+  el(
+    'div',
+    { class: 'quien' },
+    el('b', {}, contestada ? '✓ Contesta a: ' : 'Tiene que contestar a: '),
+    texto,
+    contestada
+      ? null
+      : el('button', { class: 'mas', onclick: () => anotar(`contesta ${nombre}`) }, 'Ya está contestada'),
   );
 
 const dice = ({ texto, citada }) => `${citada ? '✓' : '○'} «${texto}»`;

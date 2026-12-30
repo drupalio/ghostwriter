@@ -44,6 +44,7 @@ class _Respaldo:
         yield from self._de_las_fuentes()
         yield from self._de_las_notas()
         yield from self._de_las_ideas()
+        yield from self._de_las_objeciones()
         for parte, desde, hasta in partes.tramos(self.md):
             for m in re.finditer(r"(?:.+\n?)+", self.md[desde:hasta]):
                 yield from _Parrafo(self, parte, m[0], desde + m.start()).avisos()
@@ -89,6 +90,15 @@ class _Respaldo:
                 )  # fmt: skip
             if nombre not in usadas and self.historia.escenas:
                 yield Aviso(SUELTO, f"La idea «{idea.texto}» no sale en ninguna escena", [idea.hecho])
+
+    def _de_las_objeciones(self):
+        """Las que el autor ha querido contestar, y ninguna parte lo hace ni lo tiene previsto."""
+        partes = self.historia.escenas.values()
+        dicho = {(verbo, *args) for parte in partes for verbo, args, _ in parte.lineas}
+        dicho |= {piezas for parte in partes for piezas, _ in parte.debe}
+        for nombre, objecion in self.historia.objeciones.items():
+            if self.historia.escenas and ("contesta", nombre) not in dicho:
+                yield Aviso(SUELTO, f"Ninguna escena contesta a esta objeción: «{objecion.texto}»", [objecion.hecho])
 
 
 class _Parrafo:
@@ -152,7 +162,7 @@ class _Parrafo:
                 continue
             fuente = self.respaldo.historia.fuentes[de_oidas[0].fuente].como_se_cita
             desde = self.texto.rfind(frase, 0, donde)
-            motivo = f"Esto lo dice alguien en «{fuente}», y el texto lo da por probado: di quién lo dice"
+            motivo = f"Esto lo dice {de_oidas[0].quien or 'alguien'} en «{fuente}», y el texto lo da por probado: di quién lo dice"
             yield Aviso(
                 SIN_FUENTE, motivo, [], self.parte, frase,
                 sitio(self.respaldo.md, self.inicio + max(0, desde), self.inicio + donde),

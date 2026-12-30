@@ -10,6 +10,7 @@ from ghostwriter.arnes import respuestas, texto
 from ghostwriter.lenguaje.modelo import ErrorGhost
 from ghostwriter.manuscrito import anotaciones
 from ghostwriter.nucleo import cumplimiento
+from ghostwriter.revision import imagenes
 from ghostwriter.revision.cuaderno import Cuaderno
 from ghostwriter.textos import avisos as avisos_del_texto
 from ghostwriter.textos.lo_pedido import LE_FALTA, NO_LLEVA
@@ -102,6 +103,26 @@ class Libro:
             {"hecho": " ".join(piezas), "cumplido": cumplimiento.cumplido(piezas, datos.lineas, self.historia.ideas)}
             for piezas, _ in datos.debe
         ]
+
+    def ya_se_sabe(self, escena):
+        """Los secretos que el lector conoce al empezar una escena, y los que le cuentan en ella."""
+        dichas = {pieza for _, _, hecho in self.historia.escenas[escena].lineas for pieza in hecho.texto.split()}
+        return dichas & set(self.historia.secretos) | set(self.nucleo.lector[escena]["sabe"])
+
+    def gastadas(self, escena):
+        """Las imágenes que ya han salido en muchas de las demás escenas, también de las que van detrás: al escribir otra vez la
+        primera, el resto del libro ya está."""
+        return imagenes.gastadas(self._las_demas(escena), self.historia)
+
+    def de_siempre(self, escena):
+        """Las palabras que salen en casi todas las escenas de al lado."""
+        return imagenes.de_siempre(self._las_demas(escena), self.historia)
+
+    def _las_demas(self, escena):
+        """{escena: texto}, de la más lejana a la de al lado."""
+        orden = list(self.historia.escenas)
+        lejos = {otra: abs(orden.index(otra) - orden.index(escena)) for otra in orden if otra in self.prosas}
+        return {otra: self.prosas[otra] for otra in sorted(lejos, key=lejos.get, reverse=True) if otra != escena}
 
     def otros_libros(self):
         """Las señales entre los libros de sus sagas: a qué libros afecta lo que cambia este, y qué le afecta de

@@ -11,6 +11,7 @@ from ghostwriter.lenguaje.modelo import ErrorGhost
 
 DIA = 24 * 60  # en minutos
 MINUTOS = {"d": DIA, "h": 60, "m": 1}
+MESES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
 SEMANA = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
 
 
@@ -27,6 +28,13 @@ def leer_fecha(texto):
         return date(*numeros), date(*numeros)
     except ValueError:
         raise ErrorGhost(f"esa fecha no existe: {texto}") from None
+
+
+def en_palabras(texto):
+    """«1951-11-14» -> «14 de noviembre de 1951»; «1951-11» -> «noviembre de 1951»."""
+    anio, *resto = texto.split("-")
+    mes_y_dia = [str(int(resto[1]))] if len(resto) == 2 else []
+    return " de ".join([*mes_y_dia, *(MESES[int(mes) - 1] for mes in resto[:1]), anio])
 
 
 def _fin_de_mes(anio, mes):

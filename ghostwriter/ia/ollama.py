@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import json
 import math
 import time
@@ -19,7 +20,12 @@ QUE_ESCRIBEN = {
     "gemma4:12b-it-qat": "Gemma 4: escribe mejor, tarda más",
     MODELO: "Qwen 3: más rápido, escribe peor",
 }
+# A los que se les puede preguntar si algo es verdad, o si una objeción es buena. Medido con `pruebas/medir_verdad.py` y
+# `medir_objeciones.py`: Gemma 4 caza 29 falsedades de 30; Qwen 3 llama falso a casi todo, también a lo que es verdad
+SABEN = {"gemma4:12b-it-qat"}
 CONTEXTO = 8192  # tokens
+PACIENCIA = 600  # segundos
+MUY_LENTO = 5  # tokens por segundo, en un equipo modesto
 
 
 class SinIA(ErrorGhost):
@@ -32,6 +38,9 @@ class Cortada(ErrorGhost):
 
 # Que cueste repetir lo que se acaba de decir. qwen3 lo trae apagado, y en un texto corto con dos personajes se queda en
 # bucle («La cigarra no… La hormiga no…»): sin esto, 4 veces de cada 5; con esto, ninguna
+CASI_IMPOSIBLE = (
+    0.05  # lo que es veinte veces menos probable que lo más probable no sale: de ahí venían letras y palabras raras
+)
 SIN_BUCLES = {"repeat_penalty": 1.1, "repeat_last_n": 256}
 EN_BUCLE = (
     "token repeat limit"  # lo dice Ollama si el modelo repite una palabra sin parar. Vale como respuesta a medias
@@ -79,6 +88,7 @@ def charlar(
             "seed": semilla,
             "num_ctx": contexto,
             "num_predict": tope,
+            "min_p": CASI_IMPOSIBLE,
             **(SIN_BUCLES if sin_bucles else {}),
         },
     }
@@ -91,9 +101,10 @@ def charlar(
 
 def _enviar(cuerpo):
     peticion = urllib.request.Request(URL, json.dumps(cuerpo).encode(), {"Content-Type": "application/json"})
+    paciencia = max(PACIENCIA, cuerpo["options"]["num_predict"] // MUY_LENTO)  # no contesta hasta que acaba
     for espera in ESPERAS:  # Ollama se reinicia solo al actualizarse: se le da un minuto para volver
         try:
-            with RED.open(peticion, timeout=600) as r:
+            with RED.open(peticion, timeout=paciencia) as r:
                 return json.load(r)
         except urllib.error.HTTPError as e:
             dicho = e.read().decode(errors="replace")
@@ -125,6 +136,11 @@ def los_que_escriben():
     return [modelo for modelo in QUE_ESCRIBEN if modelo in hay] or [MODELO]
 
 
+def el_que_sabe():
+    """El mejor de los que hay en este equipo que está en SABEN, o None: entonces, mejor no preguntar."""
+    return next((modelo for modelo in los_que_escriben() if modelo in SABEN), None)
+
+
 def comprobar_ia(modelo):
     """Antes de una lectura larga: ¿está Ollama abierto y tiene el modelo?"""
     nombres = instalados()
@@ -152,20 +168,26 @@ def pedir_o(si_falla, instrucciones, texto, esquema, modelo, descartes=None, que
         return si_falla
 
 
-def sondear(pregunta, contexto, opciones, modelo, instrucciones=None):
-    """Por cada orden de las opciones, el logaritmo de la probabilidad que el modelo da a cada una."""
+def sondear(pregunta, contexto, opciones, modelo, instrucciones=None, giros=None):
+    """Por cada orden de las opciones, el logaritmo de la probabilidad que el modelo da a cada una. `giros`: con cuántos órdenes, si no
+    hacen falta todos: donde el modelo no duda, con uno basta, y se tarda la mitad."""
     n, vueltas = len(opciones), []
-    for giro in range(n):
+    for giro in range(giros or n):
         orden = [(i + giro) % n for i in range(n)]
         carta = "\n".join(f"{chr(65 + j)}) {opciones[i]}" for j, i in enumerate(orden))
-        d = llamar(
-            instrucciones or ELIGE, f"{contexto}\n\n{pregunta}\n{carta}", modelo, 1, logprobs=True, top_logprobs=20
-        )
-        if not d.get("logprobs"):
-            raise ErrorGhost("esta versión de Ollama no da probabilidades; actualízala")
-        vistas = {x["token"].strip(): x["logprob"] for x in reversed(d["logprobs"][0]["top_logprobs"])}
+        vistas = _primera_letra(instrucciones or ELIGE, f"{contexto}\n\n{pregunta}\n{carta}", modelo)
         vueltas.append([vistas.get(chr(65 + orden.index(i)), -40) for i in range(n)])
     return vueltas
+
+
+@functools.lru_cache(maxsize=4096)
+def _primera_letra(instrucciones, texto, modelo):
+    """{letra: logaritmo de su probabilidad}. A la misma pregunta contesta siempre lo mismo: se recuerda. Al arreglar una frase se
+    vuelve a preguntar por todas las demás, que no han cambiado."""
+    d = llamar(instrucciones, texto, modelo, 1, logprobs=True, top_logprobs=20)
+    if not d.get("logprobs"):
+        raise ErrorGhost("esta versión de Ollama no da probabilidades; actualízala")
+    return {x["token"].strip(): x["logprob"] for x in reversed(d["logprobs"][0]["top_logprobs"])}
 
 
 def pesar(vueltas, calma):

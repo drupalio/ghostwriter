@@ -14,8 +14,9 @@ Estas frases tienen problemas:
 
 {frases}
 
-Reescribe cada una (con su número) para corregir su problema, sin cambiar el tono, {conserva}, y sin repetir palabras de
-las frases vecinas. Si una frase sobra, devuélvela vacía. {reglas}Devuelve JSON: {{"frases": [{{"n": número, "nueva": frase}}]}}."""
+Reescribe cada una (con su número) para corregir su problema, sin cambiar el tono, {conserva}, y sin repetir lo
+que ya dicen las frases vecinas. Cada cosa se sigue llamando como en el resto del texto: no busques sinónimos. Si una frase sobra,
+devuélvela vacía. {reglas}Devuelve JSON: {{"frases": [{{"n": número, "nueva": frase}}]}}."""
 COMPLETA = """El texto:
 
 {prosa}
@@ -25,4 +26,4 @@ Le falta algo: {falta}
 Escribe solo eso, en una frase. Si el texto ya acaba con ella, cópiala tal cual."""
 REESCRIBE = """Reescribe la escena entera corrigiendo esto, sin cambiar {conserva}:
 {problemas}
-{reglas}Devuelve solo el texto."""
+Cada cosa se sigue llamando como hasta ahora, sin sinónimos. {reglas}Devuelve solo el texto."""

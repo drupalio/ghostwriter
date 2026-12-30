@@ -1,4 +1,5 @@
-"""Lo que lleva un texto que argumenta: fuentes, notas copiadas de ellas e ideas que se apoyan en las notas.
+"""Lo que lleva un texto que argumenta: fuentes, notas copiadas de ellas, ideas que se apoyan en las notas y lo que le
+pueden objetar.
 
 Como en las fichas de lectura de siempre: de cada documento se copian frases, y cada cosa que se afirma dice en cuáles se
 apoya. Que la frase esté de verdad en el documento lo comprueba `fuentes/respaldo.py`.
@@ -7,7 +8,9 @@ apoya. Que la frase esté de verdad en el documento lo comprueba `fuentes/respal
 from __future__ import annotations
 
 from ghostwriter.lenguaje import sintaxis
-from ghostwriter.lenguaje.modelo import ErrorGhost, Fuente, Idea, Nota
+from ghostwriter.lenguaje.modelo import ErrorGhost, Fuente, Idea, Nota, Objecion
+
+TESIS = "tesis"  # contra lo que puede ir una objeción, además de las ideas
 
 
 def leer(historia, escena, verbo, args, hecho):
@@ -30,10 +33,13 @@ def _fuente(historia, args, hecho):
 
 
 def _nota(historia, args, hecho):
-    sintaxis.exigir(len(args) == 4 and args[1] == "de", 'nota NOMBRE de FUENTE "frase copiada del documento"')
-    nombre, _, fuente, texto = args
+    sintaxis.exigir(
+        len(args) in (4, 6) and args[1] == "de" and args[4:5] in ([], ["segun"]),
+        'nota NOMBRE de FUENTE "frase copiada del documento" [segun "quién lo dice"]',
+    )
+    nombre, _, fuente, texto, *quien = args
     sintaxis.nuevo(nombre, historia.notas, "nota")
-    historia.notas[nombre] = Nota(sintaxis.conocido(fuente, historia.fuentes, "fuente"), texto, hecho)
+    historia.notas[nombre] = Nota(sintaxis.conocido(fuente, historia.fuentes, "fuente"), texto, hecho, *quien[1:])
 
 
 def _idea(historia, args, hecho):
@@ -53,6 +59,16 @@ def _tesis(historia, args, _hecho):
     historia.tesis = args[0]
 
 
+def _objecion(historia, args, hecho):
+    sintaxis.exigir(
+        len(args) == 4 and args[1] == "a" or len(args) > 5 and args[1] == "a" and args[4] == "con",
+        'objecion NOMBRE a tesis|IDEA "lo que te pueden responder" [con NOTA…]',
+    )
+    nombre, _, contra, texto, *resto = args
+    sintaxis.nuevo(nombre, historia.objeciones, "objecion")
+    historia.objeciones[nombre] = Objecion(contra, texto, resto[1:], hecho)
+
+
 # Lo que se dice en cada parte
 
 
@@ -67,20 +83,27 @@ def _sostiene(historia, args):
     sintaxis.conocido(args[0], historia.ideas, "idea")
 
 
+def _contesta(historia, args):
+    sintaxis.exigir(len(args) == 1, "contesta OBJECION")
+    sintaxis.conocido(args[0], historia.objeciones, "objecion")
+
+
 def _propio(_historia, args):
     """Lo dice el autor por su cuenta (un cálculo suyo, algo que todos saben): no necesita fuente."""
     sintaxis.exigir(len(args) <= 1, 'propio ["por qué no lleva fuente"]')
 
 
-def comprobar_notas(historia):
-    """Una idea puede nombrar una nota que se copia más adelante."""
-    for idea in historia.ideas.values():
-        for nota in idea.notas:
-            try:
+def comprobar_nombres(historia):
+    """Una idea puede nombrar una nota que se copia más adelante, y una objeción, una idea."""
+    for ficha in (*historia.ideas.values(), *historia.objeciones.values()):
+        try:
+            for nota in ficha.notas:
                 sintaxis.conocido(nota, historia.notas, "nota")
-            except ErrorGhost as e:
-                raise ErrorGhost(f"línea {idea.hecho.linea}: {e}") from None
+            if isinstance(ficha, Objecion) and ficha.contra != TESIS:
+                sintaxis.conocido(ficha.contra, historia.ideas, "idea")
+        except ErrorGhost as e:
+            raise ErrorGhost(f"línea {ficha.hecho.linea}: {e}") from None
 
 
-FICHAS = {"fuente": _fuente, "nota": _nota, "idea": _idea, "tesis": _tesis}
-EN_PARTE = {"cita": _cita, "sostiene": _sostiene, "propio": _propio}
+FICHAS = {"fuente": _fuente, "nota": _nota, "idea": _idea, "tesis": _tesis, "objecion": _objecion}
+EN_PARTE = {"cita": _cita, "sostiene": _sostiene, "propio": _propio, "contesta": _contesta}

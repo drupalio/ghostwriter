@@ -1,7 +1,7 @@
 # Mantener Ghostwriter
 
 Para quien vaya a cambiar el código. Cómo se usa está en [README.md](README.md); por qué es así, en
-[DISEÑO.md](DISEÑO.md); el evaluador, Lean y Markov, en [MOTORES.md](MOTORES.md).
+[DISENO.md](DISENO.md); el evaluador, Lean y Markov, en [MOTORES.md](MOTORES.md).
 
 ## Empezar
 
@@ -162,8 +162,11 @@ lo que cuenta cada parte.
 **Otro modelo para escribir**: una línea en `QUE_ESCRIBEN` de [ollama.py](ghostwriter/ia/ollama.py), del mejor al peor, con lo que lee el
 autor al elegirlo. Sale en la app si está instalado. Antes, escribe con él un texto de cada familia y léelos enteros, y mira si sabe juzgar: mientras escribe,
 él mismo dice si una frase sale de los datos. Los dos que hay cazan 24 de 27 frases con algo inventado y no protestan de ninguna de las 24
-buenas. La revisión del final la hace siempre `MODELO`, escriba quien escriba. Si lo cambias, hay que volver a medir desde qué número se le
-hace caso.
+buenas. La revisión la empieza siempre `MODELO`, escriba quien escriba. Si lo cambias, hay que volver a medir desde qué número se le hace caso.
+
+Si es bueno juzgando, ponlo también en `SABEN`: a los de esa lista se les pregunta si algo es verdad, si una objeción hace daño y si lo que ha
+marcado el crítico es un fallo de verdad. Mídelo antes, porque Qwen 3 llama falso a casi todo. Se le pregunta al final de la revisión: los dos
+modelos no caben a la vez en 16 GB, y cambiar de uno a otro cuesta unos segundos.
 
 En «Nueva…» sale solo, en el grupo que toca según con qué se empieza (`Genero.empieza`). Lo que se le pregunta al autor va en `EMPEZAR` de
 [escritor.js](ghostwriter/web/estatico/js/escritor/escritor.js); sin eso, se le pregunta lo de su familia.
@@ -176,8 +179,90 @@ programa puede ver si está, su `se_ve`, con su función en `SE_VE` de [lo_pedid
 **Una comprobación de los datos de una carta o un manual**: en [los_datos.py](ghostwriter/textos/los_datos.py), sin IA; con ella, en
 [auditor_de_datos.py](ghostwriter/revision/auditor_de_datos.py).
 
+**El plan de un libro largo**, de más de ocho escenas, va por pasos, y cada uno solo decide lo suyo: [armazon.py](ghostwriter/escritor/novela/armazon.py), quién sale y qué
+se oculta; [capitulos.py](ghostwriter/escritor/novela/capitulos.py), qué pasa en cada capítulo, que tiene su función; y [escaleta.py](ghostwriter/escritor/novela/escaleta.py), cada escena. Los
+junta todos [por_pasos.py](ghostwriter/escritor/novela/por_pasos.py). El capítulo que vuelve a hacer lo de otro se pide otra vez ([repetidos.py](ghostwriter/escritor/novela/repetidos.py)), y cómo se
+cierra el libro lo dice `contar_el_final`. Lo que no puede salir mal no se le pide al modelo: se le quita de lo que puede elegir. En
+`pruebas/test_escaleta.py`, un modelo que contesta al azar da un plan que cuadra.
+
+**Lo que tarda ese plan** son las escenas que hay que repetir: cada una son quince segundos. Por eso:
+- Un paso que no puede pasar en su lugar se arregla en el capítulo, antes de llegar a la escena ([en_su_sitio.py](ghostwriter/escritor/novela/en_su_sitio.py)).
+- Un paso que se adelanta, o que se calla lo que se tenía que saber en él, también ([a_su_tiempo.py](ghostwriter/escritor/novela/a_su_tiempo.py)).
+- La escena se pide en dos veces: qué pasa, y, cuando vale, lo demás. Lo que se comprueba de ella está en `_que_falla`, de lo más barato a lo
+  más caro; si ninguna vale, se queda la que menos falla. Para mirar otra cosa, añade una función a esa lista. La que más importa es
+  `_no_se_sabe`: que la escena donde se responde algo lo diga con todas las letras. `_no_estaba` mira que el protagonista no cuente con lo que
+  pasó sin él; a los demás no se les pregunta, porque ya vivieron parte de la historia. Y `_acaba_al_reves`, que la última haga lo decidido.
+- Quién lleva cada objeto lo sabe [cosas.py](ghostwriter/escritor/novela/cosas.py). Si alguien saca del maletín la libreta que se quedó en la caseta y ha
+  pasado por allí, no se le pide otra escena: se apunta que la cogió entonces. Lo que se dan sin ser de los objetos del plan se empieza a
+  seguir ahí mismo (`apuntar`).
+
+**Lo que responde cada pregunta del libro** se decide con ella, antes de los capítulos (`respuesta`), y queda en el `.ghost` como `# respuesta a
+culpable: …`. Solo la sabe quien escribe la escena que la responde. Y a quien sale en la idea lo describe la idea (`_dicho_de`, en `armazon.py`): el
+modelo, al resumirlo, le cambiaba el oficio.
+
+**Lo que se arregla del plan antes de los capítulos**, preguntando al modelo: quien ya ha muerto pasa a los ausentes (`_sin_los_muertos`, en
+`armazon.py`); el protagonista no empieza sabiendo lo que va a averiguar (`_sin_saberlo_ya`, en [repaso.py](ghostwriter/escritor/novela/repaso.py)); y las palabras que
+no existen se cambian ([bien_escrito.py](ghostwriter/escritor/novela/bien_escrito.py)), porque lo que está mal ahí sale mal en todo el libro.
+
+**Lo que se adelanta y no se arregla puliendo** se quita (`_quitar_lo_adelantado`, en [escritor.py](ghostwriter/escritor/escritor.py)): solo unas pocas frases, y si con eso
+quedan menos hallazgos.
+
+**Una clase de escena nueva**: una línea en `SITUACIONES`, en [situaciones.py](ghostwriter/escritor/novela/situaciones.py), con la gente que pide. Lo que hace un
+capítulo en el libro está en `EN_MEDIO`, en `capitulos.py`; lo que ocurre alrededor de una escena, en `MIENTRAS`, en `escaleta.py`.
+
+**Que las escenas no se parezcan al leerlas**: cada una empieza y acaba de una manera (`EMPIEZA` y `ACABA`, en [textos.py](ghostwriter/escritor/novela/textos.py)), y lo que
+ya ha salido en muchas lo encuentra, sin IA, [imagenes.py](ghostwriter/revision/imagenes.py): las parejas («hoja» y «mesa») en todo el libro, y
+las palabras sueltas («nudillos») en las escenas de al lado. Se cuentan también las escenas que van detrás: al escribir otra vez la primera, el
+resto del libro ya está. La palabra que haga falta para contar lo que pasa no se prohíbe. Al corregir se cambian cuatro imágenes cada vez
+(`IMAGENES_DE_UNA_VEZ`, en [corrector.py](ghostwriter/escritor/corrector.py)), y nunca con sinónimos: a «la maleta de cuero marrón», si el lector ya sabe cómo es, se la llama «la maleta».
+
+Lo que dos personajes llaman igual en voz alta («la galería norte») es el nombre de la cosa, no una imagen gastada, y no se toca
+(`_como_se_llaman`). Prohibido, el modelo lo llamaba «el túnel del norte».
+
+**Que pulir no estropee** lo que ya estaba bien: un cambio no entra si repite la frase de al lado ([vecinas.py](ghostwriter/escritor/vecinas.py)) o si usa una palabra que
+ahí no se dice y la de antes no la usaba (`_la_estropea`, en `corrector.py`): «observó el lomo del hombre».
+
+**Un nombre que el plan no tiene** lo ve, sin IA, `sin_presentar`, en [encargo.py](ghostwriter/escritor/encargo.py): el muerto se llamaba Ricardo, y en una escena era Santiago Rivas.
+
+**Las palabras que no existen** («chiruiera»): en [ortografia.py](ghostwriter/revision/ortografia.py). Un modelo señala las raras de una lista suelta, y el que sabe
+decide con la frase delante. En 103 escenas ya escritas encontró ocho de nueve y se equivocó en dos.
+
+**Que los detalles no cambien**: el plan los fija con `dato` y `trasfondo`, y se le recuerdan a quien escribe en cada escena. Las fechas las
+comprueba, sin IA, [lo_de_antes.py](ghostwriter/textos/lo_de_antes.py), también si alguien dice «en el sesenta»; lo demás, `auditar_detalles`, en
+[auditor.py](ghostwriter/revision/auditor.py). Dónde está cada objeto, sin IA, en [objetos.py](ghostwriter/textos/objetos.py): se le dice a quien escribe, y si aun así sale lo que lleva otro o se quedó en otro sitio, avisa
+`auditar_objetos`. Y si a las siete y media hay «luz del mediodía», lo ve, sin IA, [horas.py](ghostwriter/lenguaje/horas.py);
+y si alguien hace algo sin estar en la escena, `auditar_ausentes`. Si es la propia escena la que lo pide, no se reescribe: lo decide el autor.
+
+**Si una prueba apoya su frase**: `_que_no_apoyan`, en [auditor_de_fuentes.py](ghostwriter/revision/auditor_de_fuentes.py). Una cita responde de lo que tiene justo delante,
+no de la frase entera. Si otra nota dice eso, o si la frase es una opinión, el hallazgo lo lleva en `en_su_lugar`, y quien escribe cambia la cita sin pedir
+nada al modelo.
+
 **Una comprobación de un ensayo**: en [respaldo.py](ghostwriter/fuentes/respaldo.py), si no necesita IA; si la necesita, solo puede ser un
-aviso, y va en [auditor_de_fuentes.py](ghostwriter/revision/auditor_de_fuentes.py).
+aviso, y va en [auditor_de_fuentes.py](ghostwriter/revision/auditor_de_fuentes.py). Qué se mira en cada clase de texto, y en qué orden, está en
+[cuaderno.py](ghostwriter/revision/cuaderno.py).
+
+**Quién dice lo que un documento solo cuenta** («el técnico explica que…»): el nombre lo busca [testigos.py](ghostwriter/escritor/ensayo/testigos.py)
+al leer las fuentes, y lo pone en el texto `_decir_quien`, en [marcas.py](ghostwriter/escritor/ensayo/marcas.py). Si no está claro qué parte de la frase es
+suya, no se pone: poner en boca de alguien lo que no ha dicho es peor que callarse, y de lo que falta ya avisa `_sin_decir_quien`.
+
+**Algo que un arreglo no pueda llevarse por delante**: en `_estropea`, de [escritor.py](ghostwriter/escritor/escritor.py). Para un modelo
+pequeño, quitar lo señalado es la manera más fácil de que no haya nada que señalar: así perdió una escena la confesión que tenía que contar.
+Lo que se cose mal al cambiar una frase (una raya, unas comillas) va en `_coser`, de [retoques.py](ghostwriter/escritor/retoques.py).
+
+**Algo que pueda estar mal en un plan** aunque cuadre: `dudar`, en su `Oficio`. Se le pide otro al modelo una sola vez; si sigue ahí, lo decide el autor.
+
+**Un fallo de un plan que se pueda arreglar sin pedir otro**: en `asentar`, si no hace falta preguntar nada, o en `repasar`, si hay que preguntar
+una cosa suelta. Los de una novela están en [asiento.py](ghostwriter/escritor/novela/asiento.py) y [repaso.py](ghostwriter/escritor/novela/repaso.py).
+Lo que el núcleo ve mal en una escena de un plan largo lo cambia `corregir`, en [correccion.py](ghostwriter/escritor/novela/correccion.py), solo
+en esa: otro plan entero de veinte escenas son seis minutos. Un fallo de la trama no se tapa en `asentar`: que lo corrija quien escribe.
+
+**Un plan de muchas partes**: `a_lo_largo`, en su `Oficio`, dice cómo se pide por pasos. Lo usan las novelas, los relatos y los guiones. Un modelo
+local no sabe contar: si le pides veinte escenas de palabra, te da catorce.
+
+**Por dónde se puede atacar un ensayo**: una línea en `POR_DONDE` de [adversario/textos.py](ghostwriter/escritor/adversario/textos.py), y cómo lo lee el autor, en
+[discusion.js](ghostwriter/web/estatico/js/escritor/discusion.js). El adversario da objeciones y no cambia nada; qué se hace con ellas está en
+[discusion.py](ghostwriter/escritor/discusion.py). Para que otro oficio también se discuta, `discutir` en su `Oficio`. No puede bloquear: si falla,
+el texto sigue como estaba, y hay pruebas de eso.
 
 **Una forma de poema** (como la lira): una línea en `FORMAS` de [formas.py](ghostwriter/verso/formas.py). Sale sola en todas partes.
 Si lo normal es escribir una sola estrofa, como en el haiku, lleva `una_basta=True`.
@@ -220,12 +305,24 @@ gh run download NÚMERO --dir lean/bin && chmod +x lean/bin/*/ghostwriter-lean*
 Si cambias la versión de Lean, cambia también las huellas de ese archivo por las que publica
 [leanprover/lean4](https://github.com/leanprover/lean4/releases).
 
-**La lectura de ideas**: con Ollama abierto, `python pruebas/medir_ideas.py` dice cuántos hechos acierta, inventa y olvida. Mídela
+**La lectura de ideas**: con Ollama abierto, `python -m pruebas.medir_ideas` dice cuántos hechos acierta, inventa y olvida. Mídela
 antes y después de tocar [descomponer.py](ghostwriter/evaluador/descomponer.py), [suposiciones.py](ghostwriter/evaluador/suposiciones.py)
 o las preguntas al modelo.
 
-**Las preguntas sobre las fuentes**: con Ollama abierto, `python pruebas/medir_fuentes.py` dice si el modelo distingue un hecho de una
-opinión, y lo que apoya una nota de lo que no.
+**Las preguntas de «sí o no» al modelo** están todas en [segunda_opinion.py](ghostwriter/revision/segunda_opinion.py), y cada una se mide con Ollama abierto:
+
+- `python -m pruebas.medir_fuentes`: si distingue un hecho de una opinión, y lo que apoya una nota de lo que no.
+- `python -m pruebas.medir_verdad`: si reconoce una afirmación falsa o un paso peligroso. Una frase se pregunta con su texto delante: suelta, a la mitad de
+  las buenas las llama falsas. Y a la que no se cree se le pide qué falla (`que_falla`): muchas buenas se salvan ahí.
+- `python -m pruebas.medir_criticas`: si distingue un fallo de verdad de uno que el crítico se inventa.
+- `python -m pruebas.medir_planes`: si el plan de una novela contradice lo que ha contado el autor, si una escena lleva la contraria a su paso, usa lo
+  que lleva otro, repite otra o no cabe en su lugar, si alguien sabe lo que no ha visto, ya ha muerto o es demasiado joven para lo que hizo, y
+  si el libro acaba al revés de lo decidido.
+- `python -m pruebas.medir_palabras_raras`: si nota que una frase usa una palabra que ahí no se dice.
+- `python -m pruebas.medir_adelantos`: si ve lo que una escena cuenta antes de que toque, y en qué frase.
+- `python -m pruebas.medir_detalles`: si ve que un detalle fijado con `dato` cambia, y que sale un objeto que lleva otro. Solo se le pregunta al que sabe: Qwen 3 ve
+  un cambio en casi todo.
+- `python -m pruebas.medir_objeciones`: si distingue una buena objeción de una que solo molesta, y si una conclusión cambia de lado.
 
 **Un campo en un contrato**: si es opcional, sube la segunda cifra de la versión; si rompe a quien lo lee, archivo nuevo (`v2`).
 

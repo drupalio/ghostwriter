@@ -8,7 +8,6 @@ from ghostwriter.ia.esquemas import TXT, lista, obj
 from ghostwriter.lenguaje import lectura
 
 NUMEROS = lista({"type": "integer"})
-ELEGIDAS = obj(frases=NUMEROS)
 SECCIONES = lista(obj(titulo=TXT, que_cuenta=TXT, ideas=lista(obj(idea=TXT, notas=NUMEROS))))
 PLAN = obj(titulo=TXT, tesis=TXT, secciones=SECCIONES)
 PLAN_DE_INFORME = obj(titulo=TXT, secciones=SECCIONES)

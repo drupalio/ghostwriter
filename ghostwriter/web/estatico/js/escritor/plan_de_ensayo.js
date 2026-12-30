@@ -3,7 +3,8 @@
 import { el } from '../base/dom.js';
 import { estado } from '../base/estado.js';
 import { defiende } from '../base/genero.js';
-import { campo, confirmarDescarte, losProblemas, pieDeDecidir } from './decidir.js';
+import { campo, confirmarDescarte, lasDudas, losProblemas, pieDeDecidir } from './decidir.js';
+import { objecionesDelPlan } from './discusion.js';
 
 /** `notas`: las frases de los documentos entre las que ha elegido la IA; el plan las nombra por su puesto en la lista. */
 export function pintarPlanDeEnsayo({ plan, problemas, dudas }, notas, cambios, { hacer, corregir }) {
@@ -23,6 +24,7 @@ export function pintarPlanDeEnsayo({ plan, problemas, dudas }, notas, cambios, {
       ...(defiende() ? laTesis(mio) : []),
       el('h2', {}, 'Las secciones'),
       ...(mio.capitulos ? porCapitulos(mio.capitulos, notas) : lasSecciones(mio.secciones, 1, notas)),
+      ...objecionesDelPlan(mio, notas),
     ),
     pieDeDecidir({
       aprobar: problemas.length ? 'Aprobarlo así y empezar' : 'Aprobar y empezar a escribir',
@@ -61,18 +63,6 @@ const laTesis = (mio) => [
   el('h2', {}, 'Lo que defiende'),
   estado.historia.tesis ? el('p', {}, estado.historia.tesis) : campo(mio, 'tesis', 'Lo que defiende'),
 ];
-
-const lasDudas = (dudas) =>
-  dudas?.length
-    ? [
-        el(
-          'div',
-          { class: 'es-aviso' },
-          el('p', {}, 'A la IA no le convence del todo. Puede equivocarse: míralo tú.'),
-          el('ul', {}, ...dudas.map((duda) => el('li', {}, duda))),
-        ),
-      ]
-    : [];
 
 const unaSeccion = (seccion, numero, notas) =>
   el(

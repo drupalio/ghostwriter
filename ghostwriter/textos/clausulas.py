@@ -47,13 +47,7 @@ A_PLAZOS = re.compile(
     rf"\b(\d{{1,3}}|[^\W\d_]+)\s+(?:pagos?|plazos?|cuotas?|entregas?)\s+(?:[^\W\d_]+\s+){{0,3}}?de\s+(?:\$\s*({NUMERO})|({NUMERO})\s*{MONEDA})",
     re.I,
 )
-MESES = {
-    mes: n
-    for n, mes in enumerate(
-        "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split(), 1
-    )
-}
-FECHA = re.compile(rf"\b(\d{{1,2}})\s+de\s+({'|'.join(MESES)})\s+(?:de|del)\s+(\d{{4}})\b", re.I)
+FECHA = re.compile(rf"\b(\d{{1,2}})\s+de\s+({'|'.join(fechas.MESES)})\s+(?:de|del)\s+(\d{{4}})\b", re.I)
 HASTA = re.compile(r"\b(?:hasta|al|finaliza\w*|termina\w*|vence\w*|acaba\w*|concluye\w*)\b[^.\n]{0,25}$", re.I)
 DURA = re.compile(r"\b(\d{1,3}|[^\W\d_]+)\s+(años?|mes(?:es)?)\b", re.I)
 
@@ -159,7 +153,7 @@ def _lo_que_dura(_historia, texto):
 
 def _dia(m):
     try:
-        return date(int(m[3]), MESES[m[2].lower()], int(m[1]))
+        return date(int(m[3]), fechas.MESES.index(m[2].lower()) + 1, int(m[1]))
     except ValueError:
         return None
 

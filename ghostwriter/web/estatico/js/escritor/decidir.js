@@ -64,6 +64,19 @@ export function campo(ficha, clave, nombre) {
   return area;
 }
 
+/** Lo que no convence de un plan que cuadra: se puede aprobar igual. */
+export const lasDudas = (dudas) =>
+  dudas?.length
+    ? [
+        el(
+          'div',
+          { class: 'es-aviso' },
+          el('p', {}, 'A la IA no le convence del todo. Puede equivocarse: míralo tú.'),
+          el('ul', {}, ...dudas.map((duda) => el('li', {}, duda))),
+        ),
+      ]
+    : [];
+
 /** Lo que no cuadra en un plan, antes de aprobarlo. */
 export function losProblemas(problemas) {
   if (!problemas.length) return [];

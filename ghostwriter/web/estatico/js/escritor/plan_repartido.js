@@ -6,7 +6,7 @@
 
 import { el } from '../base/dom.js';
 import { conSuNombre } from '../base/genero.js';
-import { campo, confirmarDescarte, losProblemas, pieDeDecidir } from './decidir.js';
+import { campo, confirmarDescarte, lasDudas, losProblemas, pieDeDecidir } from './decidir.js';
 
 /** Lo que no está en ninguna parte: con qué claves del plan, y qué se dice de ello. */
 const SIN_PARTE = [
@@ -18,7 +18,12 @@ const CAMBIALO = 'Cada dato tuyo se cuenta en una sola escena. Cámbialo de siti
 const LEELO = 'Esto es lo que explicará la IA. Lee qué dice cada escena y corrige lo que quieras.';
 
 /** `cabeza(plan)`: lo que va delante de las partes. `ejemplo`: de qué se puede pedir. */
-export function pintarPlanRepartido({ plan, problemas }, cambios, { hacer, corregir }, { cabeza = () => [], ejemplo }) {
+export function pintarPlanRepartido(
+  { plan, problemas, dudas },
+  cambios,
+  { hacer, corregir },
+  { cabeza = () => [], ejemplo },
+) {
   const mio = cambios.plan ?? structuredClone(plan),
     guardar = () => corregir({ plan: mio }),
     hoja = el('div', { oninput: guardar });
@@ -37,6 +42,7 @@ export function pintarPlanRepartido({ plan, problemas }, cambios, { hacer, corre
       el('h1', {}, `El plan de «${mio.titulo}»`),
       el('p', { class: 'es-nota' }, conSuNombre(mio.partes.some(({ dicen }) => dicen?.length) ? CAMBIALO : LEELO)),
       ...losProblemas(problemas),
+      ...lasDudas(dudas),
       ...cabeza(mio),
       ...mio.partes.map((parte, i) => unaParte(parte, i + 1, mesa)),
       ...SIN_PARTE.map((sitio) => sinParte(mio, sitio, mesa)).filter(Boolean),

@@ -36,10 +36,24 @@ def identificador(crudo, clase):
     return f"{nombre}_" if reservado else nombre
 
 
-def _plano(texto):
+def plano(texto):
     """Sin mayúsculas ni tildes, para que «Inés» e «ines» sean lo mismo."""
     letras = unicodedata.normalize("NFD", str(texto or "").casefold().strip())
     return "".join(letra for letra in letras if unicodedata.category(letra) != "Mn")
+
+
+def clave_de(crudo, clase):
+    """Para saber si dos nombres del plan son el mismo."""
+    return plano(identificador(crudo, clase))
+
+
+def fichas_de(datos, clave):
+    """Las de una lista del plan, sin lo que el modelo haya puesto de otra forma."""
+    return [uno for uno in datos.get(clave) or [] if isinstance(uno, dict)]
+
+
+def escenas_de(plan):
+    return [escena for capitulo in fichas_de(plan, "capitulos") for escena in fichas_de(capitulo, "escenas")]
 
 
 class Nombres:
@@ -55,14 +69,14 @@ class Nombres:
         if not ident:
             self.errores.append(f"Hay {CLASES[clase].split()[1]} sin nombre.")
             return None
-        if _plano(ident) in tabla:
+        if plano(ident) in tabla:
             self.errores.append(f"«{crudo}» está dos veces entre {CLASES[clase]}: cada nombre, una vez.")
             return None
-        tabla[_plano(ident)] = tabla[_plano(crudo)] = ident
+        tabla[plano(ident)] = tabla[plano(crudo)] = ident
         return ident
 
     def exacto(self, clase, crudo):
-        return self.tablas[clase].get(_plano(crudo))
+        return self.tablas[clase].get(plano(crudo))
 
     def buscar(self, clase, crudo, donde):
         """El identificador de algo ya declarado. `donde`: en qué parte del plan se nombra, para el error."""

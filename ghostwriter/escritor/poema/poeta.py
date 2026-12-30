@@ -13,7 +13,7 @@ from ghostwriter.catalogo.piezas import CORTAR, ESCRIBIR, FRASEAR
 from ghostwriter.escritor import encargo
 from ghostwriter.escritor.poema import textos
 from ghostwriter.escritor.poema.taller_del_verso import COMIENZOS, Hueco, TallerDelVerso, se_lee
-from ghostwriter.ia.esquemas import TXT, lista, obj
+from ghostwriter.ia.esquemas import TXT, justas, lista, obj
 from ghostwriter.lenguaje import instrucciones, sintaxis
 from ghostwriter.lenguaje.modelo import ErrorGhost
 from ghostwriter.lenguaje.versos import LIBRE
@@ -152,7 +152,7 @@ class Poeta:
             ),
             cuantas=VERSIONES,
         )
-        esquema = obj(**{f"verso_{n + 1}": {**lista(TXT, VERSIONES), "minItems": VERSIONES} for n in sorted(cojean)})
+        esquema = obj(**{f"verso_{n + 1}": justas(TXT, VERSIONES) for n in sorted(cojean)})
         semilla = 100 * self.semilla + vuelta
         dice = self.modelo.datos(self._mensajes(pedido), esquema, 120 * len(cojean) + 100, 0.9, semilla)
         return {n: [" ".join(str(uno).split()) for uno in dice.get(f"verso_{n + 1}") or []] for n in sorted(cojean)}
@@ -199,7 +199,7 @@ class Poeta:
     def _pedir_estrofas(self, pedido, largos, semilla):
         """Las estrofas justas, o [] si el modelo no lo acaba."""
         claves = [self._se_llama(n) for n in range(len(largos))]
-        esquema = obj(**{clave: {**lista(TXT, largo), "minItems": largo} for clave, largo in zip(claves, largos)})
+        esquema = obj(**{clave: justas(TXT, largo) for clave, largo in zip(claves, largos)})
         datos = self.modelo.datos(self._mensajes(pedido), esquema, 60 * sum(largos) + 200, 0.8, semilla)
         dichos = [[str(verso).strip() for verso in datos.get(clave) or []] for clave in claves]
         return dichos if [len(estrofa) for estrofa in dichos] == largos else []

@@ -73,6 +73,7 @@ class Editor:
                     *historia.temas,
                     *historia.notas,
                     *historia.ideas,
+                    *historia.objeciones,
                 }
             ),
             "sugerencias": sumar.sugerir_presentes(historia, md, tramos),
@@ -102,6 +103,7 @@ class Editor:
             estado["cosas"] = cosas
         if nucleo.historia.genero.argumenta:
             estado["ideas"] = _ideas(nucleo.historia, escena)
+            estado["objeciones"] = _objeciones(nucleo.historia, escena)
         if pide.get("md"):
             estado["revision"] = self.revisiones.pulir(pide, nucleo, ident)
         return estado
@@ -233,6 +235,19 @@ def _ideas(historia, escena):
             ],
         }
         for idea in ideas
+    ]
+
+
+def _objeciones(historia, escena):
+    """A lo que tiene que contestar una sección, y si ya lo hace."""
+    pedidas = [piezas for piezas, _ in escena.debe if piezas[0] == "contesta"]
+    return [
+        {
+            "nombre": nombre,
+            "texto": historia.objeciones[nombre].texto,
+            "contestada": cumplimiento.cumplido((verbo, nombre), escena.lineas, historia.ideas),
+        }
+        for verbo, nombre in pedidas
     ]
 
 

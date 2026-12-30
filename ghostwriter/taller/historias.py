@@ -47,7 +47,7 @@ class Historias:
             "archivo": nombre,
             "genero": _genero(historia.genero),
             "como": como_se_escribe.ver(historia),
-            "titulo": historia.titulo if historia.titulo != "Sin título" else Path(nombre).stem,
+            "titulo": historia.su_titulo or Path(nombre).stem,
             "deshacer": bool(self.historial.previos(nombre)),
             "hechos": hechos,
             "avisos": avisos + self.pantalla_saga.avisos_en(nombre, frases_de),

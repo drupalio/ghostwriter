@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 
 from ghostwriter.arnes import respuestas, texto
-from ghostwriter.escritor import encargo, oficios, retoques
+from ghostwriter.escritor import discusion, encargo, oficios, retoques
 from ghostwriter.escritor.borrador import NOMBRE, Borrador, Original, exigir_en_blanco
 from ghostwriter.escritor.escritor import Escritor
 from ghostwriter.escritor.estado import ERROR, ESPERA, PARADA, PARADAS, PENSANDO, Estado
@@ -26,7 +26,19 @@ from ghostwriter.textos import lo_pedido
 # Lo que pide que lo lea el autor aunque haya dicho «sigue mientras no dudes»: el texto no cuenta lo que dice el plan, o
 # cuenta algo que no estaba previsto; en un ensayo, algo que la fuente quizá no dice; en una carta, algo que
 # no ha dicho él. Lo demás son mejoras de estilo.
-SON_DUDAS = {"auditor", "sin anotar", "no lo apoya", "sin fuente", "no lo has dicho", "compruébalo"}
+SON_DUDAS = {
+    *(
+        "auditor",
+        "sin anotar",
+        "se adelanta",
+        "no lo apoya",
+        "sin fuente",
+        "no lo has dicho",
+        "parece falso",
+        "compruébalo",
+    ),
+    "cambia de lado",
+}
 MUCHO_POR_PULIR = 5  # hallazgos: aunque sean de estilo, la escena no está para entrar sola
 
 
@@ -54,12 +66,17 @@ class Mesa:
         estado["por_aprobar"] = {
             ident: parte
             for ident, parte in estado["por_aprobar"].items()
-            if ident in escenas and escenas[ident].titulo == parte["titulo"] and ident not in prosas
+            if ident in escenas and escenas[ident].titulo == parte["titulo"] and prosas.get(ident) == parte.get("sobre")
         }
         return escenas, prosas, estado
 
     def historia(self):
         return lectura.leer(self.original.abrir().ghost)
+
+    def historia_con_su_texto(self):
+        """Con lo que anota el texto: qué idea sostiene cada parte, a qué contesta."""
+        actual = self.original.abrir()
+        return lectura.leer(anotaciones.combinar(actual.ghost, actual.md)[0])
 
     @property
     def genero(self):
@@ -109,6 +126,7 @@ class PorPasos:
             "escriben": _quien_escribe(estado) if estado["como"] != PENSANDO else [],
             "partes": [_en_el_indice(escena, prosas, por_aprobar) for escena in escenas.values()],
             "por_aprobar": self._con_su_revision(mesa, por_aprobar) if estado["como"] != PENSANDO else [],
+            "discusion": discusion.para_el_autor(mesa, escenas, prosas, estado),
         }
 
     def _escribiendo(self, archivo):
@@ -191,19 +209,23 @@ class PorPasos:
         self._planear(mesa)
 
     def _aprobar(self, mesa, pide):
-        """Lleva a la historia el plan o las escenas, y sigue si no se le dice que pare."""
+        """Lleva a la historia el plan o las escenas, y sigue si no se le dice que pare. Con el texto entero, si defiende algo,
+        lo siguiente es intentar echarlo abajo."""
         if mesa.estado.leer()["plan"]:
             self._aprobar_plan(mesa, bool(pide.get("aunque_choque")))
         else:
             self._aprobar_escenas(mesa)
-        if pide.get("sigue", True) and self._falta(mesa):
-            self._seguir(mesa, pide)
+        if pide.get("sigue", True):
+            if self._falta(mesa):
+                self._seguir(mesa, pide)
+            elif discusion.toca(mesa):
+                discusion.refutar(self, mesa, pide)
 
     def _aprobar_plan(self, mesa, aunque_choque):
         estado = mesa.estado.leer()
         plan, idea = estado["plan"]["plan"], _idea(mesa, estado)
         mesa.borrador.poner_al_dia({})
-        propuesta = self._escritor(mesa).planificador.probar(plan, idea, aunque_choque=aunque_choque)
+        propuesta = self.escritor(mesa).planificador.probar(plan, idea, aunque_choque=aunque_choque)
         if propuesta.problemas:
             with mesa.estado.cambiar() as estado:
                 estado["plan"] = _guardable(propuesta)
@@ -289,8 +311,10 @@ class PorPasos:
                 raise ErrorGhost("cuenta antes la idea")
             return self._planear(mesa)
         if not self._falta(mesa):
+            if discusion.por_contestar(mesa):
+                return self.trabajar(mesa, lambda: discusion.escribir_las_respuestas(self, mesa))
             raise ErrorGhost("todas las escenas del plan tienen ya su texto")
-        self._trabajar(mesa, lambda: self._escribir_lo_que_falta(mesa))
+        self.trabajar(mesa, lambda: self._escribir_lo_que_falta(mesa))
 
     def _parar_ya(self, mesa, _pide):
         """No se corta a medias: para en cuanto el modelo acabe lo que está diciendo."""
@@ -322,12 +346,14 @@ class PorPasos:
 
     # Lo que hace la IA, en su hilo
 
-    def _trabajar(self, mesa, hacer):
-        no_puede, genero = _por_que_no(mesa.original.abrir()), mesa.genero
-        if no_puede:
+    def exigir_que_pueda(self, mesa):
+        if no_puede := _por_que_no(mesa.original.abrir()):
             raise ErrorGhost(no_puede)
         self.taller.tareas.exigir_libre()
-        self._parar = False
+
+    def trabajar(self, mesa, hacer):
+        self.exigir_que_pueda(mesa)
+        genero, self._parar = mesa.genero, False
         with mesa.estado.cambiar() as estado:
             estado.update(como=PENSANDO, error=None, diario=[])
 
@@ -351,7 +377,7 @@ class PorPasos:
         if self._parar:
             raise Parada
 
-    def _decir(self, mesa):
+    def decir(self, mesa):
         def decir(dicho):
             self._exigir_seguir()
             with mesa.estado.cambiar() as estado:
@@ -359,7 +385,7 @@ class PorPasos:
 
         return decir
 
-    def _escritor(self, mesa):
+    def escritor(self, mesa):
         ajustes = mesa.estado.leer()["ajustes"]
         return Escritor(
             mesa.borrador,
@@ -367,14 +393,14 @@ class PorPasos:
             Modelo(_el_elegido(ajustes), antes=self._exigir_seguir),
             palabras=ajustes.get("palabras"),
             versos=ajustes.get("versos"),
-            decir=self._decir(mesa),
+            decir=self.decir(mesa),
             genero=mesa.genero,
         )
 
     def _planear(self, mesa, desde=None):
         def hacer():
             mesa.borrador.poner_al_dia({})
-            planificador, vez = self._escritor(mesa).planificador, _otra_vez(mesa)
+            planificador, vez = self.escritor(mesa).planificador, self.otra_vez(mesa)
             antes = _idea(mesa, mesa.estado.leer())
             idea = planificador.reunir(antes)
             mismo = idea.material == antes.material
@@ -382,31 +408,37 @@ class PorPasos:
                 with mesa.estado.cambiar() as estado:  # el plan de antes citaba otras notas
                     estado.update(material=idea.material, plan=None)
             propuesta = planificador.planear(idea, desde=desde if mismo else None, semilla=100 * vez)
-            with mesa.estado.cambiar() as estado:
-                estado["plan"] = _guardable(propuesta)
+            guardar(propuesta, idea)  # ya se puede leer, aunque se pare antes de discutirlo
+            guardar(planificador.discutir(propuesta, idea), idea)
 
-        self._trabajar(mesa, hacer)
+        def guardar(propuesta, idea):
+            with mesa.estado.cambiar() as estado:
+                estado.update(plan=_guardable(propuesta), material=propuesta.material or idea.material)
+
+        self.trabajar(mesa, hacer)
 
     def _escribir_lo_que_falta(self, mesa):
         while falta := self._falta(mesa):
             escena = falta[0]
-            self._una_escena(mesa, escena, lambda escritor, vez, escena=escena: _escribir(escritor, escena, vez), 0)
+            self.una_escena(mesa, escena, lambda escritor, vez, escena=escena: _escribir(escritor, escena, vez), 0)
             if self._toca_parar(mesa, escena):
                 return
+        if discusion.toca(mesa):
+            discusion.intentar(self, mesa)
 
     def _otra_version(self, mesa, escena, escribir):
         """El texto de antes se queda hasta que haya otro."""
-        self._trabajar(mesa, lambda: self._una_escena(mesa, escena, escribir, _otra_vez(mesa)))
+        self.trabajar(mesa, lambda: self.una_escena(mesa, escena, escribir, self.otra_vez(mesa)))
 
-    def _una_escena(self, mesa, escena, escribir, vez):
+    def una_escena(self, mesa, escena, escribir, vez):
         """`escribir(escritor, vez)` deja la escena en el borrador."""
         with mesa.estado.cambiar() as estado:
             estado["ahora"] = escena
         demas = {otra: suyo for otra, suyo in mesa.textos_por_aprobar().items() if otra != escena}
         mesa.borrador.poner_al_dia(demas)
-        self._decir(mesa)("Escribiéndola…" if not vez else "Escribiendo otra versión…")
+        self.decir(mesa)("Escribiéndola…" if not vez else "Escribiendo otra versión…")
         try:
-            escribir(self._escritor(mesa), 100 * vez)
+            escribir(self.escritor(mesa), 100 * vez)
         except Parada:  # si ya estaba escrita y solo faltaba pulirla, no se tira
             if not vez:
                 self._dejar_por_aprobar(mesa, escena)
@@ -414,13 +446,23 @@ class PorPasos:
         self._dejar_por_aprobar(mesa, escena)
 
     @staticmethod
+    def otra_vez(mesa):
+        """Un número nuevo cada vez que se pide otra versión de algo."""
+        with mesa.estado.cambiar() as estado:
+            estado["veces"] += 1
+            return estado["veces"]
+
+    @staticmethod
     def _dejar_por_aprobar(mesa, escena):
-        libro = mesa.borrador.libro()
+        libro, sobre = mesa.borrador.libro(), mesa.leer()[1].get(escena)
         if escena in libro.prosas:
             with mesa.estado.cambiar() as estado:
-                antes = estado["por_aprobar"].get(escena, {}).get("texto")
-                titulo = libro.historia.escenas[escena].titulo
-                estado["por_aprobar"][escena] = {"titulo": titulo, "texto": libro.prosas[escena], "anterior": antes}
+                estado["por_aprobar"][escena] = {
+                    "titulo": libro.historia.escenas[escena].titulo,
+                    "texto": libro.prosas[escena],
+                    "anterior": estado["por_aprobar"].get(escena, {}).get("texto") or sobre,
+                    "sobre": sobre,
+                }
 
     def _toca_parar(self, mesa, escena):
         """Según lo que haya elegido el autor. Si no toca, las escenas entran solas en la historia."""
@@ -456,6 +498,9 @@ ACCIONES = {
     "parar": PorPasos._parar_ya,
     "ajustar": PorPasos._ajustar,
     "descartar": PorPasos._descartar,
+    "refutar": discusion.refutar,
+    "contestar": discusion.contestar,
+    "no_hace_falta": discusion.no_hace_falta,
 }
 
 
@@ -473,19 +518,13 @@ def _copias(libro, escena, prosa):
     ]
 
 
-def _otra_vez(mesa):
-    with mesa.estado.cambiar() as estado:
-        estado["veces"] += 1
-        return estado["veces"]
-
-
 def _idea(mesa, estado):
     """El encargo, con lo que el autor ya tiene en su historia."""
     idea, original = estado["idea"], mesa.original.abrir()
     return Idea(
         idea["texto"],
         idea["escenas"],
-        lectura.leer(original.ghost).titulo,
+        lectura.leer(original.ghost).su_titulo,
         tuple(idea["peticiones"]),
         original.ghost,
         original.ruta_ghost.parent,
@@ -504,7 +543,11 @@ def _con_anotaciones(prosa, anotado):
 
 
 def _en_el_indice(escena, prosas, por_aprobar):
-    como = "escrita" if escena.id in prosas else "por aprobar" if escena.id in por_aprobar else "falta"
+    como = "falta"
+    if escena.id in por_aprobar:
+        como = "cambiada" if escena.id in prosas else "por aprobar"
+    elif escena.id in prosas:
+        como = "escrita"
     return {"escena": escena.id, "titulo": escena.titulo, "capitulo": escena.capitulo, "como": como}
 
 

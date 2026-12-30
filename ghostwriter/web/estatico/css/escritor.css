@@ -141,6 +141,7 @@ p.es-aviso {
   color: var(--suave);
 }
 .es-indice .ahora,
+.es-indice .cambiada,
 .es-indice .por-aprobar {
   font-weight: 600;
 }
@@ -150,6 +151,7 @@ p.es-aviso {
   color: var(--acento);
   text-align: center;
 }
+.cambiada .es-marca,
 .por-aprobar .es-marca {
   color: var(--ambar);
 }
@@ -316,4 +318,24 @@ p.es-aviso {
 }
 .es-forma select {
   width: 100%;
+}
+
+/* Lo que le pueden objetar */
+.es-objecion blockquote {
+  margin: 4px 0;
+  padding-left: 12px;
+  border-left: 3px solid var(--raya);
+  color: var(--suave);
+  font-size: 13px;
+}
+.es-objecion p {
+  margin: 6px 0;
+}
+.es-objecion q {
+  quotes: '«' '»';
+  color: var(--suave);
+}
+.es-casilla {
+  display: block;
+  font-weight: 600;
 }

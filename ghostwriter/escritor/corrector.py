@@ -5,8 +5,10 @@ from __future__ import annotations
 from typing import NamedTuple
 
 from ghostwriter.catalogo.piezas import PULIR, REESCRIBIR
-from ghostwriter.escritor import arreglos, retoques
+from ghostwriter.escritor import arreglos, retoques, vecinas
 from ghostwriter.lenguaje import instrucciones
+
+IMAGENES_DE_UNA_VEZ = 4
 
 
 class Problema(NamedTuple):
@@ -15,6 +17,7 @@ class Problema(NamedTuple):
     falta: bool = False  # si es algo que tendría que estar y no está
     al_final: bool = False  # si va detrás de todo: con añadirlo basta, y lo demás se queda como está
     se_queda: bool = False  # si es cómo suena: la frase se puede decir mejor, pero no quitar
+    imagen: bool = False  # si es una imagen gastada: se cambian unas pocas cada vez, o sería escribir otra escena
 
 
 class Corrector:
@@ -24,12 +27,15 @@ class Corrector:
         self.modelo, self.palabras, self.oficio, self.genero = modelo, palabras, oficio, genero
 
     def escribir(self, mensajes, semilla):
-        return self.modelo.prosa(mensajes, self.palabras, semilla)
+        prosa = self.modelo.prosa(mensajes, self.palabras, semilla)
+        return retoques.dialogo_aparte(prosa) if self.genero and self.genero.cuenta else prosa
 
     def arreglar(self, mensajes, prosa, problemas, semilla):
         """(texto nuevo, cómo): frase a frase si todo lo que hay que arreglar tiene su sitio en el texto (así no se
         estropea lo demás); la escena entera si algo es de toda la escena (un choque, alguien que falta). Antes, lo que
         solo hay que añadir."""
+        gastadas = [problema for problema in problemas if problema.imagen][IMAGENES_DE_UNA_VEZ:]
+        problemas = [problema for problema in problemas if problema not in gastadas]
         faltan = [problema.motivo for problema in problemas if problema.al_final]
         if faltan:
             return self.completar(mensajes, prosa, faltan[0], semilla), "Completada"
@@ -55,7 +61,9 @@ class Corrector:
         for problema, indices in zip(problemas, sitios):
             for indice in indices[:4]:
                 marcadas.setdefault(indice, []).append(problema.motivo)
-                if not problema.se_queda:
+                if (
+                    not problema.se_queda and indice
+                ):  # la primera dice dónde se está y quién hay: se cambia, no se quita
                     pueden_irse.add(indice)
         lista = [
             f"{indice}. «{frases[indice]}»\n   Problema: " + " / ".join(dict.fromkeys(motivos))
@@ -69,9 +77,17 @@ class Corrector:
             nueva = retoques.limpiar_prosa(str(frase.get("nueva") or "")).replace("\n", " ").strip()
             suya = isinstance(indice, int) and indice in marcadas
             cabe = suya and (len(nueva) <= 3 * len(frases[indice]) + 40 if nueva else indice in pueden_irse)
-            if cabe and not retoques.palabra_a_medias(nueva, prosa):
+            if cabe and not (
+                retoques.palabra_a_medias(nueva, prosa) or retoques.ya_dicha(nueva, prosa, frases[indice])
+            ):
                 cambios[indice] = nueva
+        cambios = vecinas.sin_pisar(prosa, cambios)
+        cambios = {n: nueva for n, nueva in cambios.items() if not (nueva and self._la_estropea(frases[n], nueva))}
         return retoques.sin_ecos(retoques.sustituir(prosa, cambios)) if cambios else ""
+
+    def _la_estropea(self, frase, nueva):
+        """Para no repetir una palabra, el modelo pone otra que no toca: de «se alejaba», «observó el lomo del hombre». Mejor la que había."""
+        return self.genero.cuenta and self.modelo.suena_raro(nueva) and not self.modelo.suena_raro(frase)
 
     def reescribir(self, mensajes, prosa, problemas, semilla):
         lista = "\n".join(

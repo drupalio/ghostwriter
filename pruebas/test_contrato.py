@@ -198,13 +198,13 @@ class Contesta:
 
 def test_lo_que_ya_ha_dicho_no_queda_por_decidir():
     modelo = Contesta(cual=lambda pregunta, *_: 0 if "cuánto cuesta" in pregunta else 1)
-    assert [parte["falta"] for parte in repasar(asentado(), modelo)["partes"]] == [[], ["cómo se paga"]]
+    assert [parte["falta"] for parte in repasar(asentado(), None, modelo)["partes"]] == [[], ["cómo se paga"]]
 
 
 def test_lo_que_falta_se_pregunta_una_sola_vez():
     plan = asentado()
     plan["partes"][0]["falta"] = ["cómo se paga"]
-    quedan = repasar(plan, Contesta(cual=lambda *_: 1))["partes"]
+    quedan = repasar(plan, None, Contesta(cual=lambda *_: 1))["partes"]
     assert [parte["falta"] for parte in quedan] == [["cómo se paga"], ["cuánto cuesta"]]
 
 

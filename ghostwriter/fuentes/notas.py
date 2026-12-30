@@ -7,7 +7,8 @@ import re
 from ghostwriter.lenguaje import sintaxis
 
 EN_MINUSCULA = frozenset(
-    "el la los las un una unos unas en se no con por para si cada desde ninguna ningún ambas".split()
+    "el la los las un una unos unas en se no con por para si cada desde ninguna ningún ambas ambos dado aunque cuando como "
+    "mientras ya puesto porque esta este esto estas estos su sus al del hay es son lo tras sin hasta también tampoco".split()
 )
 
 _DICE = (  # solo lo que hace alguien: «cree», y no «crece»; «sostiene», y no «sostenible»
@@ -17,9 +18,23 @@ _DICE = (  # solo lo que hace alguien: «cree», y no «crece»; «sostiene», y
 )
 DICE_QUE = re.compile(rf"\b{_DICE}\s+que\b", re.I)
 _SEGUN = r"\b(?:según|de acuerdo con|a juicio de|en palabras de|en opinión de)\b"
-LO_ATRIBUYE = re.compile(rf"{_SEGUN}|\b{_DICE}\b", re.I)  # «según el acta», «el técnico explica»
+_LO_CUENTA = (  # no bastan para saber que algo se dice de oídas, pero sí para saber de quién es
+    r"(?:(?:indic|destac|subray|apunt|plante|argument|pregunt|manifest|declar|aleg|recalc)(?:an?|ó|aron|aban?)"
+    r"|(?:reconoc|sosten|propon|admit|suger|sugier|recuerd|record)(?:en?|an?|ió|ó|ieron|aron|ían?|aban?))"
+)
+LO_ATRIBUYE = re.compile(rf"{_SEGUN}|\b(?:{_DICE}|{_LO_CUENTA})\b", re.I)  # «según el acta», «el técnico explica»
+LO_PIENSA_QUIEN_ESCRIBE = re.compile(  # «Cabe pensar que…», «es posible reconocer…»: eso no lo ha dicho ningún testigo
+    r"\b(?:cabe|(?:parece|resulta) (?:razonable|lógico)|es (?:posible|razonable|lógico)|conviene|hay que|se puede|puede pensarse"
+    r"|a mi juicio|permite (?:afirmar|concluir|deducir|inferir))\b",
+    re.I,
+)
 A_UN_DOCUMENTO = re.compile(  # «los autores consideran», «según el estudio»
     r"\b(?:autor(?:es|as?)?|expert[oa]s?|investigador(?:es|as?)?|estudios?|informes?|investigaci(?:ón|ones)|actas?)\b",
+    re.I,
+)
+ENLACE = re.compile(  # «Sin embargo, la obra…»: quién lo dice va detrás
+    r"(?:sin embargo|no obstante|además|asimismo|en cambio|ahora bien|por (?:eso|tanto|ello|otr[oa] (?:lado|parte)|último)"
+    r"|en (?:primer|segundo) lugar|de hecho|así)(?=, )",
     re.I,
 )
 VACIAS = set("a al con de del el en es la las lo los más no para por que se su sus the un una y".split())
@@ -40,16 +55,29 @@ def se_lo_atribuye_a_un_documento(frase):
     return bool(LO_ATRIBUYE.search(frase) and A_UN_DOCUMENTO.search(frase))
 
 
-def con_quien_lo_dice(frase, fuentes):
-    """«El trasvase no reduce…» -> «Según «Acta del pleno», el trasvase no reduce…». Si ya lo dice, se queda como está."""
+def de_quien(nota, fuentes):
+    """Quién dice una nota: la persona, si se sabe, o el documento que lo cuenta."""
+    return nota.quien or f"«{fuentes[nota.fuente].como_se_cita}»"
+
+
+def linea(nombre, nota):
+    """Una nota {fuente, texto, quien}, en .ghost."""
+    segun = f' segun "{nota["quien"]}"' if nota.get("quien") else ""
+    return f'nota {nombre} de {nota["fuente"]} "{nota["texto"]}"{segun}'
+
+
+def con_quien_lo_dice(frase, quienes):
+    """«El trasvase no reduce…» -> «Según el alcalde, el trasvase no reduce…». Si ya lo dice, se queda como está."""
     if LO_ATRIBUYE.search(frase):
         return frase
     dicho = frase.lstrip()
+    margen, segun = frase[: len(frase) - len(dicho)], "Según"
+    if enlace := ENLACE.match(dicho):
+        margen, segun, dicho = f"{margen}{enlace[0]}, ", "según", dicho[enlace.end() + 2 :]
     primera = dicho.split(" ", 1)[0]
     if primera.lower() in EN_MINUSCULA:
         dicho = dicho[0].lower() + dicho[1:]
-    de_quien = sintaxis.con_y(f"«{fuente}»" for fuente in dict.fromkeys(fuentes))
-    return f"{frase[: len(frase) - len(frase.lstrip())]}Según {de_quien}, {dicho}"
+    return f"{margen}{segun} {sintaxis.con_y(dict.fromkeys(quienes))}, {dicho}"
 
 
 def nombre(fuente, notas):

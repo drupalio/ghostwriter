@@ -97,7 +97,7 @@ en ella, con un botón para añadirlos; nombrar a alguien no siempre es que est�
 **Pulir la escena:** debajo, en el panel, lo que se puede mejorar en la prosa de esa escena. Sin IA, al momento:
 frases hechas, muletillas, palabras repetidas muy cerca, frases todas del mismo largo o que empiezan igual. Con el
 botón «Revisar con IA» (un minuto por escena, con el texto guardado) se añaden dos lectores: uno comprueba que lo
-anotado lo cuente de verdad el texto, y otro marca lo que suena a máquina (decir en vez de mostrar, finales que
+anotado lo cuente de verdad el texto y que ningún secreto se cuente antes de tiempo, y otro marca lo que suena a máquina (decir en vez de mostrar, finales que
 resumen, relleno). Pulsar un hallazgo selecciona la frase; si es una decisión tuya, «Descartar…» pide el porqué y no
 vuelve a salir. Si reescribes la escena, la revisión con IA hay que repetirla.
 
@@ -118,8 +118,9 @@ cambias o lo quitas ahí mismo, y si no le queda claro, te lo dice. Se equivoca 
 1. **La idea.** Dos o tres frases, cuántas escenas y de qué largo.
    En **Así se va a escribir** ves de qué tipo es (una fábula, una novela de terror…), le pides otro tono u otra voz y lees las
    reglas que sigue la IA, cada una con su origen. Si pides algo que no cabe, te lo dice antes de empezar.
-2. **El plan.** Quién sale, qué se oculta y qué pasa en cada escena, ya comprobado por el núcleo. Corrígelo ahí mismo, pide un
-   cambio con tus palabras («que no muera nadie») o pide otro. Al aprobarlo, sus fichas y escenas pasan a tu historia.
+2. **El plan.** Quién sale, qué se oculta y qué pasa en cada escena, ya comprobado por el núcleo. También lo que pasó antes, con su
+   fecha, y lo que no cambia en todo el libro: míralo, porque la IA se inventa lo que no le has dicho y ya no lo suelta. Corrígelo ahí
+   mismo, pide un cambio con tus palabras («que no muera nadie») o pide otro. Al aprobarlo, sus fichas y escenas pasan a tu historia.
 3. **Cada escena.** La lees y la corriges ahí mismo, pides un cambio («más corta», «con más diálogo») u otra versión, y la
    apruebas. **La de antes** recupera la versión anterior. Debajo del texto ves si choca con algo, si sale alguien que no estaba
    en el plan y qué conviene mirar.
@@ -135,8 +136,13 @@ También escribe solo lo que falta en una historia tuya: crea la escena con el t
 hechos, y pulsa «Seguir escribiendo». Lo que no hace es planear sobre una historia que ya tiene fichas o texto, ni escribir
 en una que sigue un Word.
 
-En un Mac con chip de Apple, un plan tarda alrededor de un minuto y una escena de 400 palabras, entre tres y cinco. Lo que
-sale es un primer borrador. Cuenta con reescribirlo, sobre todo si es una historia.
+En un Mac con chip de Apple y con Gemma 4, un plan corto tarda alrededor de un minuto; el de un libro de veinte escenas, unos
+veinte: piensa los capítulos y las escenas de uno en uno, y vas viendo por dónde va. Cada escena, entre tres y
+cuatro. Un libro de prueba de veinte escenas y 11.000 palabras salió entero en hora y media.
+
+Lo que sale es un primer borrador. Cuenta con reescribirlo, sobre todo si es una historia. En aquel libro cada
+escena contaba algo distinto, el final cerraba y las fechas y las edades cuadraban, pero quedaban cosas por pulir: un objeto que aparecía en
+manos de quien ya no lo tenía, gestos repetidos y sinónimos rebuscados. Las dos primeras te las señala «Pulir».
 
 ### Con qué modelo escribe
 
@@ -147,7 +153,8 @@ En **Quién escribe** eliges entre los que tengas; si solo tienes uno, no se pre
 | **Gemma 4** (`gemma4:12b-it-qat`) | 16 GB de memoria y 7 GB de disco | Buen español y sin dar vueltas. Los poemas con medida tienen hilo |
 | **Qwen 3** (`qwen3:8b`) | 5 GB de disco | Más deprisa y peor: repite, rellena y hace frases raras |
 
-Qwen 3 hace falta siempre: es el que lee tu texto, lo revisa y te propone cosas, escriba quien escriba. Para tener también Gemma 4, vuelve a abrir
+Qwen 3 hace falta siempre: es el que lee tu texto, lo revisa y te propone cosas, escriba quien escriba. Si tienes Gemma 4, es quien decide si lo que
+señala Qwen es un fallo de verdad, y si lo que explica un texto se sostiene. Para tenerlo, vuelve a abrir
 `instalar.command` o escribe en la Terminal:
 
 ```bash
@@ -157,8 +164,9 @@ ollama pull gemma4:12b-it-qat
 Se nota sobre todo en lo que tiene que saber por su cuenta. Para purgar un radiador, Qwen 3 mandó desconectarlo y tumbarlo; Gemma 4, apagar la
 caldera, esperar a que se enfríe y abrir la llave un cuarto de vuelta.
 
-Pero ninguno de los dos es un experto. En un artículo sobre las mareas, Gemma 4 escribió que dependen del «magnetismo», y es mentira. Comprueba lo que no
-le hayas contado tú.
+Pero ninguno de los dos es un experto. En un artículo sobre las mareas, Gemma 4 escribió que dependen del «magnetismo», y es mentira. Por eso, lo que
+explica por su cuenta se le vuelve a preguntar aparte, y tiene que decir qué falla: lo que no se cree, lo corrige, lo quita o te lo señala. Así
+caza muchos errores, pero no todos: comprueba lo que no le hayas contado tú, y los pasos de un manual, uno a uno.
 
 ### Ensayos, tesis e informes
 
@@ -172,7 +180,12 @@ tu ensayo, y no salen de tu equipo. Quedan cuatro pestañas: **Escribir · Escri
    documentos y solo puede citar lo que hay en ellos. En el plan ves, debajo de cada idea, las frases que la respaldan; debajo
    de cada sección, las pruebas y cuáles no ha citado. Cada sección es tan larga como dan de sí sus pruebas: para que se
    extienda más, dale más notas.
-4. **Exportar.** Word, EPUB, PDF, HTML y Markdown salen con notas al pie y bibliografía. Pon en «Cómo se cita» la referencia
+4. **Que te lo discutan.** En un ensayo, una tesis o un artículo de opinión, la IA cambia de bando e intenta echar abajo lo que defiendes, con
+   tus propios documentos en la mano. Lo hace dos veces: con el plan, y con el texto acabado. Cada objeción dice a qué frase ataca, por dónde y con qué prueba.
+   Marcas las que merezcan respuesta: escribe un párrafo para cada una y rehace la conclusión con lo que queda en pie. También te propone cómo
+   decir lo que defiendes para que aguante. **No bloquea nada**: si no te convence, «No hace falta», y sigues. Con un texto tuyo, está en
+   **Fuentes → Ponlo a prueba**.
+5. **Exportar.** Word, EPUB, PDF, HTML y Markdown salen con notas al pie y bibliografía. Pon en «Cómo se cita» la referencia
    como tiene que salir: Ghostwriter no la adivina.
 
 Lo que comprueba sin IA, y es seguro: que cada nota esté tal cual en su documento, que lo que va entre comillas sea literal y
@@ -180,11 +193,15 @@ que cada cifra lleve una cita, o tu «lo digo yo», y salga en ella. También av
 afirma una persona («el concejal asegura que…») o si pones algo en boca de un documento sin citarlo. Lo que solo opina la IA, con «Revisar con IA», y es un
 aviso: si la fuente apoya de verdad lo que dices, y si das algo por cierto sin citarlo.
 
+Las objeciones también son opiniones de la IA. No puede traer una cifra que no esté en tus documentos, y se descartan las que se le podrían decir a cualquier
+texto, pero alguna será floja, y un buen tribunal encontrará otras.
+
 Lo que no hace: no ve las cifras escritas con letras («un tercio»), no lee un PDF escaneado, porque no tiene texto, y no sabe
 si tus documentos dicen la verdad. Para leer un PDF fuera de un Mac hace falta `pdftotext`.
 
 En un Mac con chip de Apple, el plan de un ensayo con tres documentos cortos tarda entre uno y cinco minutos: los lee, y si
-algo no cuadra lo vuelve a pensar. Escribir después las seis secciones, unos veinte. Con documentos largos tarda más.
+algo no cuadra lo vuelve a pensar. Entero, con seis secciones y quien le lleve la contraria al plan y al texto, unos veinte. Con
+documentos largos tarda más.
 
 ### Cartas, manuales, noticias, discursos y anuncios
 
@@ -661,6 +678,8 @@ aprobación ([Escribir con IA](#escribir-con-ia)). Desde la terminal escribe el 
    escribir una línea, el núcleo comprueba el plan entero, como si cada escena ya contara lo que le toca: alguien que
    revela lo que no sabe, un padre más joven que su hija, un muerto que vuelve, una pregunta que nadie responde, un
    secreto que el lector nunca sabrá… Lo que falla vuelve al modelo con las palabras del núcleo, y el modelo corrige.
+   Con más de ocho escenas, va por pasos: quién sale, los capítulos y, una a una, las escenas. El programa reparte los sitios, las
+   situaciones y los secretos, lleva la cuenta de quién tiene cada objeto, y devuelve la escena que repite otra o contradice la suya.
 2. **Las escenas, en orden.** El modelo escribe solo la prosa, con lo que sabe y lleva cada personaje y el final de la
    escena anterior. Las anotaciones las pone el programa a partir del plan, así que la escena cumple lo que debe. El
    estilo y las pistas (alguien presente a quien el texto no nombra) vuelven al modelo: lo que tiene su frase (una
@@ -669,7 +688,11 @@ aprobación ([Escribir con IA](#escribir-con-ia)). Desde la terminal escribe el 
 3. **La revisión.** El auditor y el crítico leen cada escena; lo que señalan vuelve al modelo para otra reescritura.
    Lo que quede abierto lo ves en la app, en «Pulir la escena», para decidir tú.
 
-El plan queda en el `.ghost` con comentarios (la idea, quién es cada uno, qué pasa en cada escena). Puedes cambiarlo en
+En qué país y época pasa queda en el comentario `# mundo:`. Lo que pasó antes del libro, en `trasfondo`,
+con su fecha, y los detalles que no cambian, en `dato`. Se le recuerdan al modelo en cada escena, y si el texto da otra fecha, avisa.
+También se le dicen las imágenes que ya han salido en muchas escenas («hoja» y «mesa»), para que cuente las cosas de otra manera.
+
+El plan queda en el `.ghost` con comentarios (la idea, quién es cada uno, qué pasa en cada escena y mientras qué). Puedes cambiarlo en
 la app y volver a llamar al escritor sin `--idea`: sigue donde lo dejó y escribe solo lo que falta. Todo lo que escribe
 se deshace con «Deshacer». Opciones: `--palabras` por escena (500), `--sin-revision` (más rápido, sin auditor ni
 crítico), `--rondas` de arreglos por escena (2) y `--modelo`. Nada sale del equipo: habla solo con Ollama en `localhost`.

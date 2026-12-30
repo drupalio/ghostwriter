@@ -62,6 +62,8 @@ CLICHES = [
     "aire se volvió",
 ]
 # Recursos normales que cansan si se repiten: se señalan desde la segunda vez en el libro.
+LARGAS = 15  # palabras de media: con menos, al ritmo le falta una frase larga, y no una corta
+DE_UNO_EN_UNO = re.compile(r"\b(\w+) (?:a|por|tras) (?=(\1)\b)", re.IGNORECASE)  # «barrio a barrio»
 MULETILLAS = [
     "respiró hondo",
     "contuvo el aliento",
@@ -205,12 +207,19 @@ def _muletillas(escena):
 
 def _repeticiones(escena):
     """La misma palabra con contenido muy cerca de sí misma, en la narración (en un diálogo, repetir es hablar): dos
-    veces en 12 palabras o tres en 50."""
+    veces en 12 palabras o tres en 50. «Barrio a barrio» y «tramo por tramo» se dicen así."""
     vistas, avisadas = {}, set()
+    se_dicen_asi = {m.start(2) for m in DE_UNO_EN_UNO.finditer(escena.narracion)}
     for lugar, m in enumerate(PALABRA.finditer(escena.narracion)):
         palabra = m.group().lower()
         raiz = re.sub(r"(as|os|es|a|o|s)$", "", palabra)  # sin género ni número: «testamento» y «testamentos»
-        if len(palabra) < 5 or palabra in VACIAS or palabra in escena.nombres or raiz in avisadas:
+        if (
+            len(palabra) < 5
+            or palabra in VACIAS
+            or palabra in escena.nombres
+            or raiz in avisadas
+            or m.start() in se_dicen_asi
+        ):
             continue
         antes = [vista for vista in vistas.get(raiz, []) if lugar - vista[0] <= 50]
         cerca = antes and lugar - antes[-1][0] <= 12
@@ -229,10 +238,11 @@ def _ritmo(escena):
     if len(escena.largos) >= 8:
         media = statistics.mean(escena.largos)
         if media and statistics.pstdev(escena.largos) / media < 0.35:
-            yield (
-                f"Las frases miden casi lo mismo (media {media:.0f} palabras): alterna cortas y largas",
-                " ".join(escena.frases[:2]),
-            )
+            motivo = f"Las frases miden casi lo mismo (media {media:.0f} palabras): alterna cortas y largas"
+            if media < LARGAS:
+                yield motivo, " ".join(escena.frases[:2])
+            else:
+                yield f"{motivo}. Empieza por partir esta, y que un trozo sea muy corto", max(escena.frases, key=len)
     contadas = frases(escena.narracion)
     for tres in zip(contadas, contadas[1:], contadas[2:]):
         empiezan = {PALABRA.search(frase).group().lower() for frase in tres}

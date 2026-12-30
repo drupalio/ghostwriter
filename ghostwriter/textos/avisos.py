@@ -9,7 +9,17 @@ from __future__ import annotations
 from typing import NamedTuple
 
 from ghostwriter.fuentes import respaldo
-from ghostwriter.textos import clausulas, cronologia, guion, lo_pedido, los_datos, metrica, promesas, repartidos
+from ghostwriter.textos import (
+    clausulas,
+    cronologia,
+    guion,
+    lo_de_antes,
+    lo_pedido,
+    los_datos,
+    metrica,
+    promesas,
+    repartidos,
+)
 
 
 class Clase(NamedTuple):
@@ -53,6 +63,7 @@ def comprobar(historia, md, carpeta):
         *los_datos.comprobar(historia, md),
         *promesas.comprobar(historia, md),
         *cronologia.comprobar(historia, md),
+        *lo_de_antes.comprobar(historia, md),
         *repartidos.comprobar(historia, md),
         *clausulas.comprobar(historia, md),
         *guion.comprobar(historia, md),

@@ -103,13 +103,13 @@ function resumenDeSaga() {
   return dentro ? `${resumen}, ${plural(dentro, 'contradicción', 'contradicciones')} dentro de un libro` : resumen;
 }
 
-/** En un ensayo: lo que no tiene su fuente y, aparte, las ideas del plan que aún no están en el texto. */
+/** En un ensayo: lo que no tiene su fuente y, aparte, las ideas y las respuestas del plan que aún no están en el texto. */
 function resumenDeEnsayo({ avisos }) {
   const faltan = avisos.filter(({ tipo }) => tipo === 'plan').length,
     otros = avisos.length - faltan;
   return [
     otros ? plural(otros, 'aviso', 'avisos') : 'Citas y cifras con su fuente',
-    faltan ? plural(faltan, 'idea por escribir', 'ideas por escribir') : null,
+    faltan ? plural(faltan, 'cosa del plan por escribir', 'cosas del plan por escribir') : null,
   ]
     .filter(Boolean)
     .join(', ');

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from ghostwriter.ia.ollama import RED, URL
+from ghostwriter.ia.ollama import RED, URL, _primera_letra
 
 
 @pytest.fixture(autouse=True)
@@ -18,3 +18,4 @@ def sin_la_ia_de_este_equipo(monkeypatch):
         return abrir(peticion, *resto, **mas)
 
     monkeypatch.setattr(RED, "open", solo_de_mentira)
+    _primera_letra.cache_clear()  # lo que contestó una IA de mentira no vale para la prueba siguiente

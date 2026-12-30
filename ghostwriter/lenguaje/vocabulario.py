@@ -62,6 +62,7 @@ NOMBRES_DEBE = {
     "trata": ["tema"],
     "cita": ["nota"],
     "sostiene": ["idea"],
+    "contesta": ["objecion"],
 }
 # Lo que puede pasar dentro de una escena: lo que un «debe» del plan puede pedir.
 EN_ESCENA = set(SUCESOS) | {
@@ -139,9 +140,9 @@ DECLARA = {
 }
 RESERVADAS = set(SUCESOS) | EN_ESCENA | DECLARA
 # Las de un texto que argumenta. No están entre las reservadas: una novela puede tener una propiedad «nota».
-ARGUMENTOS_EN_PARTE = frozenset({"cita", "sostiene", "propio"})
-FUENTES = ARGUMENTOS_EN_PARTE | {"fuente", "nota", "idea"}  # lo que se apoya en documentos
-ARGUMENTOS = FUENTES | {"tesis"}
+ARGUMENTOS_EN_PARTE = frozenset({"cita", "sostiene", "propio", "contesta"})
+FUENTES = frozenset({"fuente", "nota", "idea", "cita", "sostiene", "propio"})  # lo que se apoya en documentos
+ARGUMENTOS = FUENTES | {"tesis", "objecion", "contesta"}  # y lo que se defiende
 APORTADO = frozenset({"dato"})  # lo que da por cierto el autor de una carta. En una novela, «dato» es otra cosa
 VIDA = frozenset({"vida"})  # de quién es una biografía, y cuándo nació y murió
 FIRMANTES = frozenset({"firmante"})  # quién firma un contrato, y cómo se le llama en él

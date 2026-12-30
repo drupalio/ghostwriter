@@ -1,4 +1,4 @@
-"""Mide cómo de bien se leen las ideas: python pruebas/medir_ideas.py [valdemora|triaca][-enrevesadas]. Necesita Ollama abierto.
+"""Mide cómo de bien se leen las ideas: python -m pruebas.medir_ideas [valdemora|triaca][-enrevesadas]. Necesita Ollama abierto.
 
 No es una prueba automática: un modelo local no contesta igual en todas partes. Sirve para saber si un cambio en la
 lectura (evaluador/descomponer.py) mejora o empeora. Cada idea lleva los hechos que de verdad cuenta; entre paréntesis,
@@ -11,12 +11,11 @@ import shlex
 import sys
 import time
 
-from comun import RAIZ
-
 from ghostwriter.evaluador import caso, descomponer, entrada
 from ghostwriter.ia.ollama import MODELO
 from ghostwriter.lenguaje import lectura
 from ghostwriter.nucleo.nucleo import Nucleo
+from pruebas.comun import RAIZ
 
 IDEAS = {
     "valdemora": """

@@ -6,6 +6,7 @@
 import { $, el, plural } from '../base/dom.js';
 import { estado } from '../base/estado.js';
 import { defiende } from '../base/genero.js';
+import { anunciar } from '../base/sucesos.js';
 import { anadirDocumentos, elegirDocumentos } from './anadir.js';
 import { apuntar } from './cambios.js';
 import { abrirDocumento, documentoAbierto, elegirDocumento, pintarDocumento } from './documento.js';
@@ -32,7 +33,13 @@ function laTesis() {
   return [
     el('h2', {}, el('label', { for: 'fu-tesis' }, 'Qué quieres demostrar')),
     texto,
-    el('p', { class: 'fu-nota' }, 'Si lo dejas en blanco, la IA te propone una.'),
+    tesis
+      ? el(
+          'button',
+          { title: 'La IA busca qué te pueden discutir', onclick: () => anunciar('poner a prueba') },
+          'Ponlo a prueba',
+        )
+      : el('p', { class: 'fu-nota' }, 'Si lo dejas en blanco, la IA te propone una.'),
   ];
 }
 

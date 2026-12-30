@@ -18,6 +18,7 @@ from ghostwriter.escritor.por_pasos import PorPasos
 from ghostwriter.ia import ollama
 from ghostwriter.lenguaje import lectura
 from ghostwriter.lenguaje.modelo import ErrorGhost
+from ghostwriter.revision import segunda_opinion
 from ghostwriter.revision.cuaderno import Cuaderno
 from ghostwriter.taller.taller import Taller
 
@@ -74,6 +75,7 @@ def banco(tmp_path, monkeypatch):
     # la revisión con IA, hecha y sin nada que decir
     monkeypatch.setattr("ghostwriter.revision.auditor.auditar_anotaciones", lambda *a: [])
     monkeypatch.setattr("ghostwriter.revision.auditor.auditar_omisiones", lambda *a: [])
+    monkeypatch.setattr("ghostwriter.revision.auditor.auditar_adelantos", lambda *a: [])
     monkeypatch.setattr("ghostwriter.revision.critico.criticar", lambda *a: [])
     return Banco(tmp_path, monkeypatch)
 
@@ -250,7 +252,8 @@ def test_con_mucho_por_pulir_no_entra_sola(banco):
     critica = [
         {"tipo": "relleno", "motivo": f"sobra {n}", "cita": f"cita {n}"} for n in range(por_pasos.MUCHO_POR_PULIR)
     ]
-    banco.monkeypatch.setattr("ghostwriter.revision.critico.criticar", lambda *a: critica)
+    for lectura_del_critico in ("criticar", "repasar"):  # ni a la primera, ni al ver si se ha arreglado
+        banco.monkeypatch.setattr(f"ghostwriter.revision.critico.{lectura_del_critico}", lambda *a: critica)
     banco.modelo(plan())
     assert como(banco.con_plan(parar="duda")) == ["por aprobar", "falta"]
 
@@ -395,7 +398,7 @@ def test_no_se_mete_donde_no_debe():
 def test_las_acciones_de_la_tabla_estan_todas():
     assert set(por_pasos.ACCIONES) == {
         "empezar", "aprobar", "cambiar", "presente", "anterior", "corregir", "rehacer", "seguir", "parar", "ajustar",
-        "descartar",
+        "descartar", "refutar", "contestar", "no_hace_falta",
     }  # fmt: skip
 
 
@@ -426,6 +429,8 @@ def test_si_el_modelo_se_queda_en_bucle_es_una_respuesta_a_medias(monkeypatch):
 
 
 def test_el_autor_elige_quien_escribe(banco, monkeypatch):
+    monkeypatch.setattr(segunda_opinion, "cabe_en", lambda *_: 1.0)
+    monkeypatch.setattr(segunda_opinion, "lo_cuenta", lambda *_: 0.0)
     monkeypatch.setattr(ollama, "instalados", lambda: {BUENO, RAPIDO})
     vista = banco.pide("ajustar")
     assert [uno["modelo"] for uno in vista["escriben"] if uno["este"]] == [BUENO]

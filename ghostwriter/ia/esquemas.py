@@ -14,6 +14,11 @@ def lista(de, tope=None):
     return {"type": "array", "items": de, **({} if tope is None else {"maxItems": tope})}
 
 
+def justas(de, cuantas):
+    """Ni una más ni una menos. Un modelo local no sabe contar: pídele veinte, y te da catorce."""
+    return {**lista(de, cuantas), "minItems": cuantas}
+
+
 def o_nada(de):
     return {"anyOf": [de, {"type": "null"}]}
 

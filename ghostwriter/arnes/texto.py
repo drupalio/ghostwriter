@@ -54,6 +54,18 @@ def montar(historia, prosas):
     return "\n\n".join(trozos) + "\n"
 
 
+def poner(md, historia, escena, prosa):
+    """El texto con esa escena: en su sitio, si no estaba, o en lugar de la que había. Lo demás se queda como estaba."""
+    tramo = next(((a, b) for ident, a, b in partes.tramos(md) if ident == escena), None)
+    if tramo is None or not partir(md).get(escena):
+        return insertar(md, historia, escena, prosa)
+    exigir_sin_estructura(prosa)
+    nuevo = md[: tramo[0]] + ordenar(prosa).strip() + md[tramo[1] :]
+    if partir(nuevo) != {**partir(md), escena: ordenar(prosa).strip()}:
+        raise ErrorGhost(f"no he sabido cambiar la escena {escena} en el texto")
+    return nuevo
+
+
 def insertar(md, historia, escena, prosa):
     """El texto con una escena más, en su sitio según el plan. Todo lo demás se queda como estaba."""
     exigir_sin_estructura(prosa)

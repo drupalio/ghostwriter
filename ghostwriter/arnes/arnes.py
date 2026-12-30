@@ -17,8 +17,11 @@ from ghostwriter.grafo.elementos import ErrorGrafo
 from ghostwriter.lenguaje import lectura, sintaxis
 from ghostwriter.lenguaje.modelo import ErrorGhost
 from ghostwriter.manuscrito import anotaciones
+from ghostwriter.manuscrito import prosa as leida
+from ghostwriter.revision import imagenes
 from ghostwriter.saga.formato import EXTENSION
 from ghostwriter.taller.taller import Taller
+from ghostwriter.textos import objetos
 
 DOCUMENTOS = Path(__file__).resolve().parents[2]  # la raíz del proyecto: ahí están las guías
 
@@ -186,6 +189,11 @@ class Arnes:
         if anterior:
             titulo, final = libro.historia.escenas[anterior].titulo, texto.final(libro.prosas[anterior])
             salida["anterior"] = {"escena": anterior, "titulo": titulo, "final": final}
+            salida["cifras"] = leida.con_cifras(libro.prosas[ident] for ident in escritas)
+            if libro.historia.genero.cuenta:
+                salida["gastadas"] = imagenes.recordar(libro.gastadas(escena))
+                salida["de_siempre"] = libro.de_siempre(escena)
+                salida["objetos"] = objetos.donde_estan(libro.nucleo, escena)
         return salida
 
     def _con_fecha_supuesta(self, libro, escena, cuando, anterior):
@@ -210,16 +218,17 @@ class Arnes:
 
     # Pulir
 
-    def revisar(self, proyecto, escena=None, ia=True):
+    def revisar(self, proyecto, escena=None, ia=True, repaso=False):
         """Lo que queda por pulir: estilo, auditor (¿cuenta el texto lo anotado? ¿anotó lo que cuenta?) y crítico.
-        Con «escena» e «ia», pasa el auditor y el crítico por esa escena; sin «escena», da lo abierto del libro."""
+        Con «escena» e «ia», pasa el auditor y el crítico por esa escena; sin «escena», da lo abierto del libro. Con «repaso»,
+        el crítico solo mira si se ha arreglado lo que ya había señalado."""
         libro, fallos = self.libro(proyecto), []
         if escena is not None:
             escena = str(escena)
             sintaxis.conocido(escena, libro.escenas, "escena")
             self._prosa(libro.prosas, escena)  # falla si no está escrita
             if ia:
-                fallos = libro.cuaderno.revisar(escena, libro.nucleo, libro.origen, turno=self.turno)
+                fallos = libro.cuaderno.revisar(escena, libro.nucleo, libro.origen, turno=self.turno, repaso=repaso)
         abiertos, sin_revisar = libro.hallazgos(escena)
         salida = {
             "abiertos": abiertos,

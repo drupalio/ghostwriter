@@ -47,7 +47,7 @@ def asentar(plan, idea, desde=None):
     return plan
 
 
-def repasar(plan, modelo):
+def repasar(plan, _idea, modelo):
     """Quita de lo que falta por decidir lo que el autor ya ha dicho: al modelo se le escapa al planear, pero si se le pregunta
     una cosa sola, lo ve."""
     if not isinstance(plan, dict):

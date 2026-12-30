@@ -154,7 +154,7 @@ def test_los_modulos_de_la_pagina_no_se_importan_en_circulo():
 
 def test_la_documentacion_nombra_archivos_que_existen():
     perdidos = []
-    for guia in ("README.md", "MANTENER.md", "ARNES.md", "DISEÑO.md", "GENEROS.md"):
+    for guia in ("README.md", "MANTENER.md", "ARNES.md", "DISENO.md", "GENEROS.md"):
         for enlace in re.findall(r"\]\(([^)#:\s]+)\)", (RAIZ / guia).read_text(encoding="utf-8")):
             if not (RAIZ / Path(enlace)).exists():
                 perdidos.append(f"{guia}: {enlace}")

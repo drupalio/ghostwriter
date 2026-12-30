@@ -456,6 +456,19 @@ def test_la_tesis_y_las_ideas_se_cambian_desde_la_pantalla(taller, tmp_path):
         taller.fuentes.apuntar_idea({**pide, "texto": "Otra", "notas": ["nada-9"]})
 
 
+def test_lo_que_se_objetaba_a_una_idea_que_se_quita_va_contra_la_tesis(taller, tmp_path):
+    pide, ghost = {"archivo": "agua.ghost"}, tmp_path / "agua.ghost"
+    suya = 'objecion plazo a fugas "Se tardaría décadas, y es mucho" con plan-1\n'
+    ghost.write_text(FICHAS + suya + SECCION + "  debe contesta plazo\n", encoding="utf-8")
+    with pytest.raises(ErrorGhost, match="ahí se apoya la idea"):
+        taller.fuentes.quitar({**pide, "nota": "plan-1"})
+    taller.fuentes.quitar({**pide, "idea": "fugas"})
+    historia = lectura.leer(ghost.read_text(encoding="utf-8"))
+    assert historia.objeciones["plazo"][:3] == ("tesis", "Se tardaría décadas, y es mucho", ["plan-1"])
+    with pytest.raises(ErrorGhost, match="ahí se apoya una objeción"):
+        taller.fuentes.quitar({**pide, "nota": "plan-1"})
+
+
 def test_quitar_no_deja_nada_cojo(taller, tmp_path):
     pide, ghost, md = {"archivo": "agua.ghost"}, tmp_path / "agua.ghost", tmp_path / "agua.md"
     (tmp_path / "fuentes").mkdir(exist_ok=True)

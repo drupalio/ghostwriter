@@ -1,10 +1,13 @@
-"""Mide si el modelo distingue lo que necesita una fuente: python pruebas/medir_fuentes.py. Necesita Ollama abierto.
+"""Mide si el modelo distingue lo que necesita una fuente: python -m pruebas.medir_fuentes [modelo]. Necesita
+Ollama abierto.
 
 No es una prueba automática: un modelo local no contesta igual en todas partes. Pásalo antes y después de tocar las preguntas
 de `revision/segunda_opinion.py`. Las pruebas automáticas simulan sus respuestas: si una pregunta deja de servir, no lo ven.
 """
 
 from __future__ import annotations
+
+import sys
 
 from ghostwriter.ia.ollama import MODELO
 from ghostwriter.revision import segunda_opinion
@@ -51,15 +54,10 @@ def medir(que, frases, probabilidad, acierta):
     print(f"→ {que}: {bien} de {len(frases)}\n")
 
 
-def da_un_hecho(frase):
-    return segunda_opinion.da_un_hecho(frase, MODELO)
-
-
-def lo_apoya(frase):
-    return segunda_opinion.lo_apoya(frase, NOTAS, MODELO)
-
-
 if __name__ == "__main__":
+    modelo = sys.argv[1] if len(sys.argv) > 1 else MODELO
+    da_un_hecho = lambda frase: segunda_opinion.da_un_hecho(frase, modelo)
+    lo_apoya = lambda frase: segunda_opinion.lo_apoya(frase, NOTAS, modelo)
     medir("hechos que lo parecen", HECHOS, da_un_hecho, lambda cuanto: cuanto >= PIDE_FUENTE)
     medir("opiniones que lo parecen", OPINIONES, da_un_hecho, lambda cuanto: cuanto < PIDE_FUENTE)
     medir("hechos que no salen de las notas", HECHOS, lo_apoya, lambda cuanto: cuanto < APOYA)

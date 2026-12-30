@@ -10,18 +10,21 @@ from test_por_pasos import Banco, como
 
 from ghostwriter.arnes.arnes import Arnes
 from ghostwriter.arnes.plan import con_lo_del_autor
-from ghostwriter.escritor.ensayo import lectura as leer_documentos
-from ghostwriter.escritor.ensayo import marcas, pedido
-from ghostwriter.escritor.ensayo.textos import ELEGIDAS
+from ghostwriter.escritor import subrayado as leer_documentos
+from ghostwriter.escritor.adversario.textos import TESIS_NUEVA, UNA_REPLICA
+from ghostwriter.escritor.ensayo import marcas, pedido, testigos
 from ghostwriter.escritor.ensayo.traduccion import Traduccion
 from ghostwriter.escritor.escritor import Escritor
 from ghostwriter.escritor.modelo import FRASES, Modelo
 from ghostwriter.escritor.planificador import Idea
+from ghostwriter.escritor.subrayado import ELEGIDAS
 from ghostwriter.ia import ollama
 from ghostwriter.lenguaje import generos, lectura
 from ghostwriter.lenguaje.modelo import ErrorGhost
 from ghostwriter.manuscrito import anotaciones
-from ghostwriter.revision import auditor_de_fuentes, segunda_opinion
+from ghostwriter.nucleo.nucleo import Nucleo
+from ghostwriter.revision import auditor_de_fuentes, critico, segunda_opinion
+from ghostwriter.revision.cuaderno import Cuaderno
 
 INFORME = """Informe de la red de agua. 2023.
 
@@ -68,10 +71,13 @@ DOS = (
 
 
 class Ensayista:
-    """Hace de Ollama: subraya las frases que se le digan, da planes de una cola y prosas de otra."""
+    """Hace de Ollama: subraya las frases que se le digan, da planes de una cola y prosas de otra, y objeta lo que se le
+    diga: [{contra, por_donde, objecion, pruebas}]."""
 
-    def __init__(self, planes, prosas, subraya=(2, 3)):
+    def __init__(self, planes, prosas, subraya=(2, 3), objeciones=(), tesis="", replica=None, quien=""):
         self.planes, self.prosas, self.subraya, self.recibidos = list(planes), list(prosas), list(subraya), []
+        self.objeciones, self.tesis, self.replica = list(objeciones), tesis, replica or {}
+        self.quien = quien  # el que dice lo que un documento cuenta que dijo alguien
 
     def __call__(self, mensajes, modelo, tope, temperatura=0.0, formato=None, semilla=1):
         self.recibidos.append({"mensajes": copy.deepcopy(mensajes), "formato": formato, "temperatura": temperatura})
@@ -79,6 +85,14 @@ class Ensayista:
             datos = {"frases": self.subraya}
         elif formato is FRASES:
             datos = {"frases": []}
+        elif formato is testigos.ESQUEMA:
+            datos = {"quien": self.quien}
+        elif "objeciones" in (formato or {}).get("properties", {}):
+            datos = {"objeciones": self.objeciones}
+        elif formato is UNA_REPLICA:
+            datos = self.replica
+        elif formato is TESIS_NUEVA:
+            datos = {"tesis": self.tesis, "que_cambia": "Reconoce el plazo"}
         elif formato is None:
             return {"message": {"content": self.prosas.pop(0) if self.prosas else ""}, "done_reason": "stop"}
         else:
@@ -90,6 +104,10 @@ class Ensayista:
 def banco(tmp_path, monkeypatch):
     monkeypatch.setattr(ollama, "comprobar_ia", lambda modelo: None)
     monkeypatch.setattr(segunda_opinion, "lo_apoya", lambda *a: 1.0)
+    monkeypatch.setattr(segunda_opinion, "hace_dano", lambda *a: 0.9)
+    monkeypatch.setattr(segunda_opinion, "cita_bien", lambda *a: 1.0)
+    monkeypatch.setattr(segunda_opinion, "ya_contesta", lambda *a: 0.0)
+    monkeypatch.setattr(segunda_opinion, "del_mismo_lado", lambda *a: 1.0)
     monkeypatch.setattr("ghostwriter.revision.auditor_de_fuentes.auditar", lambda *a: [])
     monkeypatch.setattr("ghostwriter.revision.critico.criticar", lambda *a: [])
     (tmp_path / "fuentes").mkdir()
@@ -144,7 +162,7 @@ def test_de_un_documento_muy_largo_lee_lo_que_tiene_que_ver():
     trozos = [leer_documentos.Trozo("a", [f"Habla de la cosecha número {n}."]) for n in range(40)]
     trozos[30] = leer_documentos.Trozo("a", ["El trasvase no arregla las fugas."])
     trozos.append(leer_documentos.Trozo("b", ["Otra cosa distinta."]))
-    leidos = leer_documentos._los_que_mas_tienen_que_ver("el trasvase y las fugas", trozos)
+    leidos = leer_documentos.los_que_mas_tienen_que_ver("el trasvase y las fugas", trozos)
     assert len(leidos) == leer_documentos.TROZOS and trozos[30] in leidos and trozos[-1] in leidos
 
 
@@ -264,14 +282,66 @@ def test_un_dato_sin_marca_que_solo_esta_en_una_prueba_sale_de_ella(historia):
     [
         ("El trasvase no arregla nada [2].", "Según «Acta del pleno», el trasvase no arregla nada[[cita acta-2]]."),
         ("El trasvase no arregla nada. [2]", "Según «Acta del pleno», el trasvase no arregla nada[[cita acta-2]]."),
+        (
+            "Sin embargo, el trasvase no arregla nada [2].",
+            "Sin embargo, según «Acta del pleno», el trasvase no arregla nada[[cita acta-2]].",
+        ),
         ("Marta lo niega [2].", "Según «Acta del pleno», Marta lo niega[[cita acta-2]]."),
         ("El técnico explicó que no [2].", "El técnico explicó que no[[cita acta-2]]."),
         ("El trasvase cuesta 95 millones [1].", "El trasvase cuesta 95 millones[[cita acta-1]]."),
         ("Es caro y no arregla nada [1, 2].", "Es caro y no arregla nada[[cita acta-1 acta-2]]."),
+        (
+            "Cuesta 95 millones [1] y no arregla nada [2].",
+            "Cuesta 95 millones[[cita acta-1]] y no arregla nada, según «Acta del pleno»[[cita acta-2]].",
+        ),
+        # del técnico no se sabe qué parte es: antes, los sesenta años del informe los decía él
+        (
+            "Tardaría sesenta años y no arregla nada [2] [1].",
+            "Tardaría sesenta años y no arregla nada[[cita acta-2 acta-1]].",
+        ),
+        ("Cabe pensar que no arregla nada [2].", "Cabe pensar que no arregla nada[[cita acta-2]]."),
     ],
 )
 def test_lo_que_solo_dice_alguien_sale_con_quien_lo_dice(historia, escribe, queda):
     assert marcas.a_citas(historia, "2", escribe) == queda
+
+
+def test_unas_comillas_llevan_la_cita_de_quien_las_dice(historia):
+    """Copiaba bien la frase del estudio, y la citaba con el número de otra."""
+    dicho = historia.notas["acta-1"].texto.rstrip(".")
+    assert marcas.a_citas(historia, "2", f"El acta dice que «{dicho}» [2].").endswith("»[[cita acta-1]].")
+    assert marcas.a_citas(historia, "2", f"El acta dice que «{dicho}» [1].").endswith("»[[cita acta-1]].")
+    assert "acta-2" in marcas.a_citas(historia, "2", "El acta dice que «esto no lo dice ninguna nota» [2].")
+
+
+def test_si_se_sabe_quien_lo_dice_sale_su_nombre(historia):
+    historia.notas["acta-2"] = historia.notas["acta-2"]._replace(quien="el técnico municipal")
+    escrito = marcas.a_citas(historia, "2", "Aunque se pague, el trasvase no arregla nada [2].")
+    assert escrito == "Según el técnico municipal, aunque se pague, el trasvase no arregla nada[[cita acta-2]]."
+
+
+@pytest.mark.parametrize(
+    "dicho, nota",
+    [
+        ("El técnico", '" segun "el técnico"\n'),
+        ("don Luis Rey", '"\n'),  # no está en el documento: se lo ha inventado
+        ("", '"\n'),
+    ],
+)
+def test_al_leer_se_busca_quien_lo_dice(banco, dicho, nota):
+    f = ensayista(banco, subraya=[2, 3], quien=dicho)
+    banco.pide("empezar", idea=TEMA, escenas=2)
+    banco.pide("aprobar")
+    linea = next(linea for linea in texto(banco, "ghost").splitlines(True) if "no reduce las pérdidas" in linea)
+    assert linea.startswith("nota acta-") and linea.endswith(f"de la red.{nota}")
+    assert sum(pedido["formato"] is testigos.ESQUEMA for pedido in f.recibidos) == 1  # lo demás no lo dice nadie
+
+
+def test_en_un_ensayo_no_se_gastan_rondas_en_el_ritmo():
+    quien = lambda clave: Escritor(None, "p", Modelo("m"), genero=generos.GENEROS[clave])
+    ritmo, repite = {"tipo": "ritmo"}, {"tipo": "repetición"}
+    assert not quien("ensayo")._sabe_arreglarlo(ritmo) and quien("ensayo")._sabe_arreglarlo(repite)
+    assert quien("novela")._sabe_arreglarlo(ritmo)
 
 
 def test_la_idea_se_le_da_al_modelo_con_quien_la_dice(historia):
@@ -391,7 +461,7 @@ def test_si_una_idea_dice_mas_que_sus_notas_se_pide_otro_plan(banco):
     f = ensayista(banco, PLAN, otro)
     vista = banco.pide("empezar", idea=TEMA, escenas=2)
     assert vista["plan"]["plan"]["secciones"][0]["ideas"][0]["idea"] == "Mucha agua se pierde por fugas"
-    assert "dice más que sus notas" in f.recibidos[-1]["mensajes"][-1]["content"]
+    assert any("dice más que sus notas" in recibido["mensajes"][-1]["content"] for recibido in f.recibidos)
 
     ensayista(banco, *[PLAN] * 5)  # no sabe hacerlo mejor: el plan se enseña, con la duda
     vista = banco.pide("rehacer")
@@ -403,14 +473,14 @@ def test_si_cambian_los_documentos_se_leen_otra_vez(banco):
     leidas = lambda: sum(r["formato"] is ELEGIDAS for r in f.recibidos)
     banco.pide("empezar", idea=TEMA, escenas=2)
     banco.pide("cambiar", peticion="más corto")
-    assert leidas() == 2  # uno por documento, y una sola vez
+    assert leidas() == 4  # uno por documento, y una sola vez: a favor de la tesis y en contra
     (banco.carpeta / "fuentes" / "otro.txt").write_text(
         "Carta de la asociación de San Telmo. Los vecinos sufrieron 23 días de cortes.", "utf-8"
     )
     ruta = banco.carpeta / "agua.ghost"
     ruta.write_text(texto(banco, "ghost") + 'fuente otro "fuentes/otro.txt"\n', encoding="utf-8")
     vista = banco.pide("cambiar", peticion="habla de los vecinos")
-    assert leidas() == 5
+    assert leidas() == 10
     assert {nota["fuente"] for nota in vista["material"]["notas"]} == {"informe", "acta", "otro"}
 
 
@@ -439,7 +509,92 @@ def test_el_auditor_avisa_de_lo_que_la_fuente_no_dice(historia, monkeypatch):
     assert list(auditor_de_fuentes.auditar(sin_citas, historia)) == []
 
 
+def test_una_cita_responde_de_lo_que_tiene_delante(historia, monkeypatch):
+    """«Es caro, pero el trasvase no reduce las pérdidas [2]»: la prueba solo tiene que decir lo segundo."""
+    preguntado = []
+
+    def lo_apoya(trozo, pruebas, _modelo):
+        preguntado.append(trozo)
+        return 0.9 if trozo == "el trasvase no reduce las pérdidas de la red" else 0.1
+
+    monkeypatch.setattr(segunda_opinion, "lo_apoya", lo_apoya)
+    monkeypatch.setattr(segunda_opinion, "da_un_hecho", lambda *a: 0.1)
+    escrito = "La obra parece cara, pero el trasvase no reduce las pérdidas de la red[[cita acta-2]]."
+    assert auditor_de_fuentes.auditar(escrito, historia) == [] and len(preguntado) == 2
+    dos = "La red pierde mucha agua cada año[[cita informe-1]] y el trasvase no reduce las pérdidas de la red[[cita acta-2]]."
+    (hallazgo,) = auditor_de_fuentes.auditar(dos, historia)
+    assert hallazgo["cita"] == "La red pierde mucha agua cada año"
+
+
+def test_dice_que_prueba_habria_que_citar(historia, monkeypatch):
+    dice = {historia.notas["acta-2"].texto: "el trasvase no reduce las pérdidas"}
+    monkeypatch.setattr(
+        segunda_opinion, "lo_apoya", lambda trozo, de, _: 0.9 if dice.get(de[0], "\n") in trozo else 0.1
+    )
+    monkeypatch.setattr(segunda_opinion, "da_un_hecho", lambda trozo, _: 0.9 if "vecinos" in trozo else 0.1)
+
+    def en_su_lugar(escrito):
+        (hallazgo,) = [uno for uno in auditor_de_fuentes.auditar(escrito, historia) if uno["tipo"] == "no lo apoya"]
+        return hallazgo.get("en_su_lugar", "no se sabe")
+
+    assert en_su_lugar("Según el técnico, el trasvase no reduce las pérdidas[[cita acta-1]].") == ["acta-2"]
+    assert en_su_lugar("Parece razonable empezar por lo más viejo de todo[[cita acta-1]].") == []
+    assert en_su_lugar("Los vecinos llevan años protestando en la plaza[[cita acta-1]].") == "no se sabe"
+    assert en_su_lugar("Parece razonable gastar 40 millones en los barrios[[cita acta-1]].") == "no se sabe"
+    assert en_su_lugar("El acta admite que «es mejor empezar por lo viejo»[[cita acta-1]].") == "no se sabe"
+
+
+def test_la_cita_se_cambia_o_se_quita(historia):
+    escrito = "No reduce las pérdidas [1]. Cuesta mucho [1], y eso no cambia [2]."
+    cambia = lambda detras_de, *nombres: marcas.con_otras_pruebas(historia, "2", escrito, detras_de, nombres)
+    assert cambia("No reduce las pérdidas", "acta-2").startswith("No reduce las pérdidas [2]. Cuesta mucho [1], y")
+    assert cambia("Cuesta mucho, y eso no cambia") == "No reduce las pérdidas [1]. Cuesta mucho [1], y eso no cambia."
+    assert cambia("Cuesta mucho", "informe-1") == escrito.replace("mucho [1]", "mucho[[cita informe-1]]")
+    assert cambia("Esto no está", "acta-1") == escrito
+    sin_cita = "La red pierde agua. Y nadie la arregla."
+    puesta = marcas.con_otras_pruebas(historia, "2", sin_cita, "La red pierde agua.", ["acta-2"])
+    assert puesta == "La red pierde agua [2]. Y nadie la arregla."
+
+
+def test_las_citas_se_ponen_bien_sin_volver_a_escribir(banco):
+    f = ensayista(banco)
+    banco.pide("empezar", idea=TEMA, escenas=2)
+    banco.aprobar(banco.aprobar(banco.pide("aprobar")))
+    escritor = Escritor(Arnes(banco.carpeta), "agua", Modelo(), decir=lambda dicho: None, genero=generos.ENSAYO)
+    borrador, pedidas = escritor._borrador("2", escritor.prosas()["2"]), len(f.recibidos)
+    mal = {"tipo": "no lo apoya", "motivo": "m", "cita": "Costaría 95 millones de euros", "en_su_lugar": []}
+    banco.monkeypatch.setattr(escritor, "_que_puede_arreglar", lambda *a, **k: ["lo que quede"])
+    assert escritor._poner_bien_las_citas(borrador, [mal]) == [mal]  # sin ella, el dato se queda sin respaldo
+    assert "euros[[cita acta-1]]" in escritor.prosas()["2"]
+    traer = "Según el técnico, traer agua nueva no cierra ningún agujero: el trasvase no reduce las pérdidas"
+    otra = {**mal, "cita": traer, "en_su_lugar": ["acta-1", "acta-2"]}
+    assert escritor._poner_bien_las_citas(borrador, [otra]) == ["lo que quede"]
+    assert "pérdidas[[cita acta-1 acta-2]]" in escritor.prosas()["2"] and len(f.recibidos) == pedidas
+    assert escritor._poner_bien_las_citas(borrador, None) is None
+
+
 # Un informe no defiende nada
+
+
+def test_la_conclusion_acaba_del_mismo_lado(historia, tmp_path, monkeypatch):
+    preguntado = []
+    monkeypatch.setattr(ollama, "comprobar_ia", lambda modelo: None)
+    monkeypatch.setattr(critico, "criticar", lambda *a: [])
+    monkeypatch.setattr(auditor_de_fuentes, "auditar", lambda *a: [])
+    monkeypatch.setattr(
+        segunda_opinion,
+        "del_mismo_lado",
+        lambda frase, tesis, _modelo: preguntado.append(tesis) or (0.1 if "igual de válidas" in frase else 0.9),
+    )
+    cede = "Al final, las dos opciones son igual de válidas para todos."
+    primera, *_, ultima = historia.escenas
+    cuaderno = Cuaderno(
+        tmp_path, "x", historia, {primera: cede, ultima: f"Arreglar la red es lo primero de todo. {cede}"}
+    )
+    assert cuaderno.revisar(primera, Nucleo(historia), {}) == [] and not preguntado  # solo se mira la última
+    assert cuaderno.revisar(ultima, Nucleo(historia), {}) == [] and set(preguntado) == {historia.tesis}
+    [hallazgo] = [uno for uno in cuaderno.abiertos(ultima)[0] if uno["tipo"] == "cambia de lado"]
+    assert hallazgo["cita"] == cede and historia.tesis in hallazgo["motivo"]
 
 
 def test_un_informe_se_escribe_igual_y_sin_tesis(banco):

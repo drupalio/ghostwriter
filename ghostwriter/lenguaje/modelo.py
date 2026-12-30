@@ -21,6 +21,7 @@ TABLAS = {
     "tema": "temas",
     "nota": "notas",
     "idea": "ideas",
+    "objecion": "objeciones",
 }
 
 
@@ -62,6 +63,7 @@ class Nota(NamedTuple):
     fuente: str
     texto: str
     hecho: Hecho
+    quien: str = ""  # quién lo dice, si el documento cuenta lo que dijo alguien
 
 
 class Idea(NamedTuple):
@@ -70,6 +72,15 @@ class Idea(NamedTuple):
     texto: str
     notas: list  # las que la apoyan
     propia: bool  # opinión del autor: no necesita fuente
+    hecho: Hecho
+
+
+class Objecion(NamedTuple):
+    """Lo que le puede responder quien no está de acuerdo, y el autor ha decidido contestar."""
+
+    contra: str  # una idea, por su nombre, o TESIS
+    texto: str
+    notas: list  # las que le dan la razón
     hecho: Hecho
 
 
@@ -119,10 +130,13 @@ class Escena:
     forma: Forma | None = None  # la que tiene que cumplir un poema; sin ella, verso libre
 
 
+SIN_TITULO = "Sin título"
+
+
 @dataclass
 class Historia:
     genero: Genero = NOVELA
-    titulo: str = "Sin título"
+    titulo: str = SIN_TITULO
     manuscrito: tuple | None = None
     origen: str | None = None  # el Word del que sale el manuscrito: allí se escribe, aquí se sigue
     personajes: dict = field(default_factory=dict)  # nombre -> (min, max, hecho) | None
@@ -162,7 +176,13 @@ class Historia:
     fuentes: dict = field(default_factory=dict)  # nombre -> Fuente
     notas: dict = field(default_factory=dict)  # nombre -> Nota
     ideas: dict = field(default_factory=dict)  # nombre -> Idea
+    objeciones: dict = field(default_factory=dict)  # nombre -> Objecion
     formas: dict = field(default_factory=dict)  # nombre -> Forma: las propias de un poemario
+
+    @property
+    def su_titulo(self):
+        """El que le ha puesto el autor, o None."""
+        return self.titulo if self.titulo != SIN_TITULO else None
 
     def nombres_de(self, clase):
         """La tabla de lo declarado de una clase: «personaje», «lugar», «objeto», «secreto», «hilo» o «suceso»."""

@@ -130,8 +130,7 @@ CADA_UNO_HABLA_A_SU_MANERA = Regla(
 
 POCOS_Y_BIEN = Regla(
     "pocos-y-bien",
-    "Pocos elementos y bien usados: de 2 a 4 personajes, de 2 a 4 lugares, uno o dos secretos, una o dos preguntas, como "
-    "mucho dos objetos.",
+    "Pocos elementos y bien usados: quien sale tiene algo que hacer, y lo que se enseña sirve después para algo.",
     (PLANEAR,),
 )
 

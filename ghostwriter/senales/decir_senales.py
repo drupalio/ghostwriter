@@ -6,9 +6,7 @@ import re
 from itertools import zip_longest
 from typing import NamedTuple
 
-from ghostwriter.lenguaje import sintaxis
-
-MESES = ("enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre").split()
+from ghostwriter.lenguaje import fechas, sintaxis
 
 
 def decir(clave, antes, ahora, historia, vinculo=None):
@@ -43,13 +41,8 @@ def _primera_diferencia(antes, ahora):
 
 def fecha(texto):
     """«1902-09-14 16:00» → «el 14 de septiembre de 1902». Lo que no es una fecha suelta se queda como está."""
-    m = re.fullmatch(r"(\d{4})(?:-(\d\d))?(?:-(\d\d))?(?: \d\d:\d\d)?", texto or "")
-    if not m:
-        return texto or ""
-    anio, mes, dia = m.groups()
-    if dia:
-        return f"el {int(dia)} de {MESES[int(mes) - 1]} de {anio}"
-    return f"en {MESES[int(mes) - 1]} de {anio}" if mes else f"en {anio}"
+    m = re.fullmatch(r"(\d{4}(-\d\d(-\d\d)?)?)(?: \d\d:\d\d)?", texto or "")
+    return f"{'el' if m[3] else 'en'} {fechas.en_palabras(m[1])}" if m else texto or ""
 
 
 def _periodo(entre):

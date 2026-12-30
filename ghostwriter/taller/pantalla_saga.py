@@ -77,7 +77,7 @@ class PantallaSaga:
     def _libro(self, saga, libro, ruta, historias, fallos, pulsos):
         numero, historia = libro.numero, historias.get(libro.numero)
         falta = historia is None and ruta not in self.carpeta.listar(".ghost")
-        con_titulo = historia and historia.titulo != "Sin título"
+        con_titulo = historia and historia.su_titulo
         propias = [motivo for x, _ in pulsos for motivo in x.propias.get(numero, [])]
         recibidas = self.senales.de_libro(ruta, False)["recibidas"] if pulsos and not falta else []
         return {

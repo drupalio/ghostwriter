@@ -235,7 +235,7 @@ class _Lector:
         _comprobar_giros(historia)
         _comprobar_referencias(historia)
         peticiones.poner_formas(historia)
-        argumentos.comprobar_notas(historia)
+        argumentos.comprobar_nombres(historia)
         for trasfondo in historia.trasfondos.values():
             if not (trasfondo.cuando or trasfondo.sin_anio or trasfondo.tras or trasfondo.durante):
                 raise ErrorGhost(

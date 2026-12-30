@@ -21,7 +21,9 @@ NUEVO = {
     "idea": None,  # {"texto", "escenas", "peticiones"}
     "material": None,  # lo que se ha leído para planear: las frases de los documentos de un ensayo
     "plan": None,  # {"plan", "problemas"}: el que espera la aprobación
-    "por_aprobar": {},  # escena -> {"titulo", "texto", "anterior"}, con sus anotaciones
+    "por_aprobar": {},  # escena -> {"titulo", "texto", "anterior", "sobre"}, con sus anotaciones; `sobre`: el que cambia
+    "discusion": None,  # lo que se le puede responder al texto: {"huella", "objeciones", "tesis"}
+    "no_hace_falta": [],  # las objeciones a las que el autor no quiere contestar
     "diario": [],  # lo que va haciendo la IA
     "veces": 0,  # cuántas veces se ha pedido otra versión de algo: cada una sale distinta
 }

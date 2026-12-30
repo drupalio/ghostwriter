@@ -9,10 +9,12 @@ import json
 import pytest
 from test_por_pasos import Banco, como
 
+from ghostwriter.arnes.arnes import Arnes
 from ghostwriter.arnes.plan import con_lo_del_autor
 from ghostwriter.escritor import oficios, retoques
 from ghostwriter.escritor.articulo import ARTICULISTA
-from ghostwriter.escritor.modelo import FRASES
+from ghostwriter.escritor.escritor import Escritor
+from ghostwriter.escritor.modelo import FRASES, Modelo
 from ghostwriter.escritor.planificador import Idea
 from ghostwriter.escritor.prosa import REDACTOR
 from ghostwriter.escritor.prosa.traduccion import Traduccion
@@ -151,6 +153,7 @@ def test_los_pasos_de_un_manual_los_tiene_que_comprobar_el_autor():
 def opina(monkeypatch):
     """La segunda opinión de mentira: es un hecho lo que lleva «desde», y lo apoya un dato que lleva «años»."""
     monkeypatch.setattr(segunda_opinion, "da_un_hecho", lambda frase, _: float("desde" in frase))
+    monkeypatch.setattr(segunda_opinion, "es_verdad", lambda *_: 0.9)
     monkeypatch.setattr(segunda_opinion, "lo_apoya", lambda _, datos, __: float("años" in " ".join(datos)))
 
 
@@ -370,6 +373,27 @@ def test_lo_que_solo_sabe_el_autor_no_se_le_pide_a_la_ia(banco):
     parte = banco.pide("aprobar")["por_aprobar"][0]
     assert falso.prosas == ["No tendría que pedirse otra."]
     assert [uno["tipo"] for uno in parte["hallazgos"] if uno["tipo"] == dudoso["tipo"]] == [dudoso["tipo"]]
+
+
+@pytest.mark.parametrize("clave, se_queda", [("divulgativo", False), ("manual", True)])
+def test_lo_que_parece_falso_y_no_se_arregla_se_quita_menos_un_paso(banco, clave, se_queda):
+    """De un manual no: sin un paso puede ser peor. Lo mira el autor."""
+    falsa = "La Luna atrae el mar igual que un imán."
+    entero = f"El mar sube y baja dos veces al día en casi todas las costas. {falsa} Por eso los barcos esperan en el puerto."
+    (banco.carpeta / banco.archivo).write_text(
+        f'genero {clave}\nhistoria "Mareas"\nmanuscrito "carta.md"\n', encoding="utf-8"
+    )
+    auditar = lambda texto, *_: (
+        [{"tipo": auditor_de_datos.PARECE_FALSO, "motivo": "falso", "cita": falsa}] if falsa in texto else []
+    )
+    banco.monkeypatch.setattr("ghostwriter.revision.auditor_de_datos.auditar", auditar)
+    banco.monkeypatch.setattr(segunda_opinion, "es_verdad", lambda *_: 0.9)
+    redactor(banco, *[entero] * 6)
+    escritor = Escritor(Arnes(banco.carpeta), "carta", Modelo("m"), decir=lambda _: None)
+    escritor.arnes.declarar("carta", (banco.carpeta / banco.archivo).read_text(encoding="utf-8") + 'escena 1 "Una"\n')
+    escritor.revisar(escritor.escribir_escena("1"))
+    escrito = banco.leer("md")
+    assert (falsa in escrito) is se_queda and "los barcos esperan" in escrito
 
 
 def test_la_pagina_sabe_que_una_carta_va_de_una_pieza(banco):

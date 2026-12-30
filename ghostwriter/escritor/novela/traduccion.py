@@ -4,9 +4,13 @@ from __future__ import annotations
 
 import datetime
 
-from ghostwriter.escritor.novela.nombres import Nombres
+from ghostwriter.escritor.novela.nombres import Nombres, identificador
+from ghostwriter.lenguaje import fechas
+from ghostwriter.lenguaje.modelo import SIN_TITULO, ErrorGhost
 from ghostwriter.lenguaje.vocabulario import DE_OBJETO
 
+CADA = 8  # una de más o de menos por cada ocho: si se piden veinte, dieciocho valen, y otro plan son cuatro minutos
+SE_DESCRIBEN = ("personaje", "objeto", "lugar")
 EN_EL_AIRE = "se queda en el aire: lo completa el lector"
 
 
@@ -34,7 +38,8 @@ class Traduccion:
         self.lineas = [
             f"# Plan del escritor local ({modelo}). Es tuyo: cámbialo cuando quieras y el escritor seguirá.",
             f"# idea: {_linea(idea, 1000)}",
-            f'historia "{_linea(self.plan.get("titulo")) or "Sin título"}"',
+            *([f"# mundo: {_linea(self.plan['mundo'])}"] if self.plan.get("mundo") else []),
+            f'historia "{_linea(self.plan.get("titulo")) or SIN_TITULO}"',
             "",
         ]
         self._personajes()
@@ -43,6 +48,8 @@ class Traduccion:
         self._secretos()
         self._preguntas()
         self._objetos()
+        self._lo_que_no_cambia()
+        self._antes_del_libro()
         self._capitulos(pedidas)
 
     @property
@@ -126,6 +133,8 @@ class Traduccion:
             nombre = self.nombres.registrar("pregunta", ficha.get("clave"))
             if nombre:
                 self.lineas.append(f'hilo {nombre} "{_linea(ficha.get("pregunta")) or nombre}"')
+                if respuesta := _linea(ficha.get("respuesta")):
+                    self.lineas.append(f"# respuesta a {nombre}: {respuesta}")
 
     def _objetos(self):
         for ficha in _fichas(self.plan, "objetos"):
@@ -145,6 +154,30 @@ class Traduccion:
             return f" en {sitio}" if sitio else ""
         return ""
 
+    # Los detalles y lo de antes ayudan a escribir. Si uno está mal dicho, se queda fuera: no vale la pena pedir otro plan
+
+    def _lo_que_no_cambia(self):
+        dichos = set()
+        for ficha in _fichas(self.plan, "no_cambia"):
+            de = next(filter(None, (self.nombres.exacto(de_que, ficha.get("de")) for de_que in SE_DESCRIBEN)), None)
+            que, es = _linea(ficha.get("que"), 80), _linea(ficha.get("es"), 200)
+            if de and que and es and (de, que.lower()) not in dichos:
+                dichos.add((de, que.lower()))
+                self.lineas.append(f'dato {de} "{que}" "{es}"')
+
+    def _antes_del_libro(self):
+        puestos = set()
+        for ficha in _fichas(self.plan, "antes_del_libro"):
+            nombre, que = identificador(ficha.get("clave"), "suceso"), _linea(ficha.get("que"), 200)
+            fecha = str(ficha.get("fecha") or "").strip()
+            try:
+                fechas.leer_fecha(fecha)
+            except ErrorGhost:
+                continue
+            if nombre and que and nombre not in puestos:
+                puestos.add(nombre)
+                self.lineas += [f'trasfondo {nombre} "{que}"', f"  cuando {fecha}"]
+
     # Las escenas
 
     def _capitulos(self, pedidas):
@@ -162,7 +195,7 @@ class Traduccion:
             self._quedan_en_el_aire()
         if numero == 0:
             self.errores.append("El plan no tiene escenas: los capítulos llevan sus escenas dentro.")
-        elif pedidas and not pedidas - 1 <= numero <= pedidas + 2:
+        elif pedidas and not pedidas - max(1, pedidas // CADA) <= numero <= pedidas + max(2, pedidas // CADA):
             self.errores.append(f"Se pidieron {pedidas} escenas y el plan tiene {numero}.")
 
     def _quedan_en_el_aire(self):
@@ -188,6 +221,8 @@ class Escena:
         titulo = _linea(self.datos.get("titulo"), 120) or f"Escena {self.numero}"
         self.lineas.append(f'escena {self.numero} "{titulo}"')
         self._cuando()
+        if self.datos.get("mientras"):
+            self.lineas.append(f"  # mientras: {_linea(self.datos['mientras'], 300)}")
         if self.datos.get("que_pasa"):
             self.lineas.append(f"  # qué pasa: {_linea(self.datos['que_pasa'], 600)}")
         lugar = self._buscar("lugar", self.datos.get("lugar"), "el lugar")

@@ -49,7 +49,7 @@ def decir(choque):
 def _partes(historia):
     suya = historia.genero.configuracion()
     if puesto := suya.valores.get("partes"):
-        hay = len(historia.escenas)
+        hay = len(historia.escenas.keys() - historia.trasfondos.keys())  # lo que pasó antes no es una parte
         if hay and puesto.limite and not puesto.limite.cabe(hay):
             motivo = f"«{suya.clase.nombre}» lleva {_cuantas(puesto.limite, *suya.parte)}, y hay {hay}"
             yield Aviso(SE_SALE, motivo)

@@ -1,3 +1,3 @@
 """Ghostwriter: comprueba que un texto no se contradiga y ayuda a escribirlo, sin que salga del equipo."""
 
-VERSION = "2.0.0"
+VERSION = "2.1.0"

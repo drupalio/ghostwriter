@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from ghostwriter.fuentes import cifras, notas
+from ghostwriter.ia.lectura import citas
 from ghostwriter.lenguaje import lectura, sintaxis
+from ghostwriter.lenguaje.argumentos import TESIS
 from ghostwriter.lenguaje.sintaxis import llano
 
 MINIMO = 2  # notas por sección, si hay para todas
@@ -31,9 +33,11 @@ class Traduccion:
         self.ideas = {llano(suya.texto): nombre for nombre, suya in self.suyo.ideas.items()}
         self.puestas = set()  # las ideas que ya están en una sección
         self.apoyos = {}  # idea -> (los puestos de sus notas, su sección)
-        self.de_notas, self.de_ideas, self.de_secciones = [], [], []
+        self.de_notas, self.de_ideas, self.de_objeciones, self.de_secciones = [], [], [], []
         self.titulo = _linea(self.plan.get("titulo")) or self.suyo.titulo
+        self.contestan = self._quien_contesta()  # {puesto de la sección: las objeciones que contesta}
         self._secciones(pedidas)
+        self._objeciones()
         self._comprobar_ideas()
         self.cabecera = [
             f"# Plan del escritor local ({modelo}). Es tuyo: cámbialo cuando quieras y el escritor seguirá.",
@@ -45,13 +49,13 @@ class Traduccion:
         self.del_autor = [
             linea.strip()
             for linea in idea.ghost.splitlines()
-            if linea.split()[:1] and linea.split()[0] in ("fuente", "nota", "idea")
+            if linea.split()[:1] and linea.split()[0] in ("fuente", "nota", "idea", "objecion")
         ]
 
     @property
     def ghost(self):
         # las ideas van detrás de las notas, y todo delante de las secciones
-        fichas = [*self.del_autor, *self.de_notas, "", *self.de_ideas]
+        fichas = [*self.del_autor, *self.de_notas, "", *self.de_ideas, "", *self.de_objeciones]
         return "\n".join([*self.cabecera, *fichas, *self.de_secciones]).rstrip() + "\n"
 
     def _tesis(self):
@@ -90,6 +94,42 @@ class Traduccion:
                 self._exigir_notas(titulo, len(set(usadas)))
             for idea in ideas:
                 self.de_secciones.append(f"  debe sostiene {self._idea(idea, titulo)}")
+            self.de_secciones += [f"  debe contesta {nombre}" for nombre in self.contestan.get(n, ())]
+
+    # Lo que le van a objetar, y qué sección lo contesta
+
+    def _quien_contesta(self):
+        """Las del autor van a la sección que más se les parece; las de la IA, a la que diga el plan."""
+        cuantas, salida = len(self.por_capitulos()), {}
+        for nombre, suya in self.suyo.objeciones.items() if cuantas else ():
+            salida.setdefault(self._la_que_mas_se_parece(suya.texto), []).append(nombre)
+        self.elegidas, nombres = {}, {*self.suyo.objeciones, TESIS}
+        for una in self.plan.get("objeciones") or []:
+            if una.get("contestar") and _linea(una.get("objecion")) and cuantas:
+                nombre = notas.clave(una["objecion"], nombres, "objecion")
+                nombres.add(nombre)
+                self.elegidas[nombre] = una
+                puesto = una.get("seccion")
+                if not isinstance(puesto, int) or not 1 <= puesto <= cuantas:
+                    puesto = self._la_que_mas_se_parece(una["objecion"])
+                salida.setdefault(puesto, []).append(nombre)
+        return salida
+
+    def _la_que_mas_se_parece(self, texto):
+        dichas = [" ".join([seccion.get("titulo") or "", seccion.get("que_cuenta") or "",
+                            *(idea.get("idea") or "" for idea in seccion.get("ideas") or [])])
+                  for _, seccion in self.por_capitulos()]  # fmt: skip
+        suyas = citas.palabras(texto)
+        return max(range(len(dichas)), key=lambda n: len(suyas & citas.palabras(dichas[n]))) + 1
+
+    def _objeciones(self):
+        for nombre, una in self.elegidas.items():
+            contra = self.ideas.get(llano(_linea(una.get("contra")).rstrip(".")), TESIS)
+            suyas = [self._nota(n) for n in una.get("notas") or [] if isinstance(n, int) and 1 <= n <= len(self.lista)]
+            con = f" con {' '.join(suyas)}" if suyas else ""
+            self.de_objeciones.append(f'objecion {nombre} a {contra} "{_linea(una["objecion"], 600)}"{con}')
+
+    # Las ideas y sus notas
 
     def _exigir_notas(self, titulo, cuantas):
         """Sin ninguna, la sección se queda en palabras. Con pocas solo sale corta: que lo decida el autor."""
@@ -147,7 +187,7 @@ class Traduccion:
             nombre = next(del_autor, None)
             if nombre is None:
                 nombre = notas.nombre(nota["fuente"], self.notas)
-                self.de_notas.append(f'nota {nombre} de {nota["fuente"]} "{nota["texto"]}"')
+                self.de_notas.append(notas.linea(nombre, nota))
                 self.notas[nombre] = None
             self.nombres[numero] = nombre
         return self.nombres[numero]
