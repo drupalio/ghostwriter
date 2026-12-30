@@ -119,7 +119,7 @@ class Versionado:
     def instalar_git(_d=None):
         """Abre el instalador de Apple de las herramientas de desarrollo, que traen git."""
         if sys.platform != "darwin":
-            raise ErrorGhost("instala git con el gestor de paquetes de tu sistema y vuelve a abrir Ghostwriter")
+            raise ErrorGhost("instala git (git-scm.com) y vuelve a abrir este panel")
         subprocess.Popen(["xcode-select", "--install"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         repositorio.olvidar_git()  # que se vuelva a mirar cuando acabe la instalación
         return {"ok": True}

@@ -10,6 +10,7 @@ import subprocess
 from pathlib import Path
 from typing import NamedTuple
 
+from ghostwriter import sistema
 from ghostwriter.lenguaje.modelo import ErrorGhost
 from ghostwriter.manuscrito import leer_word
 
@@ -92,9 +93,10 @@ def _de_pdf(ruta):
             f"para leer {ruta.name} hace falta el programa pdftotext (poppler); si no, guárdalo como Word o texto"
         )
     try:
-        leido = subprocess.run(orden, capture_output=True, timeout=ESPERA, check=True).stdout.decode("utf-8", "replace")
+        hecho = subprocess.run(orden, capture_output=True, timeout=ESPERA, check=True, **sistema.SIN_VENTANA)
     except (subprocess.SubprocessError, OSError):
         raise ErrorGhost(f"no puedo leer {ruta.name}: ¿es un PDF y se abre sin contraseña?") from None
+    leido = hecho.stdout.decode("utf-8", "replace")
     return Documento(_sin_cortes(leido.rstrip("\n").removesuffix(PAGINA)), con_paginas=True)
 
 

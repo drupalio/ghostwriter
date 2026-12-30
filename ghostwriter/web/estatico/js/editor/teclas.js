@@ -1,5 +1,6 @@
 /** Los atajos de teclado del texto. Los de Vim y Emacs, si se han elegido en Ajustes, van antes. */
 
+import { esMac } from '../base/equipo.js';
 import { estado } from '../base/estado.js';
 import { area, teclear } from './area.js';
 import { abrirBuscar, cerrarBuscar, seEstaBuscando } from './buscar.js';
@@ -13,8 +14,6 @@ import { teclaDeVim } from './vim.js';
 import { alternarZen } from './zen.js';
 
 const MODOS = { vim: teclaDeVim, emacs: teclaDeEmacs };
-
-const esMac = navigator.platform.startsWith('Mac');
 
 function alPulsar(evento) {
   if (evento.key === 'Tab' && !evento.shiftKey && completarPalabra()) return evento.preventDefault();

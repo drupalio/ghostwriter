@@ -9,23 +9,57 @@ anuncio), donde vigila que no se invente nada tuyo; para un [contrato, una biogr
 guion](#contratos-biografías-vídeos-y-guiones), cada uno con sus comprobaciones; y para un [poema o una canción](#poemas-y-canciones), donde cuenta las sílabas
 y te busca rimas.
 
-## Instalar en un Mac
+## Instalar
 
-1. Copia esta carpeta donde quieras guardarla (no hace falta en Aplicaciones).
-2. Abre `instalar.command` con doble clic. Si el Mac dice que es de un desarrollador no identificado, haz clic derecho →
-   Abrir. Usa el Python que trae macOS (si falta, te dice cómo instalarlo), prepara todo en la carpeta `.venv` y crea
-   `Ghostwriter.app`.
-3. Para los botones «con IA», instala [Ollama](https://ollama.com). El instalador ofrece descargar el modelo `qwen3:8b`
-   (unos 5 GB). Si tu Mac tiene 16 GB de memoria o más, ofrece también `gemma4:12b-it-qat` (unos 7 GB), que [escribe
-   mejor](#con-qué-modelo-escribe). Sin Ollama todo lo demás funciona, y la app avisa de qué falta si pulsas un botón de IA.
-4. Abre `Ghostwriter.app`. Puedes arrastrarla a Aplicaciones o al Dock. Tus historias se guardan en
-   Documentos/Ghostwriter (la primera vez trae el ejemplo «Las horas de Valdemora», y macOS pide permiso para usar Documentos).
-5. Elige dónde copiar tus historias fuera del equipo: **Más ▾ → Copia de seguridad…** ([Versiones y
-   copias](#versiones-y-copias)). Hasta entonces, arriba sale «⚠ Sin copia».
+**1. Descarga el tuyo** de la [última versión](https://github.com/drupalio/ghostwriter/releases/latest):
 
-La app abre la página en tu navegador. El programa se cierra solo unos cinco minutos después de cerrar la página,
-salvo que la IA esté leyendo. Si algo falla, el detalle está en `~/Library/Logs/Ghostwriter.log`. Si mueves la carpeta,
-vuelve a abrir `instalar.command`.
+| Tu equipo | Archivo | Cómo se instala |
+|---|---|---|
+| Mac con chip de Apple (M1 o posterior) | [Ghostwriter-mac-apple.dmg](https://github.com/drupalio/ghostwriter/releases/latest/download/Ghostwriter-mac-apple.dmg) | Ábrelo y arrastra Ghostwriter a Aplicaciones |
+| Mac con chip de Intel | [Ghostwriter-mac-intel.dmg](https://github.com/drupalio/ghostwriter/releases/latest/download/Ghostwriter-mac-intel.dmg) | Igual |
+| Windows 10 u 11 | [Ghostwriter-windows.exe](https://github.com/drupalio/ghostwriter/releases/latest/download/Ghostwriter-windows.exe) | Ábrelo y sigue los pasos. No pide permisos de administrador |
+| Ubuntu, Debian o Mint | [Ghostwriter-linux-amd64.deb](https://github.com/drupalio/ghostwriter/releases/latest/download/Ghostwriter-linux-amd64.deb) | Ábrelo con la tienda de programas, o `sudo apt install ./Ghostwriter-linux-amd64.deb` |
+| Otro Linux | [Ghostwriter-linux-amd64.tar.gz](https://github.com/drupalio/ghostwriter/releases/latest/download/Ghostwriter-linux-amd64.tar.gz) | Descomprímelo y abre `ghostwriter` |
+
+En un Mac hace falta macOS 13 o posterior. Para un Linux con chip ARM están los que acaban en `arm64`.
+
+**2. La primera vez, tu sistema avisa** de que no conoce la app. Es porque no lleva una firma de pago, no porque haya encontrado nada:
+
+- **Mac:** al abrirla dice que no puede comprobarla. Cierra ese aviso, ve a **Ajustes del Sistema → Privacidad y seguridad**, baja hasta el
+  mensaje sobre Ghostwriter y pulsa **Abrir igualmente**. La primera vez tarda unos segundos en abrirse.
+- **Windows:** en «Windows protegió su PC», pulsa **Más información → Ejecutar de todas formas**.
+
+**3. Para la IA, instala [Ollama](https://ollama.com)**, que es gratis, y baja el modelo que lee y revisa (unos 5 GB). En la Terminal
+(en Windows, PowerShell):
+
+```bash
+ollama pull qwen3:8b
+```
+
+Si tienes 16 GB de memoria o más, baja también [el que escribe mejor](#con-qué-modelo-escribe) (unos 7 GB). Sin Ollama todo lo demás funciona, y
+la app avisa de qué falta si pulsas un botón de IA.
+
+**4. Ábrelo.** Ghostwriter sale en tu navegador, pero está en tu equipo: no hay ninguna web detrás. Tus textos se guardan en Documentos/Ghostwriter
+(la primera vez trae el ejemplo «Las horas de Valdemora», y macOS pide permiso para usar Documentos).
+
+**5. Elige dónde copiar tus textos** fuera del equipo: **Más ▾ → Copia de seguridad…** ([Versiones y copias](#versiones-y-copias)). Hasta entonces,
+arriba sale «⚠ Sin copia».
+
+Las versiones y las copias usan git. En un Mac, Ghostwriter te ofrece instalarlo; en Windows se baja de [git-scm.com](https://git-scm.com). El `.deb` lo
+instala solo. Para leer un PDF en Windows o en otro Linux hace falta `pdftotext`; si no lo tienes, guárdalo como Word o texto.
+
+El programa se cierra solo unos cinco minutos después de cerrar la página, salvo que la IA esté leyendo. Para actualizar, instala la versión nueva
+encima: tus textos no se tocan. Si algo falla, el detalle está en `Ghostwriter.log`: en un Mac, en `~/Library/Logs`; en Windows, en
+`%LOCALAPPDATA%\Ghostwriter`; en Linux, en `~/.local/state/ghostwriter`.
+
+### Desde el código
+
+Si quieres cambiar algo, o prefieres no usar los instaladores, descarga el código. En un Mac, abre `instalar.command`: prepara todo en la carpeta `.venv`,
+crea `Ghostwriter.app` y ofrece descargar los modelos. Si mueves la carpeta, vuelve a abrirlo. En cualquier sistema, con Python 3.9 o posterior:
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && .venv/bin/python -m ghostwriter escritorio
+```
 
 Qué ha cambiado en cada versión: [NOVEDADES.md](NOVEDADES.md).
 
@@ -154,8 +188,8 @@ En **Quién escribe** eliges entre los que tengas; si solo tienes uno, no se pre
 | **Qwen 3** (`qwen3:8b`) | 5 GB de disco | Más deprisa y peor: repite, rellena y hace frases raras |
 
 Qwen 3 hace falta siempre: es el que lee tu texto, lo revisa y te propone cosas, escriba quien escriba. Si tienes Gemma 4, es quien decide si lo que
-señala Qwen es un fallo de verdad, y si lo que explica un texto se sostiene. Para tenerlo, vuelve a abrir
-`instalar.command` o escribe en la Terminal:
+señala Qwen es un fallo de verdad, y si lo que explica un texto se sostiene. Para tenerlo,
+escribe en la Terminal (en Windows, PowerShell):
 
 ```bash
 ollama pull gemma4:12b-it-qat

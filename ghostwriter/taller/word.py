@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-import subprocess
-
+from ghostwriter import sistema
 from ghostwriter.lenguaje import lectura
 from ghostwriter.lenguaje.modelo import ErrorGhost
 from ghostwriter.manuscrito import importar, partes
@@ -80,5 +79,5 @@ class Word:
         docx = (ruta.parent / (historia.origen or "")).resolve()
         if not historia.origen or not docx.is_relative_to(self.carpeta.raiz) or not docx.is_file():
             raise ErrorGhost("esta historia no sale de un Word")
-        subprocess.run(["open", str(docx)], check=False)
+        sistema.abrir(docx)
         return {}

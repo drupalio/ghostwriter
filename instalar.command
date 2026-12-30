@@ -1,5 +1,6 @@
 #!/bin/bash
-# Instala Ghostwriter en este Mac: dependencias, la app Ghostwriter.app y, si quieres, los modelos de IA.
+# Instala Ghostwriter desde el código en este Mac: dependencias, la app Ghostwriter.app y, si quieres, los modelos de IA.
+# Para usarlo sin más, es más fácil el .dmg de https://github.com/drupalio/ghostwriter/releases/latest
 # Se puede repetir sin miedo: arregla lo que falte y deja tus historias como estaban.
 set -e
 cd "$(dirname "$0")"

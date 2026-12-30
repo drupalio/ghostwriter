@@ -67,6 +67,7 @@ El código está en `ghostwriter/`, en capas. Cada una usa solo las de más abaj
 | `almacen` | Lo que se guarda en SQLite: evaluaciones, lo aprendido, el grafo de antes | [base.py](ghostwriter/almacen/base.py) |
 | `contratos` | Los mensajes entre motores, con versión | [contratos.py](ghostwriter/contratos/contratos.py) |
 | `disco` | Escribir archivos sin dejarlos a medias | [disco.py](ghostwriter/disco.py) |
+| `sistema` | Lo que cambia entre Mac, Windows y Linux: dónde está Documentos, cómo se abre un archivo | [sistema.py](ghostwriter/sistema.py) |
 
 Qué pasa cuando alguien añade un hecho en la app:
 
@@ -350,5 +351,29 @@ o las preguntas al modelo.
 
 ## Publicar una versión
 
-El número está en [\_\_init\_\_.py](ghostwriter/__init__.py); el instalador lo coge de ahí. [interfaz.py](interfaz.py) se queda en la raíz
-porque lo arrancan las apps que ya están instaladas.
+1. Cambia el número en [\_\_init\_\_.py](ghostwriter/__init__.py) y escribe su apartado en [NOVEDADES.md](NOVEDADES.md). Pásalo a `main`.
+2. Sube la etiqueta: `git tag v2.2.0 && git push origin v2.2.0`.
+
+GitHub hace el resto ([instaladores.yml](.github/workflows/instaladores.yml)): en cada sistema pasa las pruebas, construye el instalador, lo instala y
+comprueba que funciona. Solo si los cinco salen bien publica la versión, con sus novedades y los instaladores. Si uno falla no se publica nada:
+arréglalo, borra la etiqueta (`git push --delete origin v2.2.0`) y vuelve a subirla.
+
+[interfaz.py](interfaz.py) se queda en la raíz porque lo arrancan las apps que instalaron las primeras versiones.
+
+### Los instaladores
+
+Están en `empaquetar/`. [PyInstaller](https://pyinstaller.org) mete en una carpeta Python, Z3, el validador de Lean y la página
+([ghostwriter.spec](empaquetar/ghostwriter.spec)), y un guion la convierte en lo que espera cada sistema: [mac.sh](empaquetar/mac.sh),
+[linux.sh](empaquetar/linux.sh) y [windows.iss](empaquetar/windows.iss). Cada uno se construye en su sistema:
+
+```bash
+.venv/bin/pip install -r empaquetar/requisitos.txt
+PYTHON="$PWD/.venv/bin/python" empaquetar/construir.sh
+.venv/bin/python empaquetar/probar.py
+```
+
+- Lo que hace la app al abrirse está en [escritorio.py](ghostwriter/terminal/escritorio.py), y vale también sin instalar:
+  `python -m ghostwriter escritorio`.
+- Si el código necesita un archivo nuevo que no sea Python, dentro de `ghostwriter/` entra solo; fuera, apúntalo en `PARA_LEER`.
+- Los nombres de los instaladores no llevan la versión: la guía los enlaza con `releases/latest/download/…`.
+- No van firmados, y por eso Mac y Windows avisan la primera vez. Firmarlos pide una cuenta de pago en cada uno.

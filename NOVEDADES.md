@@ -1,5 +1,14 @@
 # Novedades
 
+## 2.2.0
+
+- **Se instala como cualquier programa.** Un `.dmg` para Mac, un instalador para Windows y un `.deb` para Linux, con todo dentro: ya no hace falta
+  tener Python ni la carpeta del código. Puedes mover la app donde quieras, y para actualizar se instala encima.
+- **También en Windows y en Linux.** Usa tu carpeta de Documentos aunque esté en OneDrive o tenga otro nombre, y te dice cómo instalar git en tu
+  sistema.
+- **Si ya la tenías en un Mac**, puedes borrar la `Ghostwriter.app` de antes y su carpeta del código. Tus textos están en Documentos/Ghostwriter y se
+  abren igual.
+
 ## 2.1.0
 
 - **Que te lo discutan.** En un ensayo, una tesis o un artículo de opinión, la IA cambia de bando e intenta echar abajo lo que defiendes, con tus

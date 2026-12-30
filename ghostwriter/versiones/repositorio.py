@@ -10,6 +10,8 @@ import sys
 from functools import cached_property
 from pathlib import Path
 
+from ghostwriter import sistema
+
 CERO = "0" * 40  # lo que git entiende por «esta rama aún no existe»
 RAMAS = "refs/heads/"
 PRINCIPAL = "principal"
@@ -24,7 +26,13 @@ GIT = None
 
 def git_exe():
     """La ruta de git, o None. GHOSTWRITER_GIT la cambia (para las pruebas)."""
-    return os.environ.get("GHOSTWRITER_GIT") or shutil.which("git")
+    return os.environ.get("GHOSTWRITER_GIT") or shutil.which("git") or _git_de_windows()
+
+
+def _git_de_windows():
+    """Donde lo deja su instalador: un programa que ya estaba abierto no se entera de que se acaba de instalar."""
+    git = Path(os.environ.get("ProgramFiles", "")) / "Git" / "cmd" / "git.exe"
+    return str(git) if sistema.WINDOWS and git.is_file() else None
 
 
 def olvidar_git():
@@ -48,7 +56,7 @@ def sin_git():
             motivo = "Para guardar versiones hace falta git, que viene con las herramientas de desarrollo de Apple."
     if motivo is None:
         try:
-            subprocess.run([exe, "--version"], capture_output=True, timeout=20, check=True)
+            subprocess.run([exe, "--version"], capture_output=True, timeout=20, check=True, **sistema.SIN_VENTANA)
         except (OSError, subprocess.SubprocessError):
             motivo = "Para guardar versiones hace falta git, y el de este equipo no responde."
     GIT = (exe, motivo)
@@ -80,7 +88,9 @@ class Git:
         ajustes = ["core.hooksPath=/dev/null", "commit.gpgsign=false", "core.quotePath=false", "gc.auto=0"]
         orden = [git_exe(), *(parte for ajuste in ajustes for parte in ("-c", ajuste)), *args]
         try:
-            hecho = subprocess.run(orden, input=entrada, capture_output=True, env=entorno, timeout=tiempo)
+            hecho = subprocess.run(
+                orden, input=entrada, capture_output=True, env=entorno, timeout=tiempo, **sistema.SIN_VENTANA
+            )
         except subprocess.TimeoutExpired:
             raise ErrorVersiones("git tarda demasiado en responder") from None
         if hecho.returncode != 0:

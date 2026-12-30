@@ -1,4 +1,6 @@
-# La huella del validador se calcula sobre estos archivos: que Windows no les cambie los finales de línea.
+# Que Windows no cambie los finales de línea: los textos de ejemplo van tal cual en los instaladores.
+* text=auto eol=lf
+# Y la huella del validador se calcula sobre estos archivos.
 *.lean text eol=lf
 lean/lakefile.toml text eol=lf
 lean/lean-toolchain text eol=lf

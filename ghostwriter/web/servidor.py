@@ -9,6 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
+from ghostwriter import sistema
 from ghostwriter.escritor.por_pasos import PorPasos
 from ghostwriter.grafo.elementos import ErrorGrafo
 from ghostwriter.lenguaje.modelo import ErrorGhost
@@ -33,6 +34,9 @@ def archivos_estaticos():
 
 class Servidor(ThreadingHTTPServer):
     """La app de una carpeta de historias."""
+
+    # En Windows, con esto dos Ghostwriter se quedarían a la vez con el mismo puerto; en los demás, solo ahorra una espera
+    allow_reuse_address = not sistema.WINDOWS
 
     def __init__(self, carpeta, puerto):
         self.taller = Taller(carpeta)

@@ -1,0 +1,93 @@
+# Construye los instaladores de Mac, Windows y Linux, cada uno en su sistema, y los prueba instalados.
+# Al subir una etiqueta v*, si todos salen bien, publica la versión con ellos. Cómo se hace: MANTENER.md, «Publicar una versión».
+name: Instaladores
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"] # «paths» no cuenta para las etiquetas
+    branches: ["**"]
+    paths: ["empaquetar/**", "ghostwriter/sistema.py", "ghostwriter/terminal/escritorio.py", ".github/workflows/instaladores.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  construir:
+    name: ${{ matrix.sistema }}
+    runs-on: ${{ matrix.maquina }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        # Las de Linux, las más viejas que admite Z3: lo construido en ellas corre también en las más nuevas.
+        include:
+          - { sistema: mac-apple, maquina: macos-15 }
+          - { sistema: mac-intel, maquina: macos-15-intel }
+          - { sistema: windows, maquina: windows-2025 }
+          - { sistema: linux-amd64, maquina: ubuntu-22.04 }
+          - { sistema: linux-arm64, maquina: ubuntu-24.04-arm }
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHON: python
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Preparar
+        run: python -m pip install -q -r requirements-dev.txt -r empaquetar/requisitos.txt
+      - name: Pasar todas las pruebas en este sistema
+        run: python -m pytest -q -o faulthandler_timeout=120 pruebas
+      - name: Construir
+        run: empaquetar/construir.sh
+      - name: Probar lo construido
+        run: python empaquetar/probar.py
+      - name: Instalarlo y probarlo instalado (Mac)
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach -quiet -nobrowse -readonly -mountpoint "$RUNNER_TEMP/disco" empaquetar/salida/*.dmg
+          cp -R "$RUNNER_TEMP/disco/Ghostwriter.app" /Applications/
+          hdiutil detach -quiet "$RUNNER_TEMP/disco"
+          python empaquetar/probar.py /Applications/Ghostwriter.app/Contents/MacOS/Ghostwriter
+      - name: Instalarlo y probarlo instalado (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          MSYS_NO_PATHCONV=1 empaquetar/salida/Ghostwriter-windows.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+          python empaquetar/probar.py "$(cygpath -w "$LOCALAPPDATA/Programs/Ghostwriter/Ghostwriter.exe")"
+      - name: Instalarlo y probarlo instalado (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ./empaquetar/salida/*.deb
+          python empaquetar/probar.py /usr/bin/ghostwriter
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.sistema }}
+          path: empaquetar/salida/Ghostwriter-*
+          if-no-files-found: error
+
+  publicar:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: construir
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: instaladores
+          merge-multiple: true
+      - name: Publicar la versión, con sus novedades y los instaladores
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ETIQUETA: ${{ github.ref_name }}
+        run: |
+          version="$(sed -n 's/^VERSION = "\(.*\)"/\1/p' ghostwriter/__init__.py)"
+          test "v$version" = "$ETIQUETA" || { echo "la etiqueta es $ETIQUETA y ghostwriter/__init__.py dice $version"; exit 1; }
+          python3 empaquetar/notas.py "$version" >notas.md
+          gh release create "$ETIQUETA" --verify-tag --title "Ghostwriter $version" --notes-file notas.md instaladores/*

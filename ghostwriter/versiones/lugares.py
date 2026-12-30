@@ -18,6 +18,8 @@ def lugares():
         sitios.append((NOMBRES.get(servicio, servicio), carpeta))
     if not any(nombre == "Dropbox" for nombre, _ in sitios):
         sitios.append(("Dropbox", casa / "Dropbox"))
+    if os.environ.get("OneDrive"):  # Windows dice ahí dónde está
+        sitios.append(("OneDrive", Path(os.environ["OneDrive"])))
     if sys.platform == "darwin":
         sitios += [(f"Disco «{disco.name}»", disco) for disco in _carpetas(Path("/Volumes")) if _es_externo(disco)]
     return [{"nombre": nombre, "ruta": str(ruta)} for nombre, ruta in sitios if ruta.is_dir()]

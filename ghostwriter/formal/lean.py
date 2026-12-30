@@ -9,6 +9,7 @@ import re
 import subprocess
 from pathlib import Path
 
+from ghostwriter import sistema
 from ghostwriter.contratos import contratos
 from ghostwriter.formal import estado
 from ghostwriter.lenguaje import fechas
@@ -57,6 +58,7 @@ def pedir(peticion):
             input=json.dumps(peticion, ensure_ascii=False).encode(),
             capture_output=True,
             timeout=ESPERA,
+            **sistema.SIN_VENTANA,
         )
     except (OSError, subprocess.TimeoutExpired) as fallo:
         return _sin_comprobar(peticion, f"el validador de Lean no ha contestado: {type(fallo).__name__}")

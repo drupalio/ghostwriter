@@ -7,7 +7,7 @@ export async function api(ruta, datos) {
       datos ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos) } : {},
     );
   } catch {
-    throw Error('Ghostwriter no responde. ¿Sigue abierto en la terminal?');
+    throw Error('Ghostwriter no responde. Vuelve a abrirlo.');
   }
   const contenido = await respuesta.json();
   if (!respuesta.ok) throw Error(contenido.error);

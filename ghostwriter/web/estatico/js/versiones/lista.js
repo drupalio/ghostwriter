@@ -3,6 +3,7 @@
 import { api } from '../base/api.js';
 import { preguntar } from '../base/dialogos.js';
 import { $, decir, el } from '../base/dom.js';
+import { esMac, esWindows } from '../base/equipo.js';
 import { estado } from '../base/estado.js';
 import { refrescarHistoria } from '../historia/abrir.js';
 import { borrarBorrador, cambiarBorrador, nuevoBorrador, quedarseBorrador } from './borradores.js';
@@ -33,6 +34,20 @@ export function paginaDeVersiones() {
 
 /** Las versiones usan git, que en un Mac viene con las herramientas de Apple. */
 function faltaGit() {
+  return [el('h1', {}, 'Versiones'), el('p', {}, ventana.datos.git), ...(esMac ? gitDeApple() : gitDeOtros())];
+}
+
+function gitDeOtros() {
+  const como = esWindows
+    ? 'Es gratis: descárgalo de git-scm.com e instálalo dejando todo como viene.'
+    : 'Es gratis: instálalo desde la tienda de programas de tu sistema, o en la terminal con «sudo apt install git».';
+  return [
+    el('p', { class: 'dato' }, `${como} Cuando acabe, vuelve a abrir este panel.`),
+    el('div', { class: 'fin' }, el('button', { onclick: cerrarVentana }, 'Cerrar')),
+  ];
+}
+
+function gitDeApple() {
   const instalar = async () => {
     try {
       await api('instalar_git', {});
@@ -43,8 +58,6 @@ function faltaGit() {
     }
   };
   return [
-    el('h1', {}, 'Versiones'),
-    el('p', {}, ventana.datos.git),
     el(
       'p',
       { class: 'dato' },

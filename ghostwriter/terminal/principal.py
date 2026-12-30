@@ -11,7 +11,7 @@ import sys
 
 from ghostwriter.grafo.elementos import ErrorGrafo
 from ghostwriter.lenguaje.modelo import ErrorGhost
-from ghostwriter.terminal import app, arnes, comprobar, consultar, escribir, generos, motores, proponer
+from ghostwriter.terminal import app, arnes, comprobar, consultar, escribir, escritorio, generos, motores, proponer
 
 
 def main(argv=None):
@@ -19,7 +19,7 @@ def main(argv=None):
         prog="ghostwriter", description="Comprueba que un texto no se contradiga, y ayuda a escribirlo."
     )
     ordenes = ap.add_subparsers(dest="orden", required=True, metavar="orden")
-    for modulo in (app, comprobar, consultar, motores, proponer, escribir, generos, arnes):
+    for modulo in (app, escritorio, comprobar, consultar, motores, proponer, escribir, generos, arnes):
         modulo.anadir(ordenes)
     a = ap.parse_args(argv)
     try:

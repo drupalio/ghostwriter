@@ -14,6 +14,7 @@ from comun import ESTATICO, RAIZ
 
 # De abajo arriba. MANTENER.md explica qué hay en cada una.
 CAPAS = (
+    "sistema",
     "disco",
     "contratos",
     "almacen",

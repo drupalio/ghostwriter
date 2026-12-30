@@ -13,3 +13,6 @@ Ghostwriter.app/
 .DS_Store
 .lean/
 lean/.lake/
+
+# Los instaladores que se construyen con empaquetar/construir.sh
+empaquetar/salida/
