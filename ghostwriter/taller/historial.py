@@ -25,7 +25,7 @@ class Historial:
     def guardar(self, nombre, cambios):
         """`cambios`: [(ruta, texto de antes, texto de después)]."""
         cambios = [
-            (str(ruta.relative_to(self.carpeta.raiz)), antes, despues)
+            (ruta.relative_to(self.carpeta.raiz).as_posix(), antes, despues)
             for ruta, antes, despues in cambios
             if ruta and antes != despues
         ]

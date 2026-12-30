@@ -41,7 +41,7 @@ class Carpeta:
             carpetas[:] = [c for c in carpetas if c not in OMITIR]
             for n in nombres:
                 if n.endswith(final) and not (final == ".ghost" and lectura.es_paquete_ghost(raiz / n)):
-                    out.append(str((raiz / n).relative_to(self.raiz)))
+                    out.append((raiz / n).relative_to(self.raiz).as_posix())  # con «/» también en Windows
         return sorted(out)
 
     def ruta(self, nombre, final=".ghost"):

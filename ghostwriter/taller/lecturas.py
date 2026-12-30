@@ -112,6 +112,6 @@ class Lecturas:
             texto, fuera = propuesta.proponer(ruta, base, MODELO, False, avance)
             with destino.open("x", encoding="utf-8") as archivo:
                 archivo.write(texto)
-            return {"descartes": fuera, "archivo": str(destino.relative_to(self.carpeta.raiz))}
+            return {"descartes": fuera, "archivo": destino.relative_to(self.carpeta.raiz).as_posix()}
 
         return self.tareas.empezar(trabajo, manuscrito=pide["manuscrito"])

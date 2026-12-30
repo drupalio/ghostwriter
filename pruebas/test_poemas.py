@@ -255,7 +255,7 @@ def test_un_romance_del_encargo_al_texto(poemas, tmp_path):
     dichos = [verso.strip(" .,").lower() for verso in parte["texto"].split("\n")]
     assert dichos == [verso.strip(" .,").lower() for verso in MAYO]  # y ninguno de los que no miden
     banco.aprobar(vista)
-    escrito = next(tmp_path.glob("*.md")).read_text(encoding="utf-8")
+    escrito = (tmp_path / banco.archivo).with_suffix(".md").read_text(encoding="utf-8")
     assert "cuando los trigos encañan" in escrito.lower()
 
 
