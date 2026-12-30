@@ -138,11 +138,11 @@ en una que sigue un Word.
 
 En un Mac con chip de Apple y con Gemma 4, un plan corto tarda alrededor de un minuto; el de un libro de veinte escenas, unos
 veinte: piensa los capítulos y las escenas de uno en uno, y vas viendo por dónde va. Cada escena, entre tres y
-cuatro. Un libro de prueba de veinte escenas y 11.000 palabras salió entero en hora y media.
+cuatro. Un libro de prueba de veinte escenas y 11.000 palabras salió entero en poco más de hora y media.
 
 Lo que sale es un primer borrador. Cuenta con reescribirlo, sobre todo si es una historia. En aquel libro cada
-escena contaba algo distinto, el final cerraba y las fechas y las edades cuadraban, pero quedaban cosas por pulir: un objeto que aparecía en
-manos de quien ya no lo tenía, gestos repetidos y sinónimos rebuscados. Las dos primeras te las señala «Pulir».
+escena contaba algo distinto, el final cerraba y nadie salía después de muerto, pero quedaban cosas por pulir: una escena que
+contradecía a otra, un nombre mal escrito, gestos repetidos y una pregunta sin responder. «Pulir» te señala parte; lo demás se ve leyendo.
 
 ### Con qué modelo escribe
 
@@ -200,8 +200,8 @@ Lo que no hace: no ve las cifras escritas con letras («un tercio»), no lee un 
 si tus documentos dicen la verdad. Para leer un PDF fuera de un Mac hace falta `pdftotext`.
 
 En un Mac con chip de Apple, el plan de un ensayo con tres documentos cortos tarda entre uno y cinco minutos: los lee, y si
-algo no cuadra lo vuelve a pensar. Entero, con seis secciones y quien le lleve la contraria al plan y al texto, unos veinte. Con
-documentos largos tarda más.
+algo no cuadra lo vuelve a pensar. Entero, con seis secciones y quien le lleve la contraria al plan y al texto, entre veinte y
+veinticinco. Con documentos largos tarda más.
 
 ### Cartas, manuales, noticias, discursos y anuncios
 

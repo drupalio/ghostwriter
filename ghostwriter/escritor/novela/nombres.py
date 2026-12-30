@@ -36,6 +36,13 @@ def identificador(crudo, clase):
     return f"{nombre}_" if reservado else nombre
 
 
+def de_pila(nombre):
+    """«Julián», de «Don Julián Reyes»; «Mateo», de «Mateo 'El Mudo'». Nada, si solo hay un tratamiento."""
+    sin_mote = re.sub(r"[«\"'“‘(].*", "", str(nombre or ""))
+    palabras = [palabra for palabra in re.findall(r"\w+", sin_mote) if palabra.casefold() not in TITULOS]
+    return palabras[0] if palabras else ""
+
+
 def plano(texto):
     """Sin mayúsculas ni tildes, para que «Inés» e «ines» sean lo mismo."""
     letras = unicodedata.normalize("NFD", str(texto or "").casefold().strip())

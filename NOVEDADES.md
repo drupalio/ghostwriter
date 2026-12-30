@@ -31,13 +31,16 @@
 - **Palabras que no existen, o que ahí no se dicen.** Con Gemma 4, si se le escapa una palabra mal escrita o inventada, la corrige, y ya desde
   el plan; y si pone un mediodía a las diez y media, también. Al pulir ya no entran sinónimos rebuscados: «observó el lomo del hombre».
 - **Cada uno sabe lo suyo.** En el plan, el protagonista no cuenta con lo que pasó sin él, quien ya ha muerto no sale, y lo que alguien se
-  lleva no vuelve solo a manos de otro. Y el libro no acaba haciendo lo contrario de lo que se había decidido.
+  lleva no vuelve solo a manos de otro. Y el libro no acaba haciendo lo contrario de lo que se había decidido. Al escribir una escena,
+  a la IA no se le cuenta la parte de tu idea que quien está en ella no ha averiguado todavía.
+- **Cada cosa, con su nombre.** Al pulir, un objeto ya no cambia de nombre de una escena a otra, y nadie llama «mi tío» al tío de otro.
 - **Citas que sí lo dicen.** En un ensayo, si el documento citado no apoya la frase, busca en los tuyos el que la apoya y cambia la cita; si no
   hay ninguno, te la señala.
 - **Dice quién lo dice.** En un ensayo, lo que un documento pone en boca de alguien sale con su nombre: «Según el técnico municipal, don Andrés
-  Quiroga, …». Antes, a veces, se daba por probado. Y unas palabras entre comillas llevan siempre la cita de quien las dice.
-- **Más rápido.** Con Gemma 4, una novela de tres escenas baja de catorce minutos a siete. Un ensayo de seis secciones sigue en unos
-  veinte, aunque ahora además se lo discute.
+  Quiroga, …». Antes, a veces, se daba por probado. Y unas palabras entre comillas llevan siempre la cita de quien las dice. Si pone en
+  boca de alguien lo que no ha dicho, te lo señala: ya no lo tapa quitando la cita.
+- **Más rápido.** Con Gemma 4, una novela de tres escenas baja de catorce minutos a entre siete y once, según lo largas que salgan. Un
+  ensayo de seis secciones tarda entre veinte y veinticinco, y ahora además se lo discute.
 - **Recuerda lo que ha pasado.** Al escribir una escena, la IA sabe lo que ocurre en todas las anteriores, no solo cómo acaba la última.
 
 ## 2.0.0

@@ -19,18 +19,28 @@ falta. Devuelve solo eso, en JSON."""
 class Sitios:
     """Los lugares del plan, y si algo puede pasar en ellos."""
 
-    def __init__(self, plan, modelo):
-        self.modelo = modelo
+    def __init__(self, plan, modelo, libro=""):
+        """`libro`: lo que se le cuenta del libro al modelo."""
+        self.modelo, self.libro = modelo, libro
         self.dentro_de = {ficha["nombre"]: ficha.get("dentro_de") for ficha in fichas_de(plan, "lugares")}
         self.nombres = [*self.dentro_de]
         self.quienes = "\n".join(f"- {uno['nombre']}: {uno.get('quien_es')}" for uno in fichas_de(plan, "personajes"))
 
     def cabe(self, que, donde):
         """Si pasa allí, o en un sitio de los que hay dentro: lo que pasa en la caseta de la mina pasa en la mina."""
+        if self._es_el_de_otro_sitio(que, donde):
+            return False
         dentro = [
             uno for uno, de in self.dentro_de.items() if de and plano(de) == plano(donde) and _lo_nombra(uno, que)
         ]
         return any(self.modelo.pasa_en(que, uno, self.quienes, ", ".join(self.nombres)) for uno in [*dentro, donde])
+
+    def _es_el_de_otro_sitio(self, que, donde):
+        """La oficina del libro es la del cine, y Amparo entraba «en la oficina de la cooperativa»."""
+        dentro_de = self.dentro_de.get(donde)
+        nombre = re.escape(plano(donde.replace("_", " ")))
+        dichos = re.findall(rf"\b(?:el|la) {nombre} del? (?:(?:el|la|los|las|su|sus) )?\w+", plano(que))
+        return bool(dentro_de) and any(not self.modelo.esta_en(dicho, dentro_de, self.libro) for dicho in {*dichos})
 
     def lo_dice_su_paso(self, que, paso):
         """Si los otros lugares que nombra salían ya en su paso, que se dio por bueno: con «Bruno, frente a su casa», en el pueblo, se

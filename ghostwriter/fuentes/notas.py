@@ -14,7 +14,8 @@ EN_MINUSCULA = frozenset(
 _DICE = (  # solo lo que hace alguien: «cree», y no «crece»; «sostiene», y no «sostenible»
     r"(?:(?:señal|afirm|asegur|explic|consider|opin|denunci|recomiend|recomend)(?:an?|ó|aron|aban?)"
     r"|(?:añad|sostien|adviert|advirt|cre|expon|insist|defiend|defend|dic|dec|conclu)(?:en?|y?en?|ió|yó|[iy]eron|ían?)"
-    r"|(?:sostuv|expus)(?:o|ieron)|dij(?:o|eron))"
+    r"|(?:sostuv|expus|propus)(?:o|ieron)|dij(?:o|eron)"
+    r"|(?:pid|exig)(?:en?|ió|ieron)|(?:solicit|reclam)(?:an?|ó|aron)|propon(?:en?|ían?))"
 )
 DICE_QUE = re.compile(rf"\b{_DICE}\s+que\b", re.I)
 _SEGUN = r"\b(?:según|de acuerdo con|a juicio de|en palabras de|en opinión de)\b"

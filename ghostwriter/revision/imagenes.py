@@ -42,12 +42,12 @@ def gastadas(prosas, historia):
     """{pareja: Imagen}, de la que más vuelve a la que menos. `prosas`: {escena: texto}."""
     vistas = {}
     for escena, texto in prosas.items():
-        for _, raices in _del_narrador(texto, historia):
+        for frase, raices in _del_narrador(texto, historia):
             for pareja in combinations(sorted(raices), 2):
                 imagen = vistas.setdefault(pareja, Imagen())
                 primera, segunda = sorted(raices[raiz] for raiz in pareja)
                 imagen.palabras = primera[1], segunda[1]
-                imagen.escenas[escena] = segunda[0] - primera[0] <= PEGADAS
+                imagen.escenas[escena] = segunda[0] - primera[0] <= PEGADAS or _es_de(primera[1], segunda[1], frase)
     objetos, nombres = set(_raices(" ".join(historia.objetos))), _como_se_llaman(prosas)
     vuelven = {
         pareja: imagen
@@ -63,6 +63,11 @@ def gastadas(prosas, historia):
 def _es_su_nombre(imagen):
     """El «libro de guardias» se llama así: siempre van juntas. «La hoja sobre la mesa» es otra cosa."""
     return sum(imagen.escenas.values()) > len(imagen.escenas) / 2
+
+
+def _es_de(una, otra, frase):
+    """«El papel de la venta» es un nombre, aunque haya dos palabras en medio. «La hoja sobre la mesa», no."""
+    return bool(re.search(rf"\b{una} del? (?:las?|los|el)? ?{otra}\b", frase, re.IGNORECASE))
 
 
 def _como_se_llaman(prosas):

@@ -17,7 +17,7 @@ from ghostwriter.escritor import encargo, retoques, vecinas
 from ghostwriter.escritor.corrector import Corrector, Problema
 from ghostwriter.escritor.escritor import Escritor
 from ghostwriter.escritor.modelo import FRASES, Modelo
-from ghostwriter.escritor.novela import NOVELISTA, nombres, repaso
+from ghostwriter.escritor.novela import NOVELISTA, a_su_tiempo, nombres, repaso
 from ghostwriter.escritor.novela.pedido import pedido as pedido_de_novela
 from ghostwriter.escritor.novela.textos import ACCION, EJEMPLO, ESCENA, ESCRIBE, PLAN
 from ghostwriter.escritor.novela.traduccion import Traduccion
@@ -995,6 +995,68 @@ def test_al_pulir_no_entra_una_frase_con_una_palabra_que_ahi_no_se_dice():
     corrector = Corrector(modelo, 300, NOVELISTA, generos.NOVELA)
     nueva = corrector.pulir([], prosa, [Problema("gastada", "x")] * 3, [[0], [1], [2]], 1)
     assert nueva == "Julia observó al hombre. Caía agua. El lomo del viejo se movía."
+
+
+def test_al_pulir_las_cosas_no_cambian_de_nombre():
+    """El papel de la venta era luego «el recibo», «el contrato» y «el título de propiedad»: el lector creía que había varios."""
+    historia = lectura.leer('historia "El rollo"\nobjeto papel\n')
+    prosa = "Nicanor miró el papel. Llovía mucho. Nicanor dobló el papel en dos."
+    cambios = ("Nicanor miró el recibo.", "Caía agua.", "Nicanor lo dobló en dos.")
+    modelo = types.SimpleNamespace(
+        frases=lambda *_: [{"n": n, "nueva": nueva} for n, nueva in enumerate(cambios)],
+        suena_raro=lambda _: False,
+        habla_de=None,
+    )
+    corrector = Corrector(modelo, 300, NOVELISTA, generos.NOVELA, historia)
+    nueva = corrector.pulir([], prosa, [Problema("gastada", "x")] * 3, [[0], [1], [2]], 1)
+    assert nueva == "Nicanor miró el papel. Caía agua. Nicanor lo dobló en dos."
+
+
+def test_la_palabra_que_se_queda_doble_al_cambiar_una_frase():
+    assert retoques.limpiar_prosa("Tengo que que esto llegue a la la capital.") == "Tengo que esto llegue a la capital."
+
+
+AMPARO = """historia "El rollo"
+# idea: Amparo hereda un cine en la costa. En un rollo se ve que la lancha llegó. Cuéntalo con humor.
+personaje Amparo
+personaje Chucho
+secreto lancha "La lancha llegó"
+secreto filme "Hilario lo filmó"
+escena 1 "Uno"
+  debe presentes Amparo, Chucho
+escena 2 "Dos"
+  debe presentes Amparo
+  debe descubre Amparo lancha
+escena 3 "Tres"
+  debe presentes Amparo, Chucho
+  debe revela Amparo filme a Chucho
+"""
+
+
+def test_se_le_dice_lo_que_cada_uno_todavia_no_ha_averiguado():
+    """Amparo encontraba el rollo en la primera escena, veía la película en la octava, y en la tercera ya la recordaba."""
+    historia = lectura.leer(AMPARO)
+    dichos = {escena: pedido_de_novela(historia, AMPARO, escena, {}, 300) for escena in historia.escenas}
+    assert "Amparo todavía no sabe esto: «La lancha llegó»." in dichos["1"]
+    assert "Chucho todavía no sabe esto: «Hilario lo filmó»." in dichos["1"]
+    assert "todavía no sabe esto" not in dichos["2"] + dichos["3"]
+
+
+def test_la_idea_se_le_da_sin_lo_que_aun_no_se_sabe():
+    """Se le contaba en cada escena lo que se ve en la película, y a la vez se le pedía que no lo dijera."""
+    historia = lectura.leer(AMPARO)
+    modelo = types.SimpleNamespace(delata=lambda frase, secreto: "lancha" in frase and "lancha" in secreto)
+    entera = "Amparo hereda un cine en la costa. En un rollo se ve que la lancha llegó. Cuéntalo con humor."
+    callada = "Amparo hereda un cine en la costa. Cuéntalo con humor."
+    assert [a_su_tiempo.la_idea(historia, AMPARO, escena, modelo) for escena in historia.escenas] == [
+        callada,
+        entera,
+        entera,
+    ]
+    pedido = pedido_de_novela(historia, AMPARO, "1", {"idea": callada}, 300)
+    assert pedido.startswith(f"Una novela: «El rollo». {callada}\n")
+    todo_lo_cuenta = types.SimpleNamespace(delata=lambda *_: True)
+    assert a_su_tiempo.la_idea(historia, AMPARO, "1", todo_lo_cuenta) == entera
 
 
 def test_cada_replica_va_en_su_parrafo():

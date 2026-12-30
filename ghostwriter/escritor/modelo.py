@@ -131,6 +131,18 @@ class Modelo:
         sabe = ollama.el_que_sabe()
         return sabe is None or segunda_opinion.cabe_en_el_lugar(escena, lugar, quienes, lugares, sabe) >= CABE
 
+    def esta_en(self, sitio, lugar, libro):
+        """Si «la oficina de la cooperativa» está en el cine."""
+        self.antes()
+        sabe = ollama.el_que_sabe()
+        return sabe is None or segunda_opinion.esta_en(sitio, lugar, libro, sabe) >= SEGURO
+
+    def habla_de(self, dicho, quien, parrafo):
+        """Si con «mi tío» se refiere a ese personaje."""
+        self.antes()
+        sabe = ollama.el_que_sabe()
+        return sabe is not None and segunda_opinion.habla_de(dicho, quien, parrafo, sabe) >= SEGURO
+
     def cada_uno_con_lo_suyo(self, escena, donde):
         self.antes()
         sabe = ollama.el_que_sabe()

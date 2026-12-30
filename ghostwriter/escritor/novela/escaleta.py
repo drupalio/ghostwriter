@@ -31,6 +31,7 @@ from ghostwriter.escritor.novela.textos import QUIEN
 from ghostwriter.ia.esquemas import TXT, lista, obj, uno_de
 from ghostwriter.ia.ollama import Cortada
 from ghostwriter.manuscrito import prosa
+from ghostwriter.textos import parentesco
 
 OTRA_VEZ = 2  # veces que se le pide de otra manera
 INTENTOS = 3  # si no la acaba
@@ -93,7 +94,7 @@ class Escaleta:
         self.plan, self.toca, self.sistema, self.libro, self.modelo = plan, toca, sistema, libro, modelo
         self.semilla = semilla
         self.campos = esquema["properties"]["capitulos"]["items"]["properties"]["escenas"]["items"]["properties"]
-        self.escenas, self.situaciones, self.sitios = [], [], Sitios(plan, modelo)
+        self.escenas, self.situaciones, self.sitios = [], [], Sitios(plan, modelo, libro)
         self.gente = [ficha["nombre"] for ficha in fichas_de(plan, "personajes")]
         self.saben = {
             ficha["clave"]: {quien for quien in self.gente if _esta(quien, ficha.get("lo_saben_al_empezar"))}
@@ -224,7 +225,7 @@ class Escaleta:
 
     def _es_en_otro_sitio(self, escena, paso):
         que = escena["que_pasa"]
-        if self.sitios.lo_dice_su_paso(que, paso) or self.sitios.cabe(que, paso["donde"]):
+        if self.sitios.cabe(que, paso["donde"]) or self.sitios.lo_dice_su_paso(que, paso):
             return ""
         return f"Así pasaría en otro sitio, y pasa en {paso['donde']}: que vaya allí quien haga falta, y que se vea que es allí."
 
@@ -238,7 +239,8 @@ class Escaleta:
         return {
             objeto: pero
             for objeto, donde, pero in self.cosas.sospechosas(escena)
-            if not self.modelo.cada_uno_con_lo_suyo(escena["que_pasa"], donde)
+            if self.cosas.la_coge_sin_estar(objeto, escena)
+            or not self.modelo.cada_uno_con_lo_suyo(escena["que_pasa"], donde)
         }
 
     def _pedir(self, mensajes, forma):
@@ -317,6 +319,8 @@ class Escaleta:
             self.saben[uno["secreto"]].add(uno.get("a") or uno["quien"])
         escena.update(_despues_de(self.escenas[-1] if self.escenas else None, escena))
         escena["mientras"] = self._otra_cosa_mientras(escena)
+        ausentes = [ficha["nombre"] for ficha in fichas_de(self.plan, "ausentes")]
+        escena["que_pasa"] = parentesco.sin_duda(escena["que_pasa"], [*self.gente, *ausentes])
         objetos = self.cosas.mover(escena, len(self.escenas)) + self._de_mano_en_mano(escena)
         escena.pop("al_acabar", None)
         return {

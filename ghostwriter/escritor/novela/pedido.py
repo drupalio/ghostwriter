@@ -6,6 +6,7 @@ import itertools
 import re
 
 from ghostwriter.escritor import encargo
+from ghostwriter.escritor.novela.a_su_tiempo import lo_que_ignoran
 from ghostwriter.escritor.novela.entonces import anos_de, que_edad
 from ghostwriter.escritor.novela.textos import ACABA, CIERRA, EMPIEZA
 from ghostwriter.lenguaje import fechas, horas
@@ -19,7 +20,7 @@ PSIQUE = {"deseo": "desea", "miedo": "teme"}
 
 
 def pedido(historia, ghost, escena, estado, palabras):
-    """`estado`: lo que dice el arnés de cómo está todo al empezar la escena."""
+    """`estado`: lo que dice el arnés de cómo está todo al empezar la escena, y la `idea` del autor si hay que callar algo."""
     describe = encargo.comentarios(ghost)
     gente = {persona["personaje"]: persona for persona in estado.get("gente", [])}
     presentes, donde, tiene_que_contar = _plan(historia, historia.escenas[escena], describe, encargo.respuestas(ghost))
@@ -28,7 +29,9 @@ def pedido(historia, ghost, escena, estado, palabras):
         donde = [_donde(historia, estado["lugar"])]
     apuntes = encargo.bloque(ghost, escena)
     clase = historia.genero.configuracion().es
-    lineas = [f"{clase[0].upper()}{clase[1:]}: «{historia.titulo}». {describe.get('idea', '')}".strip()]
+    lineas = [
+        f"{clase[0].upper()}{clase[1:]}: «{historia.titulo}». {estado.get('idea') or describe.get('idea', '')}".strip()
+    ]
     lineas += [f"Todo el libro pasa aquí: {describe['mundo']}"] if describe.get("mundo") else []
     lineas.append("")
     lineas += _personajes(historia, describe, gente, anos_de(apuntes.get("cuando"))[:1])
@@ -44,7 +47,9 @@ def pedido(historia, ghost, escena, estado, palabras):
             "Si se habla de alguien que aquí no tiene nombre, no se lo pongas: «aquel hombre», «el que falta»."
         )
     if apuntes.get("mientras"):
-        lineas.append(f"Mientras tanto: {apuntes['mientras'].rstrip('.')}. Que se vea a lo largo de la escena.")
+        lineas.append(
+            f"Mientras tanto: {apuntes['mientras'].rstrip('.')}. Que se vea a lo largo de la escena, con otras palabras."
+        )
     if apuntes.get("que_pasa"):
         lineas.append(f"Lo que pasa: {apuntes['que_pasa']}")
     lineas += _lista("Tiene que quedar contado:", tiene_que_contar)
@@ -71,7 +76,8 @@ def pedido(historia, ghost, escena, estado, palabras):
         sin_quien = _no_estaban(historia, describe, anterior.get("escena"), presentes)
         lineas += ["", f"Así acaba la escena anterior («{anterior['titulo']}»){sin_quien}:", anterior["final"]]
         lineas += _no_sigue(historia, anterior.get("escena"), lugar)
-    lineas += ["", *_como_empieza(historia, escena), f"Escribe la escena entera, de unas {palabras} palabras."]
+    lineas += ["", *_aun_no_saben(historia, escena), *_como_empieza(historia, escena)]
+    lineas += [f"Escribe la escena entera, de unas {palabras} palabras."]
     return "\n".join(lineas)
 
 
@@ -205,6 +211,15 @@ def _lo_que_no_esta(fuera, que_pasa):
         "Esto estaba en otra parte, y aquí hace falta. Di, de pasada, cómo ha llegado:",
         [f"{objeto}: {fuera[objeto]}" for objeto in hacen_falta],
     )
+
+
+def _aun_no_saben(historia, escena):
+    """Al final, que es donde más caso hace: en medio de la lista de lo que hay en la escena, lo recordaba igual."""
+    return [
+        f"{quien} todavía no sabe esto: {'; '.join(f'«{secreto}»' for secreto in secretos)}. Lo averigua más adelante, no aquí: ni lo dice, "
+        "ni lo recuerda, ni lo ha visto en ningún sitio."
+        for quien, secretos in lo_que_ignoran(historia, escena).items()
+    ]
 
 
 def _ya_conocidas(historia, ghost, escena):

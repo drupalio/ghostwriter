@@ -398,7 +398,7 @@ def limpiar_prosa(texto):
     texto = re.sub(r"\*\*(.+?)\*\*", r"\1", OTRO_ALFABETO.sub("", texto))
     texto = re.sub(r"(?<=\S)[ \t]{2,}", " ", re.sub(r"(?m)^— +(?=[\w¿¡«])", "—", texto))
     texto = "\n".join(linea.replace("*", "") if linea.count("*") % 2 else linea for linea in texto.split("\n"))
-    return _sin_huecos("\n".join(map(_con_su_raya, _con_e_y_con_u(texto).split("\n"))))
+    return _sin_huecos("\n".join(map(_con_su_raya, _sin_dobles(_con_e_y_con_u(texto)).split("\n"))))
 
 
 def dialogo_aparte(prosa):
@@ -440,6 +440,11 @@ def _con_e_y_con_u(texto):
     """«Vive en Lugo e imparte talleres», «plata u oro»: al modelo se le olvida."""
     texto = re.sub(r"\by (?=(?:[iIíÍ]|[hH][iIíÍ])(?![aeo]))", "e ", texto)
     return re.sub(r"\bo (?=[hH]?[oOóÓ])", "u ", texto)
+
+
+def _sin_dobles(texto):
+    """«Tengo que que esto llegue»: al cambiar media frase, se queda la palabra de antes."""
+    return re.sub(r"\b(que|de|del|la|el|los|las|un|una|en|con|por|su|sus|se|a|y) \1\b", r"\1", texto)
 
 
 def _no_es_prosa(linea):

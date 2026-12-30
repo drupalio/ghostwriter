@@ -43,6 +43,8 @@ class Oficio:
     # Cada parte, si se escribe de un tirón y se corrige después: la prosa
     escribe: str = ""
     pedido: Callable | None = None  # (historia, ghost, parte, estado, palabras) -> lo que se le pide
+    # (historia, ghost, parte, modelo) -> la idea del autor, sin lo que en esa parte todavía no se sabe
+    idea: Callable | None = None
     conserva: str = ""  # lo que no se toca al cambiar algo: «lo que pasa y quién está»
     temperatura: float = 0.8
     # Cada parte, si tiene su propia manera de escribirse: un poema va verso a verso

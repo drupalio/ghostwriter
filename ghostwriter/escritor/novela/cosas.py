@@ -10,10 +10,15 @@ import re
 
 from ghostwriter.escritor.novela.nombres import fichas_de, plano
 from ghostwriter.ia.esquemas import uno_de
+from ghostwriter.manuscrito import prosa
 
 IGUAL, AQUI, ROTO = "donde estaba", "aquí", "destruido"
 SE_ROMPE = r"\b(?:quem|romp|destr|rasg|hund|arroj|despedaz|ceniz|llamas|hoguer|fogat|trizas|anicos)"
 SE_DA = re.compile(r"\b(?:entreg|da a|desliz|arrebat|quita|recib|devuel|rob|tiende|cede|regal|pasa a|se (?:la|lo) da)")
+SE_COGE = re.compile(  # en presente, como se cuentan los planes: «guard» era también el guardia, y «sac», el saco
+    r"\b(?:(?:re)?coge|toma|guarda|saca|lleva|agarra|extrae|esconde|mete|arranca|sostiene|sujeta|carga|levanta|despega|encuentra|se queda)n?\b"
+)
+COGIDA = 4  # a cuántas palabras del verbo: «encuentra el papel, pero el rollo tampoco está» no es coger el rollo
 DELANTE = re.compile(  # «la vieja llave», «tres fajos»
     r"^(?:(?:el|la|los|las|un|una|su|sus|dos|tres|cuatro|cinco|vari[oa]s|otr[oa]s?|viej[oa]s?|antigu[oa]s?|pequeñ[oa]s?|nuev[oa]s?|gran|"
     r"grande|primer|primera|segund[oa]|últim[oa]s?) )+"
@@ -44,7 +49,32 @@ class Cosas:
         """Con quién puede acabar cada cosa que sale en la escena. De las demás no hay nada que preguntar."""
         rota = [ROTO] if re.search(SE_ROMPE, plano(escena["que_pasa"])) else []
         salen = [objeto for objeto in self.sitio if _sale(objeto, escena) and self._a_mano(objeto, escena)]
-        return {objeto: uno_de([IGUAL, AQUI, *escena["presentes"], *rota]) for objeto in salen}
+        return {objeto: uno_de([IGUAL, AQUI, *self._quienes(objeto, escena), *rota]) for objeto in salen}
+
+    def _quienes(self, objeto, escena):
+        """Los que pueden acabar con ella. Si nadie la da ni la coge, solo quien la usa: Amparo ponía el papel en la mesa, y se lo quedaba uno
+        que miraba desde la pared."""
+        frases = prosa.frases(escena["que_pasa"])
+        suyas = [n for n, frase in enumerate(frases) if _sale(objeto, {"que_pasa": frase})]
+        cerca = plano(" ".join(frases[k] for k in sorted({*suyas, *(n + 1 for n in suyas)}) if k < len(frases)))
+        if SE_DA.search(cerca) or SE_COGE.search(cerca):
+            return escena["presentes"]
+        la_usan = " ".join(frases[n] for n in suyas)
+        return [quien for quien in escena["presentes"] if re.search(rf"\b{re.escape(quien)}\b", la_usan)]
+
+    def la_coge_sin_estar(self, objeto, escena):
+        """Si alguien coge aquí lo que tiene otro que no está. No hace falta preguntarlo: al modelo le parecía bien que Nicanor se guardara la
+        copia, y dos escenas después la sacaba Amparo."""
+        if objeto not in self.sitio or self._a_mano(objeto, escena):
+            return False
+        dicho = plano(escena["que_pasa"])
+        detras = (dicho[verbo.end() :].split()[:COGIDA] for verbo in SE_COGE.finditer(dicho))
+        return any(_sale(objeto, {"que_pasa": " ".join(palabras)}) for palabras in detras)
+
+    def _la_ensena_su_dueno(self, objeto, escena):
+        """«Amparo coloca sobre la mesa el cuaderno»: si lo lleva ella, no hay nada que preguntar."""
+        primera = next((una for una in prosa.frases(escena["que_pasa"]) if _sale(objeto, {"que_pasa": una})), "")
+        return primera.startswith(f"{self.sitio[objeto][1]} ")
 
     def sospechosas(self, escena):
         """[(objeto, dónde está, qué decirle al modelo)] de lo que se nombra y no se puede usar así como así. A veces solo se habla de
@@ -60,7 +90,7 @@ class Cosas:
                     self._donde(objeto),
                     f"{self._donde(objeto)} Aquí no está: que hablen de ello, o que no salga.",
                 )
-            elif clase == "persona" and len(escena["presentes"]) > 1:
+            elif clase == "persona" and len(escena["presentes"]) > 1 and not self._la_ensena_su_dueno(objeto, escena):
                 pero = f"{self._donde(objeto)} Que lo enseñe él, o que se vea cómo se lo quitan."
                 yield objeto, self._donde(objeto), pero
 
@@ -101,6 +131,9 @@ class Cosas:
             if _sale(objeto, escena) and self._a_mano(objeto, escena):
                 acciones.append({"accion": "muestra", "objeto": objeto})
         self.vistas |= {accion["objeto"] for accion in acciones}
+        for objeto in self.sitio:  # se ha visto aquí: lo que haya pasado con ella, ha sido después
+            if _sale(objeto, escena) and self._a_mano(objeto, escena):
+                self.desde[objeto] = n
         return acciones
 
     def dudan(self, escena):

@@ -10,7 +10,7 @@ import json
 import re
 
 from ghostwriter.escritor.novela.entonces import anos_de
-from ghostwriter.escritor.novela.nombres import fichas_de, plano
+from ghostwriter.escritor.novela.nombres import de_pila, fichas_de, plano
 from ghostwriter.escritor.novela.textos import DE_LAS_FICHAS, EJEMPLO, PLAN, QUIEN, reparto
 from ghostwriter.ia.esquemas import TXT, justas, lista, obj
 
@@ -104,8 +104,8 @@ def esquema(suyo, idea):
 def cerrar(armazon, idea, modelo):
     """El armazón con las fichas de cualquier plan: con su gente, su año de nacimiento y un nombre de persona cada uno; quien sale en la
     idea, contado como en ella; y la última pregunta, la que decide el final."""
-    armazon = _sin_los_muertos(_sin_repetidos(armazon), idea.entera, modelo)
-    armazon = _como_los_cuenta_el_autor(_con_mas_gente(armazon, idea, modelo), idea.entera)
+    armazon = _sin_los_muertos(_sin_repetidos(con_nombre_de_pila(armazon)), idea.entera, modelo)
+    armazon = _como_los_cuenta_el_autor(con_nombre_de_pila(_con_mas_gente(armazon, idea, modelo)), idea.entera)
     return bautizar(_con_su_final(armazon, idea.entera, modelo), modelo)
 
 
@@ -198,10 +198,21 @@ def bautizar(plan, modelo):
     dicho = json.dumps(plan, ensure_ascii=False)
     usados = {plano(ficha.get("nombre")) for ficha in todos}
     for papel in sin_nombre:
-        nombre = re.sub(r"\W.*", "", str(nombres.get(papel) or "").strip())
+        nombre = de_pila(nombres.get(papel))
         if nombre and plano(nombre) not in usados:
             usados.add(plano(nombre))
             dicho = _cambiado(dicho, papel, nombre)
+    return json.loads(dicho)
+
+
+def con_nombre_de_pila(plan):
+    """Un nombre, sin mote ni tratamiento. De «Mateo 'El Mudo'», si entraba en una escena, no se sabía que estaba en ella."""
+    todos = [str(uno.get("nombre") or "") for clase in ("personajes", "ausentes") for uno in fichas_de(plan, clase)]
+    dicho = json.dumps(plan, ensure_ascii=False)
+    for nombre in todos:
+        corto = de_pila(nombre)
+        if corto and corto != nombre and corto not in todos and [*map(de_pila, todos)].count(corto) == 1:
+            dicho = dicho.replace(json.dumps(nombre, ensure_ascii=False)[1:-1], corto)
     return json.loads(dicho)
 
 

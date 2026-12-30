@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
+import re
 from typing import NamedTuple
 
 from ghostwriter.catalogo.piezas import PULIR, REESCRIBIR
 from ghostwriter.escritor import arreglos, retoques, vecinas
 from ghostwriter.lenguaje import instrucciones
+from ghostwriter.revision import imagenes
+from ghostwriter.textos import parentesco
 
 IMAGENES_DE_UNA_VEZ = 4
+LO_LLAMA_LO = re.compile(
+    r"\b[Ll][oa]s? \w+(?:ó|aba|ía|jo|zo|so|vo)\b|\w(?:ndo|r)l[oa]s?\b"
+)  # «lo dobló», «al doblarlo»
 
 
 class Problema(NamedTuple):
@@ -23,12 +29,19 @@ class Problema(NamedTuple):
 class Corrector:
     """El de una parte: `genero`, con lo que se pide en ella, y `palabras`, las que tiene que tener."""
 
-    def __init__(self, modelo, palabras, oficio, genero):
+    def __init__(self, modelo, palabras, oficio, genero, historia=None):
         self.modelo, self.palabras, self.oficio, self.genero = modelo, palabras, oficio, genero
+        self.historia = historia  # para que las cosas y la familia de cada uno se llamen como en ella
 
     def escribir(self, mensajes, semilla):
-        prosa = self.modelo.prosa(mensajes, self.palabras, semilla)
-        return retoques.dialogo_aparte(prosa) if self.genero and self.genero.cuenta else prosa
+        return self._acabada(self.modelo.prosa(mensajes, self.palabras, semilla))
+
+    def _acabada(self, prosa):
+        """Lo que se arregla sin volver a escribir."""
+        if not (self.genero and self.genero.cuenta):
+            return prosa
+        prosa = retoques.dialogo_aparte(prosa)
+        return parentesco.con_su_nombre(prosa, self.historia, self.modelo.habla_de) if self.historia else prosa
 
     def arreglar(self, mensajes, prosa, problemas, semilla):
         """(texto nuevo, cómo): frase a frase si todo lo que hay que arreglar tiene su sitio en el texto (así no se
@@ -83,11 +96,17 @@ class Corrector:
                 cambios[indice] = nueva
         cambios = vecinas.sin_pisar(prosa, cambios)
         cambios = {n: nueva for n, nueva in cambios.items() if not (nueva and self._la_estropea(frases[n], nueva))}
-        return retoques.sin_ecos(retoques.sustituir(prosa, cambios)) if cambios else ""
+        return self._acabada(retoques.sin_ecos(retoques.sustituir(prosa, cambios))) if cambios else ""
 
     def _la_estropea(self, frase, nueva):
-        """Para no repetir una palabra, el modelo pone otra que no toca: de «se alejaba», «observó el lomo del hombre». Mejor la que había."""
-        return self.genero.cuenta and self.modelo.suena_raro(nueva) and not self.modelo.suena_raro(frase)
+        """Para no repetir una palabra, el modelo pone otra que no toca: de «se alejaba», «observó el lomo del hombre». Mejor la que había. Y
+        el papel de la venta no puede ser luego «el recibo» y «el título de propiedad»: el lector cree que hay tres."""
+        if not self.genero.cuenta:
+            return False
+        cosas = [cosa for cosa in (self.historia.objetos if self.historia else ()) if imagenes.sale_en(cosa, frase)]
+        if any(not imagenes.sale_en(cosa, nueva) and not LO_LLAMA_LO.search(nueva) for cosa in cosas):
+            return True
+        return self.modelo.suena_raro(nueva) and not self.modelo.suena_raro(frase)
 
     def reescribir(self, mensajes, prosa, problemas, semilla):
         lista = "\n".join(

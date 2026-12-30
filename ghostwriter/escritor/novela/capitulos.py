@@ -58,7 +58,7 @@ def trazar(plan, idea, toca, sistema, modelo, semilla, siempre_el=False):
     sabe en cada una. `siempre_el`: si el protagonista está en todas."""
     capitulos, libro, hechos = [], contar_el_libro(plan, idea), []  # `hechos`: los pasos de los capítulos de antes
     cuantos, pasos = reparto(idea.escenas)
-    sitios = Sitios(plan, modelo)
+    sitios = Sitios(plan, modelo, libro)
     for n in range(cuantos):
         ausente = None if siempre_el else (n + 1) % 2  # cuál de sus pasos se hace sin él: el segundo, o el primero
         forma = _forma(plan, _donde_puede_ser(plan, capitulos, cuantos, pasos), ausente, toca[n * pasos :])

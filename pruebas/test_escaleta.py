@@ -208,7 +208,8 @@ def test_solo_se_pregunta_por_las_cosas_que_salen():
         return {objeto: dentro["enum"] for objeto, dentro in forma.items()}
 
     assert puede("Irene da una respuesta exacta y nombra la libreta.", "Irene", "Damián") == {}
-    assert puede("Irene lee el acta.", "Irene", "Damián") == {"acta": [IGUAL, AQUI, "Irene", "Damián"]}
+    assert puede("Irene lee el acta.", "Irene", "Damián") == {"acta": [IGUAL, AQUI, "Irene"]}
+    assert puede("Irene coge el acta.", "Irene", "Damián") == {"acta": [IGUAL, AQUI, "Irene", "Damián"]}
     assert puede("Damián echa el acta a la hoguera.", "Damián") == {"acta": [IGUAL, AQUI, "Damián", ROTO]}
 
 
@@ -637,6 +638,82 @@ def test_la_escena_dice_lo_que_se_tiene_que_saber_en_ella():
     [escena] = escaleta.las_de(_capitulo(("Casa", "Uno.")))
     assert escena["que_pasa"] == cuenta
     assert "se tiene que saber esto, y cómo se sabe: ¿Quién? La escribió Damián." in modelo.pedidos[1][0][1]["content"]
+
+
+def test_cada_uno_se_llama_por_su_nombre_de_pila():
+    """De «Don Julián» se quedaba con «Don», y de «Mateo 'El Mudo'» no se sabía que estaba en la escena."""
+    plan = {
+        "personajes": [{"nombre": "Amparo"}, {"nombre": "Mateo 'El Mudo'"}, {"nombre": "Don Hilario"}],
+        "ausentes": [{"nombre": "Ana Ruiz"}, {"nombre": "Ana Soler"}],
+        "objetos": [{"clave": "libreta", "lo_tiene": "Mateo 'El Mudo'"}],
+    }
+    nuevo = armazon.con_nombre_de_pila(plan)
+    assert [uno["nombre"] for uno in nuevo["personajes"]] == ["Amparo", "Mateo", "Hilario"]
+    assert [uno["nombre"] for uno in nuevo["ausentes"]] == ["Ana Ruiz", "Ana Soler"]  # si no, serían la misma
+    assert nuevo["objetos"][0]["lo_tiene"] == "Mateo"
+    papel = {"personajes": [{"nombre": "Patrón", "nace": 1890}], "ausentes": []}
+    con = lambda dicho: armazon.bautizar(papel, SimpleNamespace(datos=lambda *_: {"Patrón": dicho}))
+    assert (
+        con("Don Julián")["personajes"][0]["nombre"] == "Julián" and con("Don")["personajes"][0]["nombre"] == "Patrón"
+    )
+
+
+def test_lo_que_se_ha_visto_en_una_escena_no_cambio_de_manos_antes():
+    """Nicanor se llevaba el papel en la 18, y para que Mateo lo tuviera en la 20 se apuntaba que se lo había dado en la 15."""
+    cosas = Cosas({"objetos": [{"clave": "papel", "lo_tiene": "Nicanor"}]})
+    escenas = [
+        {"lugar": "Puerto", "presentes": ["Nicanor", "Mateo"], "que_pasa": "Nicanor paga a Mateo.", "objetos": []},
+        {"lugar": "Cabina", "presentes": ["Nicanor"], "que_pasa": "Nicanor guarda el papel.", "objetos": []},
+    ]
+    quema = {"lugar": "Casa", "presentes": ["Mateo"], "que_pasa": "Mateo quema el papel."}
+    assert cosas.quien_la_trajo("papel", quema, escenas) == (0, "Mateo")
+    cosas.mover({**escenas[1], "al_acabar": {"papel": IGUAL}}, 1)
+    assert cosas.quien_la_trajo("papel", quema, escenas) is None
+
+
+def test_si_nadie_la_da_ni_la_coge_la_cosa_sigue_donde_estaba():
+    """Amparo ponía el papel en la mesa, y al acabar lo tenía uno que solo miraba desde la pared."""
+    cosas = Cosas({"objetos": [{"clave": "papel", "lo_tiene": "Amparo"}]})
+    escena = {
+        "lugar": "Cabina",
+        "presentes": ["Amparo", "Mateo"],
+        "que_pasa": "Amparo pone el papel en la mesa. Mateo mira.",
+    }
+    assert cosas.forma(escena)["papel"]["enum"] == [IGUAL, AQUI, "Amparo"]
+    se_lo_da = {**escena, "que_pasa": "Amparo saca el papel. Mateo se lo guarda."}
+    assert cosas.forma(se_lo_da)["papel"]["enum"] == [IGUAL, AQUI, "Amparo", "Mateo"]
+
+
+def test_la_oficina_de_la_cooperativa_no_es_la_del_cine():
+    preguntado = []
+    modelo = SimpleNamespace(
+        pasa_en=lambda *_: True, esta_en=lambda dicho, *_: preguntado.append(dicho) or "cooperativa" not in dicho
+    )
+    sitios = Sitios({"lugares": [{"nombre": "Variedades"}, {"nombre": "Oficina", "dentro_de": "Variedades"}]}, modelo)
+    assert not sitios.cabe("Amparo entra en la oficina de la cooperativa.", "Oficina")
+    assert sitios.cabe("Amparo entra en la oficina de su tío.", "Oficina") and sitios.cabe("Amparo entra.", "Oficina")
+    assert preguntado == ["la oficina de la cooperativa", "la oficina de su tio"]
+
+
+def test_nadie_coge_lo_que_tiene_quien_no_esta():
+    """El modelo daba por bueno que Nicanor se guardara la copia que llevaba Amparo."""
+    cosas = Cosas({"objetos": [{"clave": "copia", "lo_tiene": "Amparo"}]})
+    solo = {"lugar": "Casa", "presentes": ["Nicanor"], "que_pasa": "Nicanor guarda la copia en su saco."}
+    assert cosas.la_coge_sin_estar("copia", solo)
+    assert not cosas.la_coge_sin_estar(
+        "copia", {**solo, "que_pasa": "Nicanor habla de la copia con el guardia del saco."}
+    )
+    assert not cosas.la_coge_sin_estar(
+        "copia", {**solo, "que_pasa": "Nicanor encuentra el sobre roto, pero la copia no está."}
+    )
+    assert not cosas.la_coge_sin_estar("copia", {**solo, "presentes": ["Nicanor", "Amparo"]})
+
+
+def test_lo_que_ensena_su_dueno_no_se_pregunta():
+    cosas = Cosas({"objetos": [{"clave": "cuaderno", "lo_tiene": "Amparo"}]})
+    escena = {"lugar": "Cabina", "presentes": ["Amparo", "Nicanor"], "que_pasa": "Amparo pone en la mesa el cuaderno."}
+    assert not [*cosas.sospechosas(escena)]
+    assert [*cosas.sospechosas({**escena, "que_pasa": "Nicanor pone en la mesa el cuaderno."})]
 
 
 def test_quien_ya_ha_muerto_no_sale():

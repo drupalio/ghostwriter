@@ -1,14 +1,21 @@
 """Que cada cosa se sepa en su escena: ni antes, ni sin decirla.
 
+En el plan:
+
 Se decide antes de escribir los capítulos (`lo_que_toca`), pero al contar un paso el modelo se adelanta, y en la tercera ya se veía quién no
 estaba en la mina; o se lo calla, y se respondía «¿quién fue?» con Mateo negándose a soltar una libreta. Se arregla aquí, en el paso: a su
 escena, por mucho que se le insista, cuenta lo que dice el paso.
+
+Y al escribir cada escena, a la idea del autor se le quita lo que en ella no se sabe todavía (`la_idea`).
 """
 
 from __future__ import annotations
 
+from ghostwriter.escritor import encargo
 from ghostwriter.escritor.novela.nombres import fichas_de
 from ghostwriter.ia.esquemas import TXT, obj
+from ghostwriter.manuscrito import prosa
+from ghostwriter.textos import guion
 
 CALLALO = """Corriges el plan de un libro. En uno de sus pasos se cuenta algo que el lector todavía no puede saber. Vuelve a contar el paso, en una
 o dos frases y en presente, con la misma persona y en el mismo lugar, pero sin que eso se sepa ni se insinúe: que haga algo que la acerque a
@@ -37,6 +44,28 @@ def poner_a_su_tiempo(plan, pasos, toca, modelo):
         for dicho in de_cada_una[n]:
             if not modelo.deja_dicho(paso["que"], dicho):
                 paso["que"] = f"{paso['que'].rstrip()} Y aquí se sabe esto: {dicho}"
+
+
+def lo_que_ignoran(historia, escena):
+    """{quién: lo que descubre, o le cuentan, en una escena de después}, de los que están en esta."""
+    orden, estan, salida = list(historia.escenas), guion.presentes(historia.escenas[escena]), {}
+    for otra in orden[orden.index(escena) + 1 :]:
+        for piezas, _ in historia.escenas[otra].debe:
+            quien = {"descubre": piezas[1:2], "revela": piezas[4:5]}.get(piezas[0])
+            if quien and quien[0] in estan and piezas[2] in historia.secretos:
+                salida.setdefault(quien[0], []).append(historia.secretos[piezas[2]])
+    return salida
+
+
+def la_idea(historia, ghost, escena, modelo):
+    """La del autor, sin las frases que cuentan lo que alguno de los que están no sabe todavía. Decía que en el rollo «se ve atracar a una
+    lancha», y Amparo recordaba esa imagen cinco escenas antes de proyectarlo. Si no queda ninguna, la idea entera."""
+    idea = encargo.comentarios(ghost).get("idea") or ""
+    secretos = {secreto for suyos in lo_que_ignoran(historia, escena).values() for secreto in suyos}
+    quedan = [
+        frase for frase in prosa.frases(idea) if not any(modelo.delata(frase, secreto) for secreto in sorted(secretos))
+    ]
+    return " ".join(quedan) or idea
 
 
 def _sin_decir(que, paso, modelo):

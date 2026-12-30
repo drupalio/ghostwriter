@@ -18,6 +18,7 @@ from ghostwriter.escritor.escritor import Escritor
 from ghostwriter.escritor.modelo import FRASES, Modelo
 from ghostwriter.escritor.planificador import Idea
 from ghostwriter.escritor.subrayado import ELEGIDAS
+from ghostwriter.fuentes import notas
 from ghostwriter.ia import ollama
 from ghostwriter.lenguaje import generos, lectura
 from ghostwriter.lenguaje.modelo import ErrorGhost
@@ -542,6 +543,25 @@ def test_dice_que_prueba_habria_que_citar(historia, monkeypatch):
     assert en_su_lugar("Los vecinos llevan años protestando en la plaza[[cita acta-1]].") == "no se sabe"
     assert en_su_lugar("Parece razonable gastar 40 millones en los barrios[[cita acta-1]].") == "no se sabe"
     assert en_su_lugar("El acta admite que «es mejor empezar por lo viejo»[[cita acta-1]].") == "no se sabe"
+
+
+def test_lo_que_se_pone_en_boca_de_alguien_no_se_arregla_quitando_la_cita(historia, monkeypatch):
+    """«El técnico municipal afirma que el trasvase es imprescindible» no lo había dicho: se quitó la cita, y ahí seguía, ya sin aviso."""
+    monkeypatch.setattr(segunda_opinion, "lo_apoya", lambda *_: 0.1)
+    monkeypatch.setattr(segunda_opinion, "da_un_hecho", lambda *_: 0.1)
+    dicha = historia.notas["acta-1"]._replace(quien="el técnico municipal, don Andrés Quiroga")
+    monkeypatch.setitem(historia.notas, "acta-1", dicha)
+    for quien, se_quita in (("El técnico municipal", False), ("Quiroga, don Andrés,", False), ("Mucha gente", True)):
+        escrito = f"{quien} cree que la obra es imprescindible[[cita acta-1]]."
+        (hallazgo,) = auditor_de_fuentes.auditar(escrito, historia)
+        assert ("en_su_lugar" in hallazgo) == se_quita
+
+
+def test_lo_que_alguien_pide_lo_dice_alguien():
+    """«Pide que se dé prioridad a esos barrios», de los vecinos, salía como «la recomendación técnica»."""
+    dichos = ("Pide que se dé prioridad a los barrios.", "Propone que se publique.", "Exigieron que se arregle.")
+    assert all(map(notas.solo_lo_dice_alguien, dichos))
+    assert not notas.solo_lo_dice_alguien("El servicio recomienda renovar 25 kilómetros.")
 
 
 def test_la_cita_se_cambia_o_se_quita(historia):

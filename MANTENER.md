@@ -188,24 +188,32 @@ cierra el libro lo dice `contar_el_final`. Lo que no puede salir mal no se le pi
 **Lo que tarda ese plan** son las escenas que hay que repetir: cada una son quince segundos. Por eso:
 - Un paso que no puede pasar en su lugar se arregla en el capítulo, antes de llegar a la escena ([en_su_sitio.py](ghostwriter/escritor/novela/en_su_sitio.py)).
 - Un paso que se adelanta, o que se calla lo que se tenía que saber en él, también ([a_su_tiempo.py](ghostwriter/escritor/novela/a_su_tiempo.py)).
+  Y al escribir, en cada escena se le quitan a la idea del autor las frases que cuentan lo que alguno de los que están no sabe todavía
+  (`la_idea`). Con la idea entera delante, de nada sirve pedirle que no lo diga.
 - La escena se pide en dos veces: qué pasa, y, cuando vale, lo demás. Lo que se comprueba de ella está en `_que_falla`, de lo más barato a lo
   más caro; si ninguna vale, se queda la que menos falla. Para mirar otra cosa, añade una función a esa lista. La que más importa es
   `_no_se_sabe`: que la escena donde se responde algo lo diga con todas las letras. `_no_estaba` mira que el protagonista no cuente con lo que
   pasó sin él; a los demás no se les pregunta, porque ya vivieron parte de la historia. Y `_acaba_al_reves`, que la última haga lo decidido.
 - Quién lleva cada objeto lo sabe [cosas.py](ghostwriter/escritor/novela/cosas.py). Si alguien saca del maletín la libreta que se quedó en la caseta y ha
   pasado por allí, no se le pide otra escena: se apunta que la cogió entonces. Lo que se dan sin ser de los objetos del plan se empieza a
-  seguir ahí mismo (`apuntar`).
+  seguir ahí mismo (`apuntar`). Si alguien coge lo que tiene quien no está, se pide otra escena sin preguntarle al modelo
+  (`la_coge_sin_estar`): le parecía bien.
 
 **Lo que responde cada pregunta del libro** se decide con ella, antes de los capítulos (`respuesta`), y queda en el `.ghost` como `# respuesta a
 culpable: …`. Solo la sabe quien escribe la escena que la responde. Y a quien sale en la idea lo describe la idea (`_dicho_de`, en `armazon.py`): el
 modelo, al resumirlo, le cambiaba el oficio.
 
 **Lo que se arregla del plan antes de los capítulos**, preguntando al modelo: quien ya ha muerto pasa a los ausentes (`_sin_los_muertos`, en
-`armazon.py`); el protagonista no empieza sabiendo lo que va a averiguar (`_sin_saberlo_ya`, en [repaso.py](ghostwriter/escritor/novela/repaso.py)); y las palabras que
+`armazon.py`); cada uno se queda con su nombre de pila, sin mote (`con_nombre_de_pila`);
+el protagonista no empieza sabiendo lo que va a averiguar (`_sin_saberlo_ya`, en [repaso.py](ghostwriter/escritor/novela/repaso.py)); y las palabras que
 no existen se cambian ([bien_escrito.py](ghostwriter/escritor/novela/bien_escrito.py)), porque lo que está mal ahí sale mal en todo el libro.
 
 **Lo que se adelanta y no se arregla puliendo** se quita (`_quitar_lo_adelantado`, en [escritor.py](ghostwriter/escritor/escritor.py)): solo unas pocas frases, y si con eso
 quedan menos hallazgos.
+
+**Lo que se arregla sin volver a escribir** está en `_acabada`, de [corrector.py](ghostwriter/escritor/corrector.py): cada réplica en su párrafo,
+y nadie llama «mi tío» al de otro ([parentesco.py](ghostwriter/textos/parentesco.py)). Y al pulir no entra una frase en la que un objeto pierda
+su nombre (`_la_estropea`): el papel de la venta acababa siendo «el recibo» y «el título de propiedad».
 
 **Una clase de escena nueva**: una línea en `SITUACIONES`, en [situaciones.py](ghostwriter/escritor/novela/situaciones.py), con la gente que pide. Lo que hace un
 capítulo en el libro está en `EN_MEDIO`, en `capitulos.py`; lo que ocurre alrededor de una escena, en `MIENTRAS`, en `escaleta.py`.

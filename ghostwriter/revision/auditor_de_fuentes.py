@@ -21,6 +21,7 @@ MAXIMO = 4  # frases sin fuente que se señalan en una sección
 LO_DICE = 0.75  # por encima, otra prueba sí dice eso, y se propone en lugar de la que hay
 SE_PARECEN = 4  # las notas que más se parecen a la frase: preguntar por todas sería tardar
 RAIZ = 5  # letras
+LE_NOMBRAN = 2  # palabras de quien lo dijo: «el técnico municipal», de «el técnico municipal, don Andrés Quiroga»
 # Donde empieza a decirse otra cosa
 PARTE = re.compile(r"[,;:]\s+|\s(?=(?:que|pues|porque|pero|y que|ya que|dado que|aunque|si)\s)")
 ENLACE = re.compile(r"^(?:(?:y|e|pero|que|pues|porque|ya|dado|aunque|si) )+")
@@ -64,12 +65,23 @@ def _que_no_apoyan(citadas, historia, modelo):
             continue
         hallazgo = {"tipo": "no lo apoya", "cita": frase}
         dicen = NO_LO_DICE.format(sintaxis.con_y(f"«{nota.texto}»" for nota in notas))
-        if otra := _la_que_lo_dice(suyo, notas, historia, modelo):
+        if _se_lo_atribuye(suyo, notas):
+            yield {**hallazgo, "motivo": dicen + AJUSTA}
+        elif otra := _la_que_lo_dice(suyo, notas, historia, modelo):
             yield {**hallazgo, "motivo": dicen + CITA_ESA.format(historia.notas[otra].texto), "en_su_lugar": [otra]}
         elif _es_una_opinion(suyo, modelo):
             yield {**hallazgo, "motivo": dicen + SIN_CITA, "en_su_lugar": []}
         else:
             yield {**hallazgo, "motivo": dicen + AJUSTA}
+
+
+def _se_lo_atribuye(suyo, notas):
+    """«El técnico afirma que el trasvase es imprescindible», y no lo ha dicho: sin la cita, o con otra, seguiría puesto en su boca."""
+    for nota in notas:
+        suyas = _raices(nota.quien or "")
+        if suyas and len(suyas & _raices(suyo)) >= min(LE_NOMBRAN, len(suyas)):
+            return True
+    return False
 
 
 def _la_apoyan(frase, suyo, notas, modelo):

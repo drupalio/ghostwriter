@@ -174,8 +174,8 @@ sin título, sin número de escena, sin notas, sin comentarios, sin separadores 
 EMPIEZA = (
     "en mitad de una acción, sin describir antes el sitio",
     "con alguien que ya está hablando",
-    "con una frase muy corta que diga qué ha cambiado",
-    "contando en dos o tres frases lo que ha pasado desde la escena anterior",
+    "con una cosa del sitio que hoy no está como siempre",
+    "contando en pasado, en dos o tres frases, qué ha hecho desde la escena anterior uno de los que están",
     "con algo que sale mal",
     "con un ruido o una voz de fuera",
     "con lo que alguien está a punto de hacer y no hace",

@@ -98,3 +98,12 @@ def test_las_palabras_que_salen_siempre():
     assert imagenes.de_siempre(prosas, HISTORIA) == ["nudillos", "madera"]  # ni los nombres ni los verbos
     assert imagenes.de_siempre({"1": prosas["1"], "2": prosas["2"]}, HISTORIA) == []
     assert imagenes.sin_las_de(["nudillos", "madera"], "Celso corta maderas para el fuego") == ["nudillos"]
+
+
+def test_el_papel_de_la_venta_se_llama_asi():
+    """Con dos palabras en medio se tomaba por una imagen gastada, y para no repetirla pasaba a ser «el recibo»."""
+    historia = lectura.leer('historia "El rollo"\nobjeto papel\n')
+    frases = ("Nicanor abrió el papel de la venta.", "Amparo miró el papel de la venta.", "El papel de la venta ardía.")
+    assert ("papel", "venta") not in imagenes.gastadas(dict(enumerate(frases)), historia)
+    en_la_mesa = ("Dejó el papel en la mesa.", "Puso el papel sobre la mesa.", "El papel seguía en la mesa.")
+    assert ("mesa", "papel") in imagenes.gastadas(dict(enumerate(en_la_mesa)), historia)

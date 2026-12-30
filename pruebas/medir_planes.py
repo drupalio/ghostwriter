@@ -190,6 +190,18 @@ VIVOS = [
     ("Matilde", "una maestra que ayuda a Amparo", CINE),
     ("Clara", "inspectora de policía", RELOJERO),
 ]
+ESE_SITIO = [
+    ("la oficina de su tío", "Variedades", CINE),
+    ("la oficina de Hilario", "Variedades", CINE),
+    ("la cabina de proyección", "Variedades", CINE),
+    ("la cabina de Chucho", "Variedades", CINE),
+]
+OTRO_SITIO = [
+    ("la oficina de la cooperativa", "Variedades", CINE),
+    ("el despacho de la cooperativa", "Variedades", CINE),
+    ("la cabina de la lancha", "Variedades", CINE),
+    ("la cabina de teléfonos", "Variedades", CINE),
+]
 LO_ESCONDE = [("Tomás", "Tomás mató a su socio", RELOJERO)]
 LO_AVERIGUA = [("Amparo", "Hilario filmó el atraque y calló", CINE), ("Clara", "Tomás mató a su socio", RELOJERO)]
 VENDER = "¿Venderá Amparo el cine o denunciará el robo? Denunciará el robo"
@@ -310,6 +322,16 @@ def medir_el_reparto(modelo):
     medir("lo averigua en el libro", lo_sabia(LO_AVERIGUA), lambda cuanto: cuanto < SEGURO)
 
 
+def medir_los_sitios(modelo):
+    """«La oficina de la cooperativa» no es la oficina del cine."""
+
+    def esta(casos):
+        return [(sitio, segunda_opinion.esta_en(sitio, lugar, idea, modelo)) for sitio, lugar, idea in casos]
+
+    medir("es ese sitio", esta(ESE_SITIO), lambda cuanto: cuanto >= SEGURO)
+    medir("es el de otro", esta(OTRO_SITIO), lambda cuanto: cuanto < SEGURO)
+
+
 def medir_el_final(modelo):
     def acaba(casos):
         final = segunda_opinion.acaba_como_se_decidio
@@ -350,6 +372,7 @@ if __name__ == "__main__":
     medir_lo_que_se_sabe(modelo)
     medir_lo_que_no_vio(modelo)
     medir_el_reparto(modelo)
+    medir_los_sitios(modelo)
     medir_el_final(modelo)
     medir_objetos(modelo)
     medir_parejas(modelo)

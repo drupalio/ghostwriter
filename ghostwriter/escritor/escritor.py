@@ -127,6 +127,8 @@ class Escritor:
     def _borrador(self, escena, anotado=""):
         ghost = self.ghost()
         historia, estado = lectura.leer(ghost), self.arnes.estado(self.proyecto, escena)
+        if self.oficio.idea:
+            estado = {**estado, "idea": self.oficio.idea(historia, ghost, escena, self.modelo)}
         genero = historia.genero.en(historia.escenas[escena])
         palabras = genero.configuracion().cuantas("palabras", self.palabras, PALABRAS)
         pedido = self.oficio.pedido(historia, ghost, escena, estado, palabras)
@@ -138,7 +140,7 @@ class Escritor:
             self.oficio.mostrar(historia, escena, anotado),
             encargo.anotar(historia, ghost, escena),
         )
-        corrector = Corrector(self.modelo, palabras, self.oficio, genero)
+        corrector = Corrector(self.modelo, palabras, self.oficio, genero, historia)
         return Borrador(escena, mensajes, prosa, anotaciones_del_plan, anotado, corrector)
 
     def escribir_escena(self, escena, semilla=0):

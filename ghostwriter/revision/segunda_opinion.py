@@ -290,6 +290,22 @@ def cabe_en_el_lugar(escena, lugar, quienes, lugares, modelo):
     return ollama.pesar(vueltas, 1)[0]
 
 
+def esta_en(sitio, lugar, libro, modelo):
+    """Probabilidad de que un sitio, tal como se nombra («la oficina de la cooperativa»), esté en un lugar del libro. Sin el libro delante no
+    sabía que Variedades es el cine, y le valía cualquiera."""
+    pregunta = f"¿{sitio[:1].upper()}{sitio[1:]} está en {lugar}?"
+    return ollama.pesar(
+        ollama.sondear(pregunta, f"EL LIBRO:\n{libro}", ["sí", "no: está en otro sitio"], modelo, SITUA), 1
+    )[0]
+
+
+def habla_de(dicho, quien, parrafo, modelo):
+    """Probabilidad de que «mi tío», en boca de alguien, sea un personaje del libro, y no el suyo."""
+    pregunta = f"¿Quién es ahí «{dicho.lower()}»?"
+    opciones = [f"{quien}, el del libro", "otra persona: un pariente de quien habla, que no sale en el libro"]
+    return ollama.pesar(ollama.sondear(pregunta, f"LO QUE SE DICE:\n{parrafo}", opciones, modelo, SITUA), 1)[0]
+
+
 def cada_uno_con_lo_suyo(escena, donde, modelo):
     """Probabilidad de que en una escena nadie enseñe, dé o use lo que tiene otro. `donde`: quién lleva cada cosa al empezar."""
     vueltas = ollama.sondear(
