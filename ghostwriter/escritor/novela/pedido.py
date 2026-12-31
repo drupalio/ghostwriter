@@ -8,10 +8,10 @@ import re
 from ghostwriter.escritor import encargo
 from ghostwriter.escritor.novela.a_su_tiempo import lo_que_ignoran
 from ghostwriter.escritor.novela.entonces import anos_de, que_edad
-from ghostwriter.escritor.novela.textos import ACABA, CIERRA, EMPIEZA
+from ghostwriter.escritor.novela.textos import ACABA, CIERRA, EMPIEZA, POCO_CUERPO
 from ghostwriter.lenguaje import fechas, horas
 from ghostwriter.manuscrito import prosa
-from ghostwriter.revision import imagenes
+from ghostwriter.revision import continuidad, imagenes
 from ghostwriter.textos import objetos
 
 UN_PLAZO = 60  # días: con más, ya nadie lleva la cuenta
@@ -37,6 +37,11 @@ def pedido(historia, ghost, escena, estado, palabras):
     lineas += _personajes(historia, describe, gente, anos_de(apuntes.get("cuando"))[:1])
     lineas += _lo_fijo(historia)
     lineas += _hasta_ahora(historia, ghost, escena)
+    de_que_va = f"{apuntes.get('que_pasa')} {' '.join(tiene_que_contar)}"
+    lineas += _lista(
+        "Lo que ya está hecho en el texto. No lo deshagas ni lo cuentes como si pasara ahora:",
+        continuidad.recordar(estado.get("ya_hecho") or {}, de_que_va, historia.personajes),
+    )
     lineas += ["", _cual_es(historia, escena)]
     if apuntes.get("cuando"):
         lineas.append(f"Cuándo: {_cuando(apuntes['cuando'])}.{_cuanto_ha_pasado(historia, ghost, apuntes['cuando'])}")
@@ -78,6 +83,7 @@ def pedido(historia, ghost, escena, estado, palabras):
         lineas += _no_sigue(historia, anterior.get("escena"), lugar)
     lineas += ["", *_aun_no_saben(historia, escena), *_como_empieza(historia, escena)]
     lineas += [f"Escribe la escena entera, de unas {palabras} palabras."]
+    lineas += [] if historia.genero.se_representa else [POCO_CUERPO]  # en un guion, lo que se ve es lo que hay
     return "\n".join(lineas)
 
 

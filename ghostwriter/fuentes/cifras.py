@@ -8,7 +8,7 @@ from typing import NamedTuple
 CIFRA = re.compile(r"(?<![\w.,])(?<![^\W\d_]-)\d+(?:[.,\u00a0\u202f ]\d{3})*(?:[.,]\d+)?(?![\w])")
 UNIDAD = re.compile(
     r"\s*(?:%|‰|€|\$|°|por\s+ciento|por\s+mil\b|mil(?:es)?\b|millon|billon|millón|billón|euros?\b|dólar|pesos?\b|[kcm]?m[²³23]?\b"
-    r"|km|kg|hect|litros?\b|toneladas?\b|horas?\b|años?\b|meses\b|días?\b|veces\b|personas?\b|habitantes?\b)",
+    r"|km|kg|hect|(?:kiló|centí|milí)?metros?\b|kilos?\b|litros?\b|toneladas?\b|minutos?\b|horas?\b|semanas?\b|años?\b|meses\b|días?\b|veces\b|personas?\b|habitantes?\b)",
     re.IGNORECASE,
 )
 MES = re.compile(

@@ -1,16 +1,14 @@
-"""Leer los documentos del autor: Word, PDF y texto. Todo en este equipo, sin instalar nada más."""
+"""Leer los documentos del autor: Word, PDF y texto. Todo en este equipo."""
 
 from __future__ import annotations
 
 import functools
 import platform
 import re
-import shutil
 import subprocess
 from pathlib import Path
 from typing import NamedTuple
 
-from ghostwriter import sistema
 from ghostwriter.lenguaje.modelo import ErrorGhost
 from ghostwriter.manuscrito import leer_word
 
@@ -71,7 +69,7 @@ def _de_texto(ruta):
     raise AssertionError("latin-1 lo lee todo")
 
 
-# PDF: lo lee el propio Mac; en otro sistema, pdftotext si está instalado
+# PDF: lo lee el propio Mac; en otro sistema, pypdf (requirements.txt)
 
 DE_MAC = """ObjC.import("PDFKit");
 function run([ruta]) {
@@ -84,26 +82,35 @@ function run([ruta]) {
 
 
 def _de_pdf(ruta):
-    if platform.system() == "Darwin":
-        orden = ["/usr/bin/osascript", "-l", "JavaScript", "-e", DE_MAC, str(ruta)]
-    elif shutil.which("pdftotext"):
-        orden = ["pdftotext", "-enc", "UTF-8", str(ruta), "-"]
-    else:
-        raise ErrorGhost(
-            f"para leer {ruta.name} hace falta el programa pdftotext (poppler); si no, guárdalo como Word o texto"
-        )
     try:
-        hecho = subprocess.run(orden, capture_output=True, timeout=ESPERA, check=True, **sistema.SIN_VENTANA)
-    except (subprocess.SubprocessError, OSError):
+        leido = _con_el_mac(ruta) if platform.system() == "Darwin" else _con_pypdf(ruta)
+    except ImportError:
+        raise ErrorGhost("para leer un PDF falta un paquete: python -m pip install -r requirements.txt") from None
+    except Exception:  # un PDF roto falla de cualquier manera
         raise ErrorGhost(f"no puedo leer {ruta.name}: ¿es un PDF y se abre sin contraseña?") from None
-    leido = hecho.stdout.decode("utf-8", "replace")
-    return Documento(_sin_cortes(leido.rstrip("\n").removesuffix(PAGINA)), con_paginas=True)
+    return Documento(_sin_cortes(leido), con_paginas=True)
+
+
+def _con_el_mac(ruta):
+    orden = ["/usr/bin/osascript", "-l", "JavaScript", "-e", DE_MAC, str(ruta)]
+    hecho = subprocess.run(orden, capture_output=True, timeout=ESPERA, check=True)
+    return hecho.stdout.decode("utf-8", "replace").rstrip("\n")
+
+
+def _con_pypdf(ruta):
+    import pypdf  # en un Mac no está: no le hace falta
+
+    return PAGINA.join(pagina.extract_text() for pagina in pypdf.PdfReader(ruta).pages)
+
+
+# «modiﬁcar»: la imprenta junta algunas letras en una sola, y así no se encuentran al buscarlas
+LETRAS_PEGADAS = str.maketrans({"ﬀ": "ff", "ﬁ": "fi", "ﬂ": "fl", "ﬃ": "ffi", "ﬄ": "ffl"})
 
 
 def _sin_cortes(texto):
     """Un PDF parte las palabras al final de la línea y corta los párrafos donde acaba el papel."""
-    texto = texto.replace("\r\n", "\n").replace("\r", "\n")
-    texto = re.sub(r"(?<=[^\W\d_])[-\u00ad]\n(?=[^\W\d_])", "", texto)
+    texto = texto.replace("\r\n", "\n").replace("\r", "\n").translate(LETRAS_PEGADAS)
+    texto = re.sub(r"(?<=[^\W\d_])[-\u00ad\u2010]\n(?=[^\W\d_])", "", texto)
     return re.sub(r"(?<=[^\s.:;?!])\n(?=[a-záéíóúüñ(«\d])", " ", texto)
 
 

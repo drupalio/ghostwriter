@@ -32,6 +32,10 @@ class SinIA(ErrorGhost):
     """Ollama no contesta: no tiene sentido seguir."""
 
 
+class FaltaIA(ErrorGhost):
+    """No está Ollama, o no está el modelo. La app ofrece prepararlo (taller/modelos.py)."""
+
+
 class Cortada(ErrorGhost):
     """La IA se enrolló y no terminó: se salta lo que fuera y se sigue."""
 
@@ -124,7 +128,7 @@ def instalados():
         with RED.open(URL.replace("/api/chat", "/api/tags"), timeout=3) as r:
             return {m["name"] for m in json.load(r).get("models", [])}
     except (OSError, ValueError):
-        raise ErrorGhost("La IA no está disponible: abre Ollama (ollama.com) y vuelve a intentarlo.") from None
+        raise FaltaIA("La IA no está disponible: abre Ollama (ollama.com) y vuelve a intentarlo.") from None
 
 
 def los_que_escriben():
@@ -145,7 +149,33 @@ def comprobar_ia(modelo):
     """Antes de una lectura larga: ¿está Ollama abierto y tiene el modelo?"""
     nombres = instalados()
     if modelo not in nombres and f"{modelo}:latest" not in nombres:
-        raise ErrorGhost(f"Falta el modelo de IA. Abre la Terminal y escribe: ollama pull {modelo}")
+        raise FaltaIA(f"Falta el modelo de IA. Abre la Terminal y escribe: ollama pull {modelo}")
+
+
+def descargar(modelo, avance, sigue=lambda: True):
+    """Le pide a Ollama que baje un modelo; de aquí solo sale su nombre. `avance(bajado, total)`, en bytes. Contesta False
+    si `sigue()` dice que se pare: lo bajado se queda, y la próxima vez continúa por ahí."""
+    cuerpo = json.dumps({"model": modelo, "stream": True}).encode()
+    peticion = urllib.request.Request(
+        URL.replace("/api/chat", "/api/pull"), cuerpo, {"Content-Type": "application/json"}
+    )
+    trozos = {}  # un modelo viene en varios: {cuál: (bajado, total)}
+    try:
+        with RED.open(peticion, timeout=PACIENCIA) as respuesta:
+            for linea in respuesta:
+                dice = json.loads(linea)
+                if dice.get("error"):
+                    raise ErrorGhost(f"Ollama no ha podido descargarlo: {dice['error']}")
+                if dice.get("status") == "success":
+                    return True
+                if dice.get("total"):
+                    trozos[dice.get("digest")] = (dice.get("completed", 0), dice["total"])
+                    avance(*(sum(cuanto) for cuanto in zip(*trozos.values())))
+                if not sigue():
+                    return False
+    except (OSError, ValueError):
+        pass
+    raise ErrorGhost("La descarga se ha cortado. Vuelve a pulsar «Descargar»: sigue por donde iba.")
 
 
 def pedir(instrucciones, texto, esquema, modelo, pensar=False):

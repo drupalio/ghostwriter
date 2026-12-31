@@ -29,6 +29,7 @@ import * as exportar from './historia/exportar.js';
 import * as nueva from './historia/nueva.js';
 import * as tareas from './historia/tareas.js';
 import * as grafo from './navegar/navegar.js';
+import * as modelos from './ia/modelos.js';
 import * as preguntas from './navegar/preguntas.js';
 import * as nuevaSaga from './saga/nueva.js';
 import * as senales from './saga/senales.js';
@@ -86,6 +87,7 @@ const CON_BOTONES = [
   nueva,
   nuevaSaga,
   tareas,
+  modelos,
   senales,
   teclado,
   versiones,

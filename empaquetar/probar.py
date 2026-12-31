@@ -3,7 +3,8 @@
     python empaquetar/probar.py [programa]
 
 Sin programa, prueba el que ha dejado construir.sh. «Las horas de Valdemora» lleva una contradicción a propósito (Clara
-está en dos sitios a la vez): si la app la encuentra, Z3 va dentro; si `validar` la demuestra, también Lean.
+está en dos sitios a la vez): si la app la encuentra, Z3 va dentro; si `validar` la demuestra, también Lean. Y si lee un PDF,
+también lo que lo lee.
 """
 
 import json
@@ -22,6 +23,20 @@ CONSTRUIDO = {
     "darwin": APP / "Ghostwriter.app" / "Contents" / "MacOS" / "Ghostwriter",
     "win32": APP / "Ghostwriter" / "Ghostwriter.exe",
 }
+ENSAYO = 'genero ensayo\nhistoria "El agua"\nfuente Informe "informe.pdf"\n'
+PDF = b"""%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Count 1 /Kids [4 0 R] >> endobj
+3 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+4 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 400 400] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >> endobj
+5 0 obj << /Length 50 >> stream
+BT /F1 12 Tf 50 300 Td (Se pierde un tercio) Tj ET
+endstream endobj
+trailer << /Size 6 /Root 1 0 R >>
+startxref
+0
+%%EOF
+"""
 BUENA = 'personaje Ana\nlugar Puerto\nescena 1 "uno"\n  en Puerto\n  presentes Ana\n'
 
 
@@ -43,7 +58,7 @@ def main():
         ]
         app = subprocess.Popen(orden, env=entorno, cwd=raiz)
         try:
-            mirar_la_pagina(app, puerto)
+            mirar_la_pagina(app, puerto, textos)
             segunda = subprocess.run(orden, env=entorno, cwd=raiz, timeout=60)
             comprobar(segunda.returncode == 0 and app.poll() is None, "abrirla dos veces no arranca dos")
         finally:
@@ -61,7 +76,7 @@ def main():
     print("Todo bien.")
 
 
-def mirar_la_pagina(app, puerto):
+def mirar_la_pagina(app, puerto, textos):
     pide = lambda sitio: urllib.request.urlopen(f"http://127.0.0.1:{puerto}{sitio}", timeout=60).read()
     for _ in range(120):
         try:
@@ -75,6 +90,9 @@ def mirar_la_pagina(app, puerto):
     comprobar("valdemora.ghost" in json.loads(pide("/api/archivos"))["historias"], "la primera vez deja el ejemplo")
     avisos = json.dumps(json.loads(pide("/api/historia?archivo=valdemora.ghost"))["avisos"], ensure_ascii=False)
     comprobar("no puede estar en Estación" in avisos, "Z3 encuentra la contradicción del ejemplo")
+    (textos / "informe.pdf").write_bytes(PDF)
+    (textos / "ensayo.ghost").write_text(ENSAYO, encoding="utf-8")
+    comprobar("Se pierde un tercio" in pide("/api/fuente?archivo=ensayo.ghost&fuente=Informe").decode(), "lee un PDF")
 
 
 def libre():

@@ -35,8 +35,8 @@ SE_NOTA = Regla(
     (FRASEAR, CRITICAR),
     falta=(
         "dice en vez de mostrar",
-        "el narrador nombra una emoción o un rasgo («estaba furiosa», «era muy generoso») donde bastaría un gesto, una "
-        "acción o un detalle.",
+        "el narrador nombra una emoción o un rasgo («estaba furiosa», «era muy generoso») donde bastaría una "
+        "acción, un detalle o una respuesta.",
     ),
 )
 
@@ -44,7 +44,7 @@ SE_NOTA = Regla(
 
 EN_ESCENA = Regla(
     "en-escena",
-    "Cuenta en escena, con gestos, objetos y diálogo, todo lo que pide «Tiene que quedar contado», con claridad: si "
+    "Cuenta en escena, con lo que hace cada uno, con objetos y con diálogo, todo lo que pide «Tiene que quedar contado», con claridad: si "
     "alguien revela un secreto, que lo diga; si alguien coge un objeto, que se vea.",
     obliga=True,
 )

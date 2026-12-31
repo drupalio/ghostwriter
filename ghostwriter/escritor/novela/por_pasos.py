@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from ghostwriter.catalogo.piezas import PLANEAR
-from ghostwriter.escritor.novela.armazon import cerrar
+from ghostwriter.escritor.novela.armazon import cerrar, cuando_empieza
 from ghostwriter.escritor.novela.asiento import asentar
-from ghostwriter.escritor.novela.bien_escrito import corregir
+from ghostwriter.escritor.novela.bien_escrito import escribir_bien
 from ghostwriter.escritor.novela.capitulos import TRAZA, contar_el_libro, lo_que_toca, trazar
 from ghostwriter.escritor.novela.escaleta import CADA_UNA, Escaleta
 from ghostwriter.escritor.novela.nombres import fichas_de
 from ghostwriter.escritor.novela.repaso import repasar
 from ghostwriter.escritor.novela.textos import QUIEN, reparto
 from ghostwriter.lenguaje.instrucciones import HUECO, con_reglas
+from ghostwriter.textos.hace_anos import con_su_ano
 
 YO = "primera persona"
 
@@ -21,7 +24,8 @@ def desarrollar(
 ):
     """`esquema`: el del plan de su oficio. `de_mas`: lo que hay que saber además para planear cada escena. `se_parte`: si no,
     las escenas van todas juntas, que un relato no tiene capítulos."""
-    armazon = corregir(cerrar(armazon, idea, modelo), idea.entera, modelo)
+    idea = replace(idea, texto=con_su_ano(idea.texto, cuando_empieza(armazon)))
+    armazon = escribir_bien(cerrar(armazon, idea, modelo), idea, modelo)
     plan = repasar(asentar(armazon, idea), idea, modelo)
     toca = lo_que_toca(plan, *reparto(idea.escenas))
     decir("  Los capítulos…")

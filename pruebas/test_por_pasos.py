@@ -18,7 +18,7 @@ from ghostwriter.escritor.por_pasos import PorPasos
 from ghostwriter.ia import ollama
 from ghostwriter.lenguaje import lectura
 from ghostwriter.lenguaje.modelo import ErrorGhost
-from ghostwriter.revision import segunda_opinion
+from ghostwriter.revision import misterios, segunda_opinion
 from ghostwriter.revision.cuaderno import Cuaderno
 from ghostwriter.taller.taller import Taller
 
@@ -431,6 +431,9 @@ def test_si_el_modelo_se_queda_en_bucle_es_una_respuesta_a_medias(monkeypatch):
 def test_el_autor_elige_quien_escribe(banco, monkeypatch):
     monkeypatch.setattr(segunda_opinion, "cabe_en", lambda *_: 1.0)
     monkeypatch.setattr(segunda_opinion, "lo_cuenta", lambda *_: 0.0)
+    monkeypatch.setattr(segunda_opinion, "esta_bien_escrita", lambda *_: 1.0)
+    monkeypatch.setattr(segunda_opinion, "se_contradice", lambda *_: 0.0)
+    monkeypatch.setattr(misterios, "buscar", lambda *_: [])
     monkeypatch.setattr(ollama, "instalados", lambda: {BUENO, RAPIDO})
     vista = banco.pide("ajustar")
     assert [uno["modelo"] for uno in vista["escriben"] if uno["este"]] == [BUENO]

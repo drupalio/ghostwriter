@@ -21,6 +21,7 @@ from ghostwriter.taller.historial import Historial
 from ghostwriter.taller.historias import Historias
 from ghostwriter.taller.ideas import Ideas
 from ghostwriter.taller.lecturas import Lecturas
+from ghostwriter.taller.modelos import Modelos
 from ghostwriter.taller.pantalla_saga import PantallaSaga
 from ghostwriter.taller.preguntas import Preguntas
 from ghostwriter.taller.revisiones import Revisiones
@@ -49,6 +50,7 @@ class Taller:
         self.word = Word(self.carpeta, self.historial, self.turno)
         self.versionado = Versionado(self.carpeta, self.historial, self.biblioteca, self.word, self.versiones)
         self.tareas = Tareas()
+        self.modelos = Modelos()
         self.encargos = Encargos(self.tareas)
         self.lecturas = Lecturas(self.carpeta, self.historial, self.biblioteca, self.tareas, self.turno)
         self.ideas = Ideas(self.carpeta, self.biblioteca, self.tareas, self.turno)
@@ -87,8 +89,8 @@ class Taller:
         self.historial.despues_de_guardar += [self.senales.avisar_a_los_demas, self.versionado.tras_guardar]
 
     def ocupado(self):
-        """Si la IA está trabajando en algo."""
-        return self.tareas.leyendo or self.preguntas.pensando
+        """Si la IA está trabajando en algo, o se está descargando."""
+        return self.tareas.leyendo or self.preguntas.pensando or self.modelos.bajando
 
     def archivos(self):
         propios = lambda final: [

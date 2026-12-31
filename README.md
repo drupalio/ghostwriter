@@ -34,24 +34,22 @@ En un Mac hace falta macOS 13 o posterior. Para un Linux con chip ARM están los
   segundos en abrirse.
 - **Windows:** en «Windows protegió su PC», pulsa **Más información → Ejecutar de todas formas**.
 
-**3. Para la IA, instala [Ollama](https://ollama.com)**, que es gratis, y baja el modelo que lee y revisa (unos 5 GB). En la Terminal
-(en Windows, PowerShell):
-
-```bash
-ollama pull qwen3:8b
-```
-
-Si tienes 16 GB de memoria o más, baja también [el que escribe mejor](#con-qué-modelo-escribe) (unos 7 GB). Sin Ollama todo lo demás funciona, y
-la app avisa de qué falta si pulsas un botón de IA.
-
-**4. Ábrelo.** Ghostwriter sale en tu navegador, pero está en tu equipo: no hay ninguna web detrás. Tus textos se guardan en Documentos/Ghostwriter
+**3. Ábrelo.** Ghostwriter sale en tu navegador, pero está en tu equipo: no hay ninguna web detrás. Tus textos se guardan en Documentos/Ghostwriter
 (la primera vez trae el ejemplo «Las horas de Valdemora», y macOS pide permiso para usar Documentos).
+
+**4. Para la IA, abre Más ▾ → La IA de este equipo…** Dice qué falta y descarga los modelos, con su avance:
+
+- **Ollama**, el programa que la hace funcionar. Es gratis y se instala desde [su página](https://ollama.com).
+- **Qwen 3** (5,2 GB): lee, revisa y propone. Hace falta siempre.
+- **Gemma 4** (7,2 GB): [escribe mejor](#con-qué-modelo-escribe). Pide 16 GB de memoria.
+
+Esa ventana también se abre sola si pides algo a la IA y le falta alguna pieza. Sin Ollama, todo lo demás funciona.
 
 **5. Elige dónde copiar tus textos** fuera del equipo: **Más ▾ → Copia de seguridad…** ([Versiones y copias](#versiones-y-copias)). Hasta entonces,
 arriba sale «⚠ Sin copia».
 
 Las versiones y las copias usan git. En un Mac, Ghostwriter te ofrece instalarlo; en Windows se baja de [git-scm.com](https://git-scm.com). El `.deb` lo
-instala solo. Para leer un PDF en Windows o en otro Linux hace falta `pdftotext`; si no lo tienes, guárdalo como Word o texto.
+instala solo.
 
 El programa se cierra solo unos cinco minutos después de cerrar la página, salvo que la IA esté leyendo. Para actualizar, instala la versión nueva
 encima: tus textos no se tocan. Si algo falla, el detalle está en `Ghostwriter.log`: en un Mac, en `~/Library/Logs`; en Windows, en
@@ -135,11 +133,14 @@ avisos y lo que el libro aún debe. Si una escena no dice quién está, te propo
 en ella, con un botón para añadirlos; nombrar a alguien no siempre es que esté, así que decides tú.
 
 **Pulir la escena:** debajo, en el panel, lo que se puede mejorar en la prosa de esa escena. Sin IA, al momento:
-frases hechas, muletillas, palabras repetidas muy cerca, frases todas del mismo largo o que empiezan igual. Con el
-botón «Revisar con IA» (un minuto por escena, con el texto guardado) se añaden dos lectores: uno comprueba que lo
-anotado lo cuente de verdad el texto y que ningún secreto se cuente antes de tiempo, y otro marca lo que suena a máquina (decir en vez de mostrar, finales que
-resumen, relleno). Pulsar un hallazgo selecciona la frase; si es una decisión tuya, «Descartar…» pide el porqué y no
-vuelve a salir. Si reescribes la escena, la revisión con IA hay que repetirla.
+frases hechas, muletillas, palabras repetidas muy cerca, demasiados gestos (ojos, manos, mandíbulas), frases todas del
+mismo largo o que empiezan igual. Con el botón «Revisar con IA» (un minuto por escena, con el texto guardado) se
+añaden dos lectores: uno comprueba que lo anotado lo cuente de verdad el texto y que ningún secreto se cuente antes de
+tiempo, y otro marca lo que suena a máquina (decir en vez de mostrar, finales que resumen, relleno). Con Gemma 4 avisa
+también de lo que no sigue de una escena a otra (la llave que Nicanor ya había dado y vuelve a tener), de la pregunta
+que la escena tenía que contestar y no contesta, y del misterio que nada en el libro resuelve. Pulsar un hallazgo
+selecciona la frase; si es una decisión tuya, «Descartar…» pide el porqué y no vuelve a salir. Si reescribes la
+escena, la revisión con IA hay que repetirla.
 
 **Guardar:** se guarda solo al dejar de escribir y al cambiar de pestaña (también con Cmd+S). El botón dice
 «Guardado ✓» cuando no queda nada por guardar. Deshacer recuerda los cambios aunque cierres el programa. Si el archivo
@@ -178,11 +179,12 @@ en una que sigue un Word.
 
 En un Mac con chip de Apple y con Gemma 4, un plan corto tarda alrededor de un minuto; el de un libro de veinte escenas, unos
 veinte: piensa los capítulos y las escenas de uno en uno, y vas viendo por dónde va. Cada escena, entre tres y
-cuatro. Un libro de prueba de veinte escenas y 11.000 palabras salió entero en poco más de hora y media.
+cuatro. Un libro de prueba de veinte escenas y 7.600 palabras salió entero en poco más de hora y media.
 
 Lo que sale es un primer borrador. Cuenta con reescribirlo, sobre todo si es una historia. En aquel libro cada
-escena contaba algo distinto, el final cerraba y nadie salía después de muerto, pero quedaban cosas por pulir: una escena que
-contradecía a otra, un nombre mal escrito, gestos repetidos y una pregunta sin responder. «Pulir» te señala parte; lo demás se ve leyendo.
+escena contaba algo distinto, los secretos se sabían a su tiempo y el final cerraba, pero quedaban cosas por pulir: alguien rechazaba una piedra
+y luego la llevaba en el bolsillo, una marca la hacía una y se la achacaban a otro, y la pala salía en demasiadas escenas. «Pulir» te señala
+parte; lo demás se ve leyendo.
 
 ### Con qué modelo escribe
 
@@ -237,7 +239,7 @@ Las objeciones también son opiniones de la IA. No puede traer una cifra que no 
 texto, pero alguna será floja, y un buen tribunal encontrará otras.
 
 Lo que no hace: no ve las cifras escritas con letras («un tercio»), no lee un PDF escaneado, porque no tiene texto, y no sabe
-si tus documentos dicen la verdad. Para leer un PDF fuera de un Mac hace falta `pdftotext`.
+si tus documentos dicen la verdad.
 
 En un Mac con chip de Apple, el plan de un ensayo con tres documentos cortos tarda entre uno y cinco minutos: los lee, y si
 algo no cuadra lo vuelve a pensar. Entero, con seis secciones y quien le lleve la contraria al plan y al texto, entre veinte y
@@ -690,10 +692,11 @@ cerrar antes de que el libro cuente como terminado:
 - **Estilo, sin IA**, en cada `escribir`: palabras repetidas muy cerca, frases hechas (las que repiten los modelos de
   lenguaje, como «un escalofrío le recorrió»), muletillas que vuelven en el libro, frases todas del mismo largo, tres
   frases seguidas que empiezan igual, adverbios en -mente, verbos de habla rebuscados, el «como ya sabes» en un
-  diálogo, y fórmulas que vuelven en tres escenas o más.
+  diálogo, demasiados gestos del cuerpo, y fórmulas que vuelven en tres escenas o más.
 - **El auditor**, con un modelo local distinto del que escribe: si la escena cuenta lo que dicen sus anotaciones (si
   anota `muere Andrés` y Andrés solo se marcha, lo dice) y si cuenta algo que nadie anotó, como un personaje que ya
-  sabe un secreto.
+  sabe un secreto. Con Gemma 4 apunta además qué deja hecho cada escena y lo compara con las de antes, y mira si lo que
+  hizo «alguien» se llega a saber.
 - **El crítico**, con el mismo modelo local: lo que un editor marcaría en rojo (decir en vez de mostrar, explicar de
   más, diálogo artificial, imágenes gastadas, finales que resumen, relleno).
 
@@ -717,7 +720,8 @@ aprobación ([Escribir con IA](#escribir-con-ia)). Desde la terminal escribe el 
 1. **El plan.** El modelo propone personajes, lugares, secretos, preguntas, objetos, capítulos y escenas. Antes de
    escribir una línea, el núcleo comprueba el plan entero, como si cada escena ya contara lo que le toca: alguien que
    revela lo que no sabe, un padre más joven que su hija, un muerto que vuelve, una pregunta que nadie responde, un
-   secreto que el lector nunca sabrá… Lo que falla vuelve al modelo con las palabras del núcleo, y el modelo corrige.
+   secreto que el lector nunca sabrá… Si una escena deja un misterio que el plan no resuelve («han arrancado una página»), se decide
+   quién fue y en qué escena se sabe. Lo que falla vuelve al modelo con las palabras del núcleo, y el modelo corrige.
    Con más de ocho escenas, va por pasos: quién sale, los capítulos y, una a una, las escenas. El programa reparte los sitios, las
    situaciones y los secretos, lleva la cuenta de quién tiene cada objeto, y devuelve la escena que repite otra o contradice la suya.
 2. **Las escenas, en orden.** El modelo escribe solo la prosa, con lo que sabe y lleva cada personaje y el final de la

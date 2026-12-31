@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import re
-
-UN_ANO = re.compile(r"\b(?:1\d|20)\d\d\b")
+from ghostwriter.textos.hace_anos import UN_ANO
 
 
 def anos_de(*textos):

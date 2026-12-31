@@ -88,6 +88,7 @@ módulos, sin compilar ni instalar nada. Hay una carpeta por vista:
 |---|---|
 | `base` | Lo que usan todas: crear elementos (`el`), pedir al servidor (`api`), el estado, los diálogos |
 | `dibujo` | Texto y capas para los diagramas |
+| `ia` | «La IA de este equipo»: si está Ollama, y descargar los modelos |
 | `fuentes` | «Fuentes»: los documentos de un ensayo, sus notas y sus ideas |
 | `historia` | Abrir, cambiar y buscar cosas en la historia abierta |
 | `formularios` | Los formularios de fichas y hechos |
@@ -129,7 +130,7 @@ ejemplo más corto, y se llama desde `_reglas` de [nucleo.py](ghostwriter/nucleo
 explique, `nucleo.preguntar`. Si es algo que el libro debe, `nucleo.deber`.
 
 **Una comprobación de estilo**: una función que dé `(motivo, cita)`, y su línea en `COMPROBACIONES` de
-[estilo.py](ghostwriter/revision/estilo.py).
+[estilo.py](ghostwriter/revision/estilo.py). Si la frase que señala se puede quitar, y no solo decir de otra manera, sácala de `COMO_SUENA`.
 
 **Algo que la app pueda pedir**: el método en la clase de `taller` que toque, y su dirección en
 [rutas.py](ghostwriter/web/rutas.py).
@@ -228,13 +229,31 @@ resto del libro ya está. La palabra que haga falta para contar lo que pasa no s
 Lo que dos personajes llaman igual en voz alta («la galería norte») es el nombre de la cosa, no una imagen gastada, y no se toca
 (`_como_se_llaman`). Prohibido, el modelo lo llamaba «el túnel del norte».
 
-**Que pulir no estropee** lo que ya estaba bien: un cambio no entra si repite la frase de al lado ([vecinas.py](ghostwriter/escritor/vecinas.py)) o si usa una palabra que
+**Que pulir no estropee** lo que ya estaba bien: un cambio no entra si repite la frase de al lado o deja a las siguientes sin saber de quién hablan
+([vecinas.py](ghostwriter/escritor/vecinas.py)) o si usa una palabra que
 ahí no se dice y la de antes no la usaba (`_la_estropea`, en `corrector.py`): «observó el lomo del hombre».
 
-**Un nombre que el plan no tiene** lo ve, sin IA, `sin_presentar`, en [encargo.py](ghostwriter/escritor/encargo.py): el muerto se llamaba Ricardo, y en una escena era Santiago Rivas.
+**Un nombre que el plan no tiene** lo ve, sin IA, `sin_presentar`, en [encargo.py](ghostwriter/escritor/encargo.py): el muerto se llamaba Ricardo, y en una escena era Santiago Rivas. Si es uno
+del plan al que le falta una letra o la tilde («Remedio», «Ines»), lo arregla [nombres_enteros.py](ghostwriter/escritor/nombres_enteros.py).
 
 **Las palabras que no existen** («chiruiera»): en [ortografia.py](ghostwriter/revision/ortografia.py). Un modelo señala las raras de una lista suelta, y el que sabe
 decide con la frase delante. En 103 escenas ya escritas encontró ocho de nueve y se equivocó en dos.
+
+**Los nombres mal escritos** («Eustakio»): en [nombres_propios.py](ghostwriter/escritor/novela/nombres_propios.py), y solo los del plan de la IA. Se le pide al modelo
+que los escriba como en un registro civil, y se cambia el que sale distinto. Lo mide `python -m pruebas.medir_nombres`.
+
+**En qué año pasa el libro**, si la idea no lo dice: en [epoca.py](ghostwriter/escritor/novela/epoca.py). Lo de «en la guerra» se queda en su fecha, y la gente y las
+escenas se mueven los años que hagan falta. Pedírselo al modelo no servía: con tal de seguir en 2024, la madre tenía al hijo con setenta años.
+El año de cada «hace veinte años» de la idea lo pone [hace_anos.py](ghostwriter/textos/hace_anos.py).
+
+**Que una escena no deshaga lo de otra**: en [continuidad.py](ghostwriter/revision/continuidad.py). De cada escena se apunta lo que deja hecho, y se guarda con su
+revisión en el cuaderno. Se comparan de dos en dos los apuntes que comparten palabras: con todos los del libro delante, el modelo los copiaba. A quien
+escribe se le recuerdan los que tocan a su escena. Añade unos quince segundos por escena.
+
+**Lo que hizo «alguien» y nadie cuenta**: en el plan, [cabos_sueltos.py](ghostwriter/escritor/novela/cabos_sueltos.py) le pone una pregunta con su respuesta, y `repaso` elige
+la escena donde se sabe. En el texto, [misterios.py](ghostwriter/revision/misterios.py) busca solo preguntas de «¿Quién…?»: con todas las que se puede hacer un lector, la
+mitad eran detalles que a nadie le importan. Si el plan dice que la página la arrancó Anselmo y en una escena la arranca Inés, lo ve `auditar_quien_fue`, sin IA y
+solo con lo que no se hace dos veces (`UNA_SOLA_VEZ`).
 
 **Que los detalles no cambien**: el plan los fija con `dato` y `trasfondo`, y se le recuerdan a quien escribe en cada escena. Las fechas las
 comprueba, sin IA, [lo_de_antes.py](ghostwriter/textos/lo_de_antes.py), también si alguien dice «en el sesenta»; lo demás, `auditar_detalles`, en
@@ -253,6 +272,14 @@ aviso, y va en [auditor_de_fuentes.py](ghostwriter/revision/auditor_de_fuentes.p
 **Quién dice lo que un documento solo cuenta** («el técnico explica que…»): el nombre lo busca [testigos.py](ghostwriter/escritor/ensayo/testigos.py)
 al leer las fuentes, y lo pone en el texto `_decir_quien`, en [marcas.py](ghostwriter/escritor/ensayo/marcas.py). Si no está claro qué parte de la frase es
 suya, no se pone: poner en boca de alguien lo que no ha dicho es peor que callarse, y de lo que falta ya avisa `_sin_decir_quien`.
+
+**Cómo encajan unas comillas en su frase**: en [comillas.py](ghostwriter/escritor/ensayo/comillas.py). Las palabras citadas no cambian; el verbo del acta
+(«Señala que…») sale fuera y la mayúscula del principio solo se queda si abre la frase. Una frase del documento que no se entiende sola («En dos de ellas…»)
+se copia con la de antes: `_con_la_de_antes`, en [subrayado.py](ghostwriter/escritor/subrayado.py).
+
+**Que la réplica del adversario no se cambie de bando**: `lleva_la_contraria`, en [segunda_opinion.py](ghostwriter/revision/segunda_opinion.py). Se le quita antes
+el «quien prefiere el trasvase dirá que…», porque el modelo se fiaba de eso. Lo mide `python -m pruebas.medir_objeciones`. Al escribir la sección que la
+contesta se mira lo mismo, y que no la copie: [en_la_prosa.py](ghostwriter/escritor/adversario/en_la_prosa.py).
 
 **Algo que un arreglo no pueda llevarse por delante**: en `_estropea`, de [escritor.py](ghostwriter/escritor/escritor.py). Para un modelo
 pequeño, quitar lo señalado es la manera más fácil de que no haya nada que señalar: así perdió una escena la confesión que tenía que contar.
@@ -352,11 +379,11 @@ o las preguntas al modelo.
 ## Publicar una versión
 
 1. Cambia el número en [\_\_init\_\_.py](ghostwriter/__init__.py) y escribe su apartado en [NOVEDADES.md](NOVEDADES.md). Pásalo a `main`.
-2. Sube la etiqueta: `git tag v2.2.0 && git push origin v2.2.0`.
+2. Sube la etiqueta: `git tag v2.3.0 && git push origin v2.3.0`.
 
 GitHub hace el resto ([instaladores.yml](.github/workflows/instaladores.yml)): en cada sistema pasa las pruebas, construye el instalador, lo instala y
 comprueba que funciona. Solo si los cinco salen bien publica la versión, con sus novedades y los instaladores. Si uno falla no se publica nada:
-arréglalo, borra la etiqueta (`git push --delete origin v2.2.0`) y vuelve a subirla.
+arréglalo, borra la etiqueta (`git push --delete origin v2.3.0`) y vuelve a subirla.
 
 [interfaz.py](interfaz.py) se queda en la raíz porque lo arrancan las apps que instalaron las primeras versiones.
 

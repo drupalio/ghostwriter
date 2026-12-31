@@ -19,4 +19,6 @@ Es porque no lleva una firma de pago, no porque haya encontrado nada. [La guía]
 
 ### Para la IA
 
-Para escribir y revisar con IA hace falta además [Ollama](https://ollama.com), que es gratis. Tus textos están en Documentos/Ghostwriter y no se tocan al actualizar.
+Dentro de la app, **Más → La IA de este equipo…** te dice qué falta y lo descarga. Necesita [Ollama](https://ollama.com), que es gratis; sin él, todo lo demás funciona.
+
+Tus textos están en Documentos/Ghostwriter y no se tocan al actualizar.

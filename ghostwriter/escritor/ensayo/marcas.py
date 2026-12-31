@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 
+from ghostwriter.escritor.ensayo import comillas
 from ghostwriter.fuentes import cifras, documentos, literal, notas
 from ghostwriter.lenguaje import sintaxis
 from ghostwriter.lenguaje.modelo import ErrorGhost
@@ -17,7 +18,7 @@ FUERA_DE_SU_FRASE = re.compile(r"([.!?…])((?:\s*\[\d[\d\s,;y]*\])+)(?=\s|$)") 
 FRASES = re.compile(r"(?<=[.!?…])(?=\s)")
 CITA = re.compile(r"\s*\[\[\s*(cita|propio)\b([^\]]*)\]\]")
 DE_ESAS_COMILLAS = re.compile(rf"«(?P<dicho>[^»]+)»(?P<punto>[.,;]?)(?P<marca>{MARCA.pattern})", re.IGNORECASE)
-DE_UNA_CITA = 5  # palabras
+UNA_CIFRA = re.compile(r"[\d.,]*\d (?:%|\w+)")  # con lo que cuenta: «6 kilómetros»
 FINAL = re.compile(r"[.!?…]*[»”\")]*\s*$")
 # Lo que algunos modelos añaden al acabar: su propia lista de fuentes
 APARATO = re.compile(
@@ -85,8 +86,9 @@ def a_citas(historia, escena, prosa, anotado="", del_autor=False):
     lista = pruebas(historia, escena, anotado)
     if not del_autor:
         prosa = FUERA_DE_SU_FRASE.sub(r"\2\1", _sin_aparato(prosa, historia.escenas[escena].titulo))
-        prosa = _la_de_sus_comillas(historia, lista, prosa)
-        prosa = _decir_quien(historia, lista, _atribuir(historia, lista, prosa))
+        prosa = _la_de_sus_comillas(historia, lista, comillas.encajar(prosa))
+        prosa = _con_la_de_su_cifra(historia, lista, _atribuir(historia, lista, prosa))
+        prosa = _decir_quien(historia, lista, prosa)
 
     def cita(m):
         if m[1].lower() == "propio":
@@ -164,6 +166,28 @@ def _atribuir(historia, lista, prosa):
     return "\n".join(parrafos)
 
 
+def _con_la_de_su_cifra(historia, lista, prosa):
+    """«Los 6 kilómetros de hoy no llegan a los 25 que recomienda el servicio [1]»: los seis los dice otra nota, y se cita detrás de ellos."""
+    dicen = {nombre: sintaxis.llano(nota.texto) for nombre, nota in historia.notas.items()}
+
+    def la_que_dice(cantidad):
+        entera = re.compile(rf"(?<!\w){re.escape(sintaxis.llano(cantidad))}(?!\w)")
+        suyas = [nombre for nombre, dice in dicen.items() if entera.search(dice)]
+        return f"[[cita {sintaxis.entrecomillar(suyas[0])}]]" if len(suyas) == 1 else ""
+
+    def con_ella(frase):
+        citadas = [lista[n - 1] for m in MARCA.finditer(frase) for n in _numeros(m) if 1 <= n <= len(lista)]
+        citadas += [nombre for m in CITA.finditer(frase) if m[1] == "cita" for nombre in _nombres(m) if nombre in dicen]
+        dichas = cifras.valores_de("\n".join(historia.notas[nombre].texto for nombre in citadas))
+        for cifra in reversed(cifras.en(frase)) if citadas else []:
+            cantidad = UNA_CIFRA.match(frase, cifra.desde)
+            if cantidad and cifra.es_dato and not cifra.valores & dichas:
+                frase = f"{frase[: cantidad.end()]}{la_que_dice(cantidad[0])}{frase[cantidad.end() :]}"
+        return frase
+
+    return "\n".join("".join(map(con_ella, FRASES.split(parrafo))) for parrafo in prosa.split("\n"))
+
+
 def _la_de_sus_comillas(historia, lista, prosa):
     """La cita de unas palabras entre comillas es la de la nota que las dice: el modelo copiaba bien y ponía otro número."""
     dicen = {nombre: sintaxis.llano(nota.texto) for nombre, nota in historia.notas.items()}
@@ -172,7 +196,7 @@ def _la_de_sus_comillas(historia, lista, prosa):
         palabras = sintaxis.llano(m["dicho"]).strip(" .,;:")
         citadas = [lista[int(n) - 1] for n in re.findall(r"\d+", m["marca"]) if 1 <= int(n) <= len(lista)]
         suyas = [nombre for nombre, dice in dicen.items() if palabras in dice]
-        if len(palabras.split()) < DE_UNA_CITA or len(suyas) != 1 or suyas[0] in citadas:
+        if len(palabras.split()) < comillas.DE_UNA_CITA or len(suyas) != 1 or suyas[0] in citadas:
             return m[0]
         return f"«{m['dicho']}»{m['punto']}[[cita {sintaxis.entrecomillar(suyas[0])}]]"
 
@@ -196,17 +220,31 @@ def _decir_quien(historia, lista, prosa):
         dichas = [(m, quienes(m)) for m in citas if m[1].lower() != "propio"]
         if not any(quien for _, quien in dichas) or notas.LO_ATRIBUYE.search(frase):
             return frase
-        if notas.LO_PIENSA_QUIEN_ESCRIBE.search(frase):
-            return frase
-        if all(quien for _, quien in dichas):
+        if notas.LO_PIENSA_QUIEN_ESCRIBE.search(frase):  # lo que piensa es suyo; la razón que da, de quien la dijo
+            dichas = [
+                (m, quien)
+                for m, quien in dichas
+                if notas.LA_RAZON.search(MARCA.sub("", CITA.sub("", frase[: m.start()])))
+            ]
+        elif all(quien for _, quien in dichas) and _cierra_la_frase(frase, dichas[-1][0]):
             return notas.con_quien_lo_dice(frase, [uno for _, quien in dichas for uno in quien])
+        donde = {
+            tuple(quien): m for m, quien in reversed(dichas)
+        }  # si cita dos veces a la misma persona, basta con decirlo una
         for m, quien in reversed(dichas):
             juntas = [de_otra for otra, de_otra in dichas if otra is not m and _pegadas(frase, m, otra)]
-            if quien and all(juntas):  # si con la suya va otra, no se sabe qué parte es suya
+            if (
+                quien and donde[tuple(quien)] is m and all(juntas)
+            ):  # si con la suya va otra, no se sabe qué parte es suya
                 frase = f"{frase[: m.start()]}, según {sintaxis.con_y(dict.fromkeys(quien))}{frase[m.start() :]}"
         return frase
 
     return "\n".join("".join(map(dicha, FRASES.split(parrafo))) for parrafo in prosa.split("\n"))
+
+
+def _cierra_la_frase(frase, cita):
+    """Si detrás de la cita ya no se dice nada. Si se dice, es del autor: «aunque no haya dinero para las dos [1], la rapidez sería…»."""
+    return not re.search(r"\w", frase[cita.end() :])
 
 
 def _pegadas(frase, una, otra):

@@ -12,6 +12,7 @@ from urllib.parse import parse_qs, quote, unquote, urlparse
 from ghostwriter import sistema
 from ghostwriter.escritor.por_pasos import PorPasos
 from ghostwriter.grafo.elementos import ErrorGrafo
+from ghostwriter.ia.ollama import FaltaIA
 from ghostwriter.lenguaje.modelo import ErrorGhost
 from ghostwriter.taller.taller import Taller
 from ghostwriter.versiones.repositorio import ErrorVersiones
@@ -21,6 +22,7 @@ from ghostwriter.web.rutas import Descarga
 ESTATICO = Path(__file__).resolve().parent / "estatico"
 TIPOS = {".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml"}
 SEGURIDAD = "default-src 'self'; style-src 'self' 'unsafe-inline'"
+SIN_IA = "Para eso hace falta la IA de este equipo. Se prepara en «Más», «La IA de este equipo»."
 # Lo que se cuenta a quien escribe en vez de cortar la conexión.
 ERRORES = (ErrorGhost, ErrorGrafo, ErrorVersiones, OSError, KeyError, TypeError, ValueError)
 
@@ -90,6 +92,8 @@ class Peticion(BaseHTTPRequestHandler):
         try:
             with self.server.taller.turno:
                 resultado = hacer(pide)
+        except FaltaIA:  # la página abre «La IA de este equipo», que dice qué falta
+            return self.responder(400, {"error": SIN_IA, "falta": "ia"})
         except ERRORES as e:
             return self.responder(400, {"error": self.con_sus_palabras(str(e), pide)})
         if isinstance(resultado, Descarga):

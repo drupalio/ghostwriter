@@ -6,7 +6,7 @@ import re
 from typing import NamedTuple
 
 from ghostwriter.catalogo.piezas import PULIR, REESCRIBIR
-from ghostwriter.escritor import arreglos, retoques, vecinas
+from ghostwriter.escritor import arreglos, nombres_enteros, retoques, vecinas
 from ghostwriter.lenguaje import instrucciones
 from ghostwriter.revision import imagenes
 from ghostwriter.textos import parentesco
@@ -41,6 +41,8 @@ class Corrector:
         if not (self.genero and self.genero.cuenta):
             return prosa
         prosa = retoques.dialogo_aparte(prosa)
+        if self.historia:
+            prosa = nombres_enteros.con_todas_sus_letras(prosa, self.historia.personajes)
         return parentesco.con_su_nombre(prosa, self.historia, self.modelo.habla_de) if self.historia else prosa
 
     def arreglar(self, mensajes, prosa, problemas, semilla):

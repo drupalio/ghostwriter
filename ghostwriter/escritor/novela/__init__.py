@@ -8,6 +8,7 @@ from functools import partial
 from ghostwriter.escritor.novela import armazon, por_pasos
 from ghostwriter.escritor.novela.a_su_tiempo import la_idea
 from ghostwriter.escritor.novela.asiento import asentar
+from ghostwriter.escritor.novela.bien_escrito import escribir_bien
 from ghostwriter.escritor.novela.correccion import corregir
 from ghostwriter.escritor.novela.dudas import dudar
 from ghostwriter.escritor.novela.pedido import pedido
@@ -46,6 +47,7 @@ NOVELISTA = Oficio(
     conserva=CONSERVA,
     pedido=pedido,
     idea=la_idea,
+    escribir_bien=escribir_bien,
     asentar=asentar,
     repasar=repasar,
     corregir=corregir,

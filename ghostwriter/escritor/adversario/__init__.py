@@ -7,6 +7,7 @@ afirmación y sus pruebas delante, tiene que darle la razón.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field, replace
 
 from ghostwriter.escritor.adversario import textos
@@ -24,6 +25,10 @@ MISMA_PRUEBA = 0.15  # y si se apoyan en la misma prueba, con menos basta
 DE_UNA_VEZ = 1200  # palabras del texto que lee de una vez: junto, ve si una parte contradice a otra, y tarda menos
 LARGO = (6, 90)  # palabras: menos no dice nada, más ya no es una objeción
 MUY_CORTA = 6  # palabras: una frase más corta no afirma gran cosa
+INTENTOS = 3  # de dar una réplica: al juntar dos pruebas, a veces lee mal una, o acaba defendiendo al autor
+DEL_OTRO_LADO = 0.1  # casi ninguna de las que se cambian de bando pasa de 0.05
+PRUEBA_NUMERADA = re.compile(r"(\b(?:documento|prueba|nota))?\s*\[\d+(?:, ?\d+)*\]")  # el número solo lo ve él
+QUIEN_LO_DICE = re.compile(r"^Quien prefiere .*?dirá que,? ")
 COMO_MUCHO = 6  # objeciones que se enseñan: con más, nadie las lee
 
 
@@ -146,13 +151,22 @@ class Adversario:
         if not historia.tesis or not self.notas:
             return []
         lineas = [f"LO QUE DEFIENDE EL TEXTO: {historia.tesis}"]
-        dice = self.modelo.datos(self._mensajes(textos.REPLICA, lineas), textos.UNA_REPLICA, 700, 0.4, semilla)
-        suya = self._si_vale({**dice, "por_donde": "olvido"}, Afirmacion(TESIS, historia.tesis))
-        return [suya] if suya else []
+        mensajes = self._mensajes(textos.REPLICA, lineas)
+        for n in range(INTENTOS):
+            dice = self.modelo.datos(mensajes, textos.UNA_REPLICA, 700, 0.4, semilla + n)
+            suya = self._si_vale({**dice, "por_donde": "olvido"}, Afirmacion(TESIS, historia.tesis))
+            if suya and self._cita_bien(suya) and self._no_cambia_de_bando(suya):
+                return [suya]
+        return []
+
+    def _no_cambia_de_bando(self, una):
+        """«Quien prefiere el trasvase dirá que agravaría las averías»: con eso, le da la razón al autor."""
+        razon = QUIEN_LO_DICE.sub("", una.texto)
+        return self.modelo.lleva_la_contraria(razon[:1].upper() + razon[1:], una.contra.texto) >= DEL_OTRO_LADO
 
     def _si_vale(self, dicha, contra):
         """La Objecion que ha dicho el modelo, o None si no dice nada, se enrolla o se inventa una cifra."""
-        texto = sintaxis.limpio(str(dicha.get("objecion") or ""))
+        texto = sintaxis.limpio(PRUEBA_NUMERADA.sub(r"\1", str(dicha.get("objecion") or "")))
         pruebas = [n for n in dicha.get("pruebas") or [] if isinstance(n, int) and 1 <= n <= len(self.notas)]
         if not LARGO[0] <= len(texto.split()) <= LARGO[1] or self._inventa(texto, contra.texto):
             return None

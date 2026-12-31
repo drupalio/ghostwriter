@@ -51,6 +51,7 @@ class Oficio:
     autor: Callable | None = None  # (modelo, Parte, decir, semilla) -> algo con escribir() y cambiar(texto, peticion)
     vueltas: Callable = lambda prosa: 0  # cuánto se repite lo recién escrito: si no es 0, se prueba otra vez
     pide_encargo: bool = False  # si una parte sin «# qué pasa» es una hoja en blanco y no un plan
+    escribir_bien: Callable = lambda plan, idea, modelo: plan  # sin palabras que no existen, antes de seguir con él
     asentar: Callable = lambda plan, idea, desde: plan  # el del modelo, con lo que ya había decidido el autor
     repasar: Callable = lambda plan, idea, modelo: plan  # sin lo que está mal, si hace falta preguntar para saberlo
     # (plan, problemas, modelo) -> el plan con lo que falla cambiado, sin pedir otro; None si no se puede

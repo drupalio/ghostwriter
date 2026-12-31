@@ -1,5 +1,27 @@
 # Novedades
 
+## 2.3.0
+
+- **Los modelos se descargan desde la app.** En **Más ▾ → La IA de este equipo…** ves si está Ollama, qué modelos te faltan, cuánto ocupan y si tu
+  equipo puede con ellos, y los bajas con un botón. Ya no hace falta la Terminal.
+- **Lee PDF en Windows y en Linux** sin instalar nada más.
+- **El `.dmg` lleva dentro los pasos** para abrirlo la primera vez, cuando el Mac dice que no puede verificarlo.
+- **Una escena no deshace otra.** Con Gemma 4, si alguien ya había dado la llave, no la vuelve a sacar del bolsillo tres escenas después. La IA lo
+  recuerda al escribir, y «Revisar con IA» lo avisa, también en un libro que hayas escrito tú.
+- **Los misterios se resuelven.** Si el plan deja en el aire quién arrancó una página, decide quién fue y en qué escena se sabe. Y al revisar te avisa
+  de la escena que tenía que contestar una pregunta y no la contesta, o en la que la página la arranca otro.
+- **Basta una frase.** Si tu idea lo cuenta todo de golpe, desenlace incluido, ya no se destripa en la primera escena. Y si no dices el año, el libro
+  pasa cuando caben las edades: a una madre no le roban el piano en la guerra once años antes de nacer. Y si en un libro de 1978 algo pasó «hace veinte años»,
+  la IA sabe que fue en 1958.
+- **Diálogos con su raya, y cada frase con su dueño.** Al pulir una frase, quien estaba hablando sigue hablando: a veces perdía la raya, o le salía otra
+  en medio. Y ya no se quita la que decía de quién hablaban las siguientes.
+- **Menos gestos.** Los textos de la IA estaban llenos de ojos, dedos y mandíbulas. Ahora pone menos, y «Pulir» te dice qué escenas llevan demasiados.
+- **Ensayos que citan como se cita.** «El portavoz señala que «el agua…»», y no «el portavoz «Señala que el agua…»». Y cuando contesta a una
+  objeción la cuenta con sus palabras, en vez de copiar «usted afirma que…» en mitad del texto. Cada cifra lleva la nota que la da, y una frase
+  como «En dos de ellas aumentaron» ya no llega sin decir quiénes son ellas.
+- **Nombres bien escritos.** Si la IA llama a alguien «Eustakio», en el plan ya sale «Eustaquio». Los tuyos no se tocan. Y si a medio texto escribe
+  «Remedio» por Remedios, se corrige.
+
 ## 2.2.0
 
 - **Se instala como cualquier programa.** Un `.dmg` para Mac, un instalador para Windows y un `.deb` para Linux, con todo dentro: ya no hace falta

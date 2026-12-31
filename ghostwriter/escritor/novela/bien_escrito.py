@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 
 from ghostwriter.escritor.novela.nombres import fichas_de, plano
+from ghostwriter.escritor.novela.nombres_propios import mal_escritos
 from ghostwriter.ia.esquemas import TXT, obj
 from ghostwriter.revision import ortografia
 
@@ -20,9 +21,9 @@ sus tildes y en minúsculas. En JSON."""
 FRASES = 3  # de las que sale, con cuántas se prueba
 
 
-def corregir(plan, idea, modelo):
-    """El plan con sus palabras bien escritas. Los nombres propios no se tocan; a los sitios, solo se les pone la tilde."""
-    conocidas = ortografia.palabras(idea.lower())
+def escribir_bien(plan, idea, modelo):
+    """El plan con sus palabras bien escritas. Lo que ha escrito el autor no se toca. A los sitios, solo se les pone la tilde."""
+    conocidas = ortografia.palabras(idea.entera.lower())
     sitios = " ".join(str(ficha.get("nombre")) for ficha in fichas_de(plan, "lugares")).lower()
     salen = {palabra: [f"Pasa en el {palabra}."] for palabra in ortografia.palabras(sitios) - conocidas}
     de_sitio = set(salen)
@@ -31,9 +32,11 @@ def corregir(plan, idea, modelo):
             salen.setdefault(palabra, []).append(frase)
     malas = [palabra for palabra, frases in salen.items() if not modelo.esta_bien_escrita(palabra, frases[0])]
     buenas = {palabra: _la_que_es(palabra, salen[palabra], palabra in de_sitio, modelo) for palabra in malas}
-    return {
-        clave: _cambiado(que, {mala: buena for mala, buena in buenas.items() if buena}) for clave, que in plan.items()
-    }
+    cambian = mal_escritos(plan, idea.entera, modelo)
+    for mala, buena in buenas.items():
+        if buena:
+            cambian.update({mala: buena, mala.capitalize(): buena.capitalize()})
+    return {clave: _cambiado(que, cambian) for clave, que in plan.items()}
 
 
 def _la_que_es(palabra, frases, es_un_sitio, modelo):
@@ -67,5 +70,4 @@ def _cambiado(que, buenas):
         return que
     for mala, buena in buenas.items():
         que = re.sub(rf"\b{mala}\b", buena, que)
-        que = re.sub(rf"\b{mala.capitalize()}\b", buena.capitalize(), que)
     return que

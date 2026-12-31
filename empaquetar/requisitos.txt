@@ -2,3 +2,4 @@
 pyinstaller==6.22.3
 pyinstaller-hooks-contrib==2026.11
 z3-solver==5.5.0.0
+pypdf==6.14.2 ; sys_platform != "darwin"

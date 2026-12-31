@@ -3,6 +3,7 @@ aun así el plan cuadra, es porque no se le ha dejado elegir nada que no cuadre.
 
 from __future__ import annotations
 
+import copy
 import json
 import random
 import re
@@ -15,10 +16,10 @@ from ghostwriter.arnes.arnes import Arnes
 from ghostwriter.escritor.escritor import Escritor
 from ghostwriter.escritor.guion import GUIONISTA
 from ghostwriter.escritor.modelo import Modelo
-from ghostwriter.escritor.novela import CUENTISTA, NOVELISTA, armazon
+from ghostwriter.escritor.novela import CUENTISTA, NOVELISTA, armazon, epoca
 from ghostwriter.escritor.novela.a_su_tiempo import poner_a_su_tiempo
 from ghostwriter.escritor.novela.asiento import asentar
-from ghostwriter.escritor.novela.bien_escrito import corregir
+from ghostwriter.escritor.novela.bien_escrito import escribir_bien
 from ghostwriter.escritor.novela.capitulos import (
     _con_su_nombre,
     _donde_puede_ser,
@@ -30,12 +31,14 @@ from ghostwriter.escritor.novela.en_su_sitio import Sitios
 from ghostwriter.escritor.novela.entonces import que_edad
 from ghostwriter.escritor.novela.escaleta import Escaleta, _los_que_actuan
 from ghostwriter.escritor.novela.nombres import escenas_de
+from ghostwriter.escritor.novela.nombres_propios import suena
 from ghostwriter.escritor.novela.repaso import _con_edad, _con_edad_de_ser_padres, _sin_saberlo_ya
 from ghostwriter.escritor.novela.repetidos import ya_hechos
 from ghostwriter.escritor.novela.situaciones import SIN_REPETIR, SITUACIONES
 from ghostwriter.escritor.planificador import Idea
 from ghostwriter.ia import ollama
 from ghostwriter.lenguaje import lectura
+from ghostwriter.textos.hace_anos import con_su_ano
 
 IDEA = Idea("En 1962 una maestra desapareció. En 1989 la jefa de estación abre su maleta.", 20)
 
@@ -283,7 +286,7 @@ def test_uno_corto_se_pide_de_una_vez():
 def test_nadie_ve_lo_que_paso_antes_de_nacer(planea):
     """Rosario, de 1965, «vio a la maestra» en 1962."""
     _, modelo = planea(NOVELISTA)
-    pedido = modelo.pedidos[1][0][1]["content"]
+    pedido = next(p[0][1]["content"] for p in modelo.pedidos if "TODO PASA AQUÍ" in str(p))
     assert "TODO PASA AQUÍ: Mundo" in pedido and "en 1962 tenía " in pedido and "Todavía no se puede saber: " in pedido
     assert "no había nacido y no pudo ver nada" in que_edad(1965, [1962]) and que_edad(0, [1962]) == ""
 
@@ -334,6 +337,9 @@ class Terco(AlAzar):
     def hace_lo_pedido(self, _escena, _paso):
         return True
 
+    def se_contradice(self, escena):
+        return "rechaza el billete, guarda el dinero" in escena
+
     def cada_uno_con_lo_suyo(self, _escena, _donde):
         return True
 
@@ -351,7 +357,7 @@ def _escaleta(modelo):
     return Escaleta(plan, toca, NOVELISTA.esquema, "", "", modelo, 1)
 
 
-PEROS = "Esto ya ha pasado|En este lugar ya|En algo decía|Así pasaría|Aquí no está|Que lo enseñe|Irene no está"
+PEROS = "Aquí alguien hacía|Esto ya ha pasado|En este lugar ya|En algo decía|Así pasaría|Aquí no está|Que lo enseñe|Irene no está"
 
 
 def _que_se_le_dijo(modelo):
@@ -380,6 +386,16 @@ def test_si_cuenta_lo_que_ya_ha_pasado_se_le_pide_otra_cosa():
     escenas = _escaleta(modelo).las_de(_capitulo(("Casa", "Uno."), ("Plaza", "Otro.")))
     assert [escena["que_pasa"] for escena in escenas] == [NIEGA, "Irene quema el acta."]
     assert _que_se_le_dijo(modelo) == ["", "", f"Esto ya ha pasado, y ahora pasa otra cosa: {NIEGA}"]
+
+
+def test_una_escena_que_se_contradice_se_pide_otra_vez():
+    """Tal cual salió: Mateo rechazaba el billete y se lo guardaba, y así quedó escrito en el libro."""
+    mala = "Irene le ofrece cien pesos a Fermín. Fermín rechaza el billete, guarda el dinero y le da la llave."
+    buena = "Irene le ofrece cien pesos a Fermín. Fermín los rechaza y le da la llave."
+    modelo = Terco({"que_pasa": mala, "ademas": ["Fermín"]}, {"que_pasa": buena, "ademas": ["Fermín"]})
+    [escena] = _escaleta(modelo).las_de(_capitulo(("Casa", "Irene consigue la llave.")))
+    assert escena["que_pasa"] == buena
+    assert _que_se_le_dijo(modelo)[1].startswith("Aquí alguien hacía una cosa y también la contraria")
 
 
 def test_lo_que_hace_uno_no_lo_hace_otro():
@@ -791,10 +807,43 @@ def test_el_plan_no_lleva_palabras_que_no_existen():
             if f"NO EXISTE: {mala}\n" in mensajes[1]["content"]
         ),
     )
-    nuevo = corregir(plan, "Un cine de pueblo.", modelo)
+    nuevo = escribir_bien(plan, Idea("Un cine de pueblo."), modelo)
     assert nuevo["secretos"][0]["que"] == "Hilario grabó el atraque"
     assert nuevo["lugares"] == [{"nombre": "Telégrafo"}, {"nombre": "Valdemora"}]
     assert nuevo["objetos"][0]["esta_en"] == "Telégrafo" and nuevo["titulo"] == "El atraque"
+
+
+def test_los_nombres_que_inventa_la_ia_van_bien_escritos():
+    """«Eustakio» salía en todo el libro. El autor puede llamar a los suyos como quiera, y otro nombre no es el mismo mejor escrito."""
+    plan = {
+        "personajes": [{"nombre": "Don Eustakio Ruiz"}, {"nombre": "Tomas"}, {"nombre": "Elbira"}, {"nombre": "Ana"}],
+        "lugares": [],
+        "secretos": [{"clave": "agua", "que": "Eustakio mintió en las tomas de agua"}],
+    }
+    dice = {"Eustakio": "Eustaquio", "Tomas": "Tomás", "Elbira": "Elvira", "Ruiz": "Ramírez", "Ana": "Anna"}
+    modelo = SimpleNamespace(
+        esta_bien_escrita=lambda *_: True,
+        datos=lambda mensajes, *_: {"nombre": dice[mensajes[1]["content"].removeprefix("NOMBRE: ")]},
+    )
+    nuevo = escribir_bien(plan, Idea("Elbira vuelve al pueblo con Ana."), modelo)
+    assert [uno["nombre"] for uno in nuevo["personajes"]] == ["Don Eustaquio Ruiz", "Tomás", "Elbira", "Ana"]
+    assert nuevo["secretos"][0]["que"] == "Eustaquio mintió en las tomas de agua"
+
+
+@pytest.mark.parametrize(
+    ("uno", "otro", "igual"),
+    [
+        ("Balentina", "Valentina", True),
+        ("Sesilia", "Cecilia", True),
+        ("Hermenejildo", "Hermenegildo", True),
+        ("Yerena", "Llerena", True),
+        ("Nuño", "Nuno", False),
+        ("Chelo", "Celo", False),
+        ("Julia", "Julián", False),
+    ],
+)
+def test_dos_nombres_que_suenan_igual(uno, otro, igual):
+    assert (suena(uno) == suena(otro)) is igual
 
 
 def test_el_protagonista_no_sabe_lo_que_no_ha_visto():
@@ -945,3 +994,107 @@ def test_lo_que_va_dentro_de_la_maleta_va_con_ella():
     assert pasa(maleta="Irene", billete=IGUAL) == [("coge", "maleta"), ("coge", "billete")]
     assert pasa(maleta=IGUAL, billete="Fermín") == [("da", "billete")]
     assert pasa(maleta=AQUI, billete=IGUAL) == [("deja", "maleta")]  # el billete ya no iba en ella
+
+
+EN_LA_GUERRA = {
+    "mundo": "Madrid, en 2024: se paga en euros",
+    "empieza": "2024-10-12",
+    "personajes": [{"nombre": "Julián", "nace": 1985}, {"nombre": "Mateo", "nace": 1940}],
+    "ausentes": [{"nombre": "Lucía", "nace": 1950}, {"nombre": "Andrés", "nace": 1912}],
+    "relaciones": [{"de": "Lucía", "es": "madre de", "de_quien": "Julián"}],
+    "antes_del_libro": [
+        {"que": "Andrés le roba el piano a Lucía", "fecha": "1939-05-12"},
+        {"que": "Mateo se jubila", "fecha": "2005-06-30"},
+    ],
+    "no_cambia": [{"de": "piano", "que": "el recibo", "es": "del 9 de octubre de 2024"}],
+    "capitulos": [{"titulo": "I", "escenas": [{"titulo": "El salón", "fecha": "2024-10-12", "que_pasa": "Afina."}]}],
+}
+
+
+class DeOtraEpoca:
+    def le_pasa(self, quien, *_):
+        return quien == "Lucía"
+
+    def datos(self, mensajes, *_):
+        return {"mundo": f"Madrid, en {mensajes[1]['content'][-4:]}: se paga en pesetas"}
+
+
+def test_el_libro_se_va_a_la_epoca_en_que_caben_las_edades():
+    """La guerra se queda donde está. Todos siguen teniendo la edad que tenían, menos quien ya la había vivido."""
+    plan = copy.deepcopy(EN_LA_GUERRA)
+    epoca.ajustar(plan, "El piano que le robaron a su madre en la guerra.", DeOtraEpoca())
+    nacen = {ficha["nombre"]: ficha["nace"] for ficha in plan["personajes"] + plan["ausentes"]}
+    assert nacen == {"Julián": 1956, "Mateo": 1911, "Lucía": 1921, "Andrés": 1912}
+    assert [suceso["fecha"] for suceso in plan["antes_del_libro"]] == ["1939-05-12", "1976-06-30"]
+    assert plan["empieza"] == plan["capitulos"][0]["escenas"][0]["fecha"] == "1995-10-12"
+    assert plan["mundo"] == "Madrid, en 1995: se paga en pesetas" and "de 1995" in plan["no_cambia"][0]["es"]
+
+
+def test_si_el_autor_dice_el_ano_no_se_mueve():
+    plan = copy.deepcopy(EN_LA_GUERRA)
+    epoca.ajustar(plan, "En 2024, un afinador encuentra el piano de su madre.", DeOtraEpoca())
+    assert plan == EN_LA_GUERRA
+
+
+def test_nadie_tiene_un_hijo_a_los_setenta_anos():
+    plan = copy.deepcopy(EN_LA_GUERRA)
+    plan["ausentes"][0]["nace"] = 1915  # así ya cabía lo del piano, y lo demás no
+    epoca.ajustar(plan, "El piano que le robaron a su madre en la guerra.", DeOtraEpoca())
+    lucia, julian = plan["ausentes"][0]["nace"], plan["personajes"][0]["nace"]
+    assert (lucia, julian) == (1921, 1951)
+
+
+@pytest.mark.parametrize(
+    "dice, queda",
+    [
+        ("Otoño de 1978. No le habla hace veinte años y calla.", "Otoño de 1978. No le habla hace veinte años (en 1958) y calla."),
+        ("En 2024 vuelve; hace más de treinta y dos años que falta.", "En 2024 vuelve; hace más de treinta y dos años (en 1992) que falta."),
+        ("En 2024 abre lo que se cerró hace medio siglo.", "En 2024 abre lo que se cerró hace medio siglo (en 1974)."),
+        ("En 2024 abre lo que se cerró hace 40 años, en 1984.", "En 2024 abre lo que se cerró hace 40 años, en 1984."),
+        ("En 2024 vuelve; hace muchos años que falta.", "En 2024 vuelve; hace muchos años que falta."),
+        ("En 1937 huyó, y vuelve en 1980; hace dos años murió Rosa.", "En 1937 huyó, y vuelve en 1980; hace dos años murió Rosa."),
+        ("Vuelve hace dos años.", "Vuelve hace dos años."),
+    ],
+)  # fmt: skip
+def test_hace_veinte_anos_lleva_su_ano(dice, queda):
+    """El niño que nadie nombraba hacía veinte años salió muerto en 1976, y el libro era de 1978."""
+    assert Idea(dice).entera == queda
+
+
+def test_si_el_ano_lo_pone_el_plan_se_cuenta_desde_ahi():
+    assert con_su_ano("Vuelve al pueblo hace unos cuarenta años.", 2024).endswith("cuarenta años (en 1984).")
+
+
+def test_el_amigo_del_nino_era_un_nino():
+    """El guarda tenía 46 años cuando murió «su amigo», que tenía ocho. Ahora los dos son de la misma edad, y pasó cuando lo eran."""
+    plan = {
+        "personajes": [{"nombre": "Fermín", "nace": 1938, "quien_es": "el guarda de la obra, que era amigo del niño"}],
+        "ausentes": [{"nombre": "Tomás", "nace": 1965, "quien_es": "niño que murió en el pozo"}],
+        "antes_del_libro": [
+            {"que": "Los vecinos firman", "fecha": "1972-08-14"},
+            {"que": "Remedios y Mateo dejan de hablarse", "fecha": "1958-05-20"},
+        ],
+        "capitulos": [{"escenas": [{"fecha": "1978-10-12", "que_pasa": "Inés encuentra las firmas de 1972."}]}],
+    }
+    epoca.con_amigos_de_su_edad(plan)
+    arreglado = copy.deepcopy(plan)
+    assert plan["ausentes"][0]["nace"] == 1938 and plan["personajes"][0]["nace"] == 1938
+    assert [suceso["fecha"] for suceso in plan["antes_del_libro"]] == ["1945-08-14", "1958-05-20"]
+    assert plan["capitulos"][0]["escenas"][0] == {
+        "fecha": "1978-10-12",
+        "que_pasa": "Inés encuentra las firmas de 1945.",
+    }
+    epoca.con_amigos_de_su_edad(plan)
+    assert plan == arreglado  # ya no hay nada que mover
+
+
+def test_si_el_nino_acaba_de_morir_el_amigo_es_mayor_de_verdad():
+    plan = {
+        "empieza": "1978-10-12",
+        "personajes": [{"nombre": "Fermín", "nace": 1938, "quien_es": "el guarda, amigo de Tomás"}],
+        "ausentes": [{"nombre": "Tomás", "nace": 1970, "quien_es": "niño que murió en el pozo"}],
+        "antes_del_libro": [{"que": "Tomás cae al pozo", "fecha": "1978-03-14"}],
+    }
+    arreglado = copy.deepcopy(plan)
+    epoca.con_amigos_de_su_edad(plan)
+    assert plan == arreglado

@@ -21,6 +21,13 @@ CALLALO = """Corriges el plan de un libro. En uno de sus pasos se cuenta algo qu
 o dos frases y en presente, con la misma persona y en el mismo lugar, pero sin que eso se sepa ni se insinúe: que haga algo que la acerque a
 ello. Devuelve solo eso, en JSON."""
 
+# Pedirle la idea «sin lo que no se sabe» no sirve: la copia entera. Si antes dice qué se descubre, lo deja fuera.
+AL_EMPEZAR = """Lees la idea de un libro y cuentas cómo está todo antes de que nadie descubra nada. En JSON:
+- "tono": el género, el tono o la época que pide el autor, con sus palabras. Vacío si no pide nada.
+- "descubre": lo que en la idea se descubre, se averigua, se encuentra o se comprende. Todo, con sus palabras.
+- "empieza": quién es el protagonista, dónde está y lo que ya sabe todo el mundo. Una frase en presente, solo con lo que dice la idea, sin
+inventar nada. De lo que has puesto en "descubre", ni una palabra: el protagonista todavía no lo sabe, y no sospecha nada."""
+
 
 def lo_que_se_tiene_que_saber(plan, toca):
     """Lo que una escena tiene que dejar dicho: los secretos que salen y lo que se responde, con su pregunta."""
@@ -59,13 +66,22 @@ def lo_que_ignoran(historia, escena):
 
 def la_idea(historia, ghost, escena, modelo):
     """La del autor, sin las frases que cuentan lo que alguno de los que están no sabe todavía. Decía que en el rollo «se ve atracar a una
-    lancha», y Amparo recordaba esa imagen cinco escenas antes de proyectarlo. Si no queda ninguna, la idea entera."""
+    lancha», y Amparo recordaba esa imagen cinco escenas antes de proyectarlo. Si no queda ninguna, cómo está todo al empezar."""
     idea = encargo.comentarios(ghost).get("idea") or ""
-    secretos = {secreto for suyos in lo_que_ignoran(historia, escena).values() for secreto in suyos}
-    quedan = [
-        frase for frase in prosa.frases(idea) if not any(modelo.delata(frase, secreto) for secreto in sorted(secretos))
-    ]
-    return " ".join(quedan) or idea
+    secretos = sorted({secreto for suyos in lo_que_ignoran(historia, escena).values() for secreto in suyos})
+    calla = lambda dicho: not any(modelo.delata(dicho, secreto) for secreto in secretos)
+    quedan = " ".join(frase for frase in prosa.frases(idea) if calla(frase))
+    if quedan or not idea:
+        return quedan
+    empieza = _al_empezar(idea, modelo)
+    return empieza if empieza and calla(empieza) else idea
+
+
+def _al_empezar(idea, modelo):
+    mensajes = [{"role": "system", "content": AL_EMPEZAR}, {"role": "user", "content": f"LA IDEA: {idea}"}]
+    dicho = modelo.datos(mensajes, obj(tono=TXT, descubre=TXT, empieza=TXT), 300)
+    partes = [str(dicho.get(clave) or "").strip().rstrip(".") for clave in ("tono", "empieza")]
+    return "".join(f"{parte}. " for parte in partes if parte).strip() if partes[1] else ""
 
 
 def _sin_decir(que, paso, modelo):

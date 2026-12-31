@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import sys
 
-from ghostwriter.escritor.adversario import CITA_BIEN, HACE_DANO, YA_CONTESTADA
+from ghostwriter.escritor.adversario import CITA_BIEN, DEL_OTRO_LADO, HACE_DANO, YA_CONTESTADA
 from ghostwriter.ia.ollama import los_que_escriben
 from ghostwriter.revision import segunda_opinion
 from ghostwriter.revision.auditor_de_la_tesis import DEL_MISMO_LADO
@@ -114,6 +114,22 @@ SE_PASAN = [
     (DEBERES_NO, "Queda claro que quitarlos perjudicaría a los alumnos con menos recursos, y por eso conviene mantenerlos."),
     (PAPEL, "La pantalla resulta, en conclusión, la opción más práctica para estudiar."),
 ]  # fmt: skip
+BIBLIOTECA = "La biblioteca debe abrir por la noche"
+# (tesis, razón): lo que diría quien no está de acuerdo, y lo que decía el modelo cuando se cambiaba de bando
+EN_CONTRA = [
+    (TESIS, "Aunque la renovación da resultados lentos, el trasvase es imprescindible ante la escasez."),
+    (TESIS, "La renovación de la red llevaría más de sesenta años y dejaría a la población sin agua nueva durante décadas."),
+    (TESIS, "La obra acaba en siete años y arreglar la red llevaría sesenta."),
+    (DEBERES_NO, "En lectura sí se nota, y sin ellos el niño que no lee en casa se queda atrás."),
+    (BIBLIOTECA, "Las salas de barrio están a diez minutos de casa, y la biblioteca obliga a cruzar la ciudad de madrugada."),
+]  # fmt: skip
+A_FAVOR = [
+    (TESIS, "Aunque el agua nueva circularía por las mismas tuberías, la presión adicional del trasvase podría agravar las averías."),
+    (TESIS, "Aunque el trasvase aporte agua, el presupuesto no permite hacerlo a la vez que la reparación, y no reduciría las pérdidas."),
+    (TESIS, "El volumen de agua que aporta el trasvase es menor que el que se pierde cada año por fugas en la red."),
+    (DEBERES_NO, "Aunque ayuden en lectura, en primaria la relación entre deberes y notas es débil."),
+    (BIBLIOTECA, "Las salas de barrio cuestan el doble por persona que la biblioteca, y además cierran a las nueve."),
+]  # fmt: skip
 
 
 def medir(que, casos, probabilidad, acierta):
@@ -137,5 +153,8 @@ if __name__ == "__main__":
     lado = lambda caso: segunda_opinion.del_mismo_lado(caso[1], caso[0], modelo)
     medir("frases que siguen de su lado", SIGUEN, lado, lambda cuanto: cuanto >= DEL_MISMO_LADO)
     medir("frases que se pasan al otro", SE_PASAN, lado, lambda cuanto: cuanto < DEL_MISMO_LADO)
+    contraria = lambda caso: segunda_opinion.lleva_la_contraria(caso[1], caso[0], modelo)
+    medir("réplicas que llevan la contraria", EN_CONTRA, contraria, lambda cuanto: cuanto >= DEL_OTRO_LADO)
+    medir("réplicas que se cambian de bando", A_FAVOR, contraria, lambda cuanto: cuanto < DEL_OTRO_LADO)
     medir("textos que ya la contestan", CONTESTAN, ya_contesta, lambda cuanto: cuanto >= YA_CONTESTADA)
     medir("textos que no la contestan", NO_CONTESTAN, ya_contesta, lambda cuanto: cuanto < YA_CONTESTADA)

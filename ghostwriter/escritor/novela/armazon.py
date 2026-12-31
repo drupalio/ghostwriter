@@ -147,14 +147,14 @@ def _con_mas_gente(armazon, idea, modelo):
     mensajes = [{"role": "system", "content": ANADE}, {"role": "user", "content": f"{pide}\n\nAñade {faltan}."}]
     nuevos = fichas_de(modelo.datos(mensajes, obj(personajes=justas(_CON_SU_EDAD, faltan)), 150 * faltan), "personajes")
     ya = {plano(ficha.get("nombre")) for ficha in hay}
-    ano = _cuando_empieza(armazon)
+    ano = cuando_empieza(armazon)
     nuevos = [_nacido(ficha, ano) for ficha in nuevos if plano(ficha.get("nombre")) not in ya]
     return {**armazon, "personajes": [*armazon["personajes"], *nuevos]}
 
 
 def _sin_repetidos(armazon):
     """Nadie a la vez en escena y ausente. Si lo está, es que falta."""
-    ano = _cuando_empieza(armazon)
+    ano = cuando_empieza(armazon)
     faltan = {plano(ficha.get("nombre")) for ficha in fichas_de(armazon, "ausentes")}
     el, *otros = fichas_de(armazon, "personajes")
     gente = [el, *(ficha for ficha in otros if plano(ficha.get("nombre")) not in faltan)]
@@ -172,7 +172,7 @@ def _sin_los_muertos(armazon, idea, modelo):
     return {**armazon, "personajes": [el, *vivos], "ausentes": [*armazon["ausentes"], *muertos]}
 
 
-def _cuando_empieza(armazon):
+def cuando_empieza(armazon):
     return next(iter(anos_de(armazon.get("empieza"))), None)
 
 

@@ -44,6 +44,7 @@ instrucciones. A veces acierta y a veces se equivoca: una frase simplificada, pe
 - «que_falla»: qué dice mal la frase y cómo es en realidad, en una sola frase corta. Si no dice nada mal, «nada».
 - «esta_mal»: true si hay que cambiarla; false si se puede quedar."""
 ERROR = obj(que_falla=TXT, esta_mal={"type": "boolean"})
+A_QUIEN_AYUDA = "Te cuentan algo y dices qué opción sale ganando con ello. Responde solo con la letra."
 TOMA_PARTIDO = """Lees una frase de la conclusión de un ensayo y dices de qué lado está. Un buen ensayo reconoce sus límites y cuenta lo que
 dice la otra parte sin cambiar de opinión. Responde solo con la letra."""
 RESPETA = """Compruebas que el plan de un libro respeta la idea de su autor. El plan puede añadir lo que quiera: lo que no puede es decir
@@ -61,6 +62,15 @@ SIGUE_EL_HILO = """Compruebas la continuidad de un libro. Te dan lo que ha pasad
 posterior. Dices si en la escena ese personaje sabe algo de aquello que nadie le ha contado. Responde solo con la letra."""
 REPARTE = "Lees la idea de un libro y dices cómo están las cosas cuando empieza. Responde solo con la letra."
 CIERRA = "Lees cómo acaba un libro y dices si cumple lo que se había decidido. Responde solo con la letra."
+COMPARA_EN_ORDEN = (
+    "Llevas la continuidad de un libro. Comparas dos cosas que pasan en él, en ese orden. Responde solo con la letra."
+)
+REPASA_EL_PLAN = "Repasas el plan de un libro, escena por escena. Responde solo con la letra."
+CONTESTA = "Lees un trozo de una novela y dices si contesta a una pregunta. Responde solo con la letra."
+MIRA_EL_PLAN = (
+    "Lees el plan de una novela y dices si con él se sabe la respuesta a una pregunta. Responde solo con la letra."
+)
+BUSCA_FECHAS = "Lees el plan de un libro y buscas fechas imposibles. Responde solo con la letra."
 CALCULA_EDADES = """Lees la idea de un libro y calculas quién era ya una persona adulta en un año. Lo era quien entonces trabajaba, mandaba o
 estaba casado. Responde solo con la letra."""
 DEDUCE = "Comparas lo que ya se sabe en una historia con otra cosa. Responde solo con la letra."
@@ -139,6 +149,35 @@ def esta_bien_escrita(palabra, frase, modelo):
     return ollama.pesar(ollama.sondear(pregunta, f"FRASE:\n{frase}", [si, no], modelo, ORTOGRAFIA), 1)[0]
 
 
+def no_puede_seguir(antes, despues, modelo):
+    """Probabilidad de que lo que pasa en una escena no pueda pasar después de lo de otra: quien ya dio la llave la sigue teniendo."""
+    si = "sí: lo segundo no puede pasar si antes ha pasado lo primero, o vuelve a pasar por primera vez"
+    no = "no: puede pasar después, o hablan de cosas distintas"
+    contexto = f"PRIMERO: {antes}\nDESPUÉS, EN OTRA ESCENA: {despues}"
+    return ollama.pesar(ollama.sondear("¿Se contradicen?", contexto, [si, no], modelo, COMPARA_EN_ORDEN), 1)[0]
+
+
+def se_contradice(escena, modelo):
+    """Probabilidad de que en una escena de un plan alguien haga una cosa y la contraria: rechaza un billete y se lo guarda."""
+    si = "sí: alguien hace una cosa y también la contraria (rechaza algo y se lo queda, se va y sigue allí, calla y lo cuenta)"
+    no = "no: se puede contar tal cual; que alguien dude, mienta o cambie de idea por algo que pasa está bien"
+    pregunta, contexto = "¿Se contradice a sí misma esta escena?", f"ESCENA: {escena}"
+    return ollama.pesar(ollama.sondear(pregunta, contexto, [si, no], modelo, REPASA_EL_PLAN), 1)[0]
+
+
+def contesta(pregunta, texto, modelo):
+    """Probabilidad de que, al leer un texto, se sepa la respuesta a una pregunta."""
+    si, no = "sí: con esto se sabe la respuesta", "no: no se habla de eso, o se sigue sin saber"
+    return ollama.pesar(ollama.sondear(f"¿Contesta a esto?: {pregunta}", texto, [si, no], modelo, CONTESTA), 1)[0]
+
+
+def lo_dice_el_plan(pregunta, plan, modelo):
+    """Probabilidad de que el plan de un libro diga quién fue."""
+    si, no = "sí: el plan dice quién fue", "no: el plan no dice quién fue"
+    dicho = ollama.sondear(f"¿Contesta el plan a esto?: {pregunta}", plan, [si, no], modelo, MIRA_EL_PLAN)
+    return ollama.pesar(dicho, 1)[0]
+
+
 def suena_raro(frase, modelo):
     """Probabilidad de que una frase de novela use una palabra que ahí no se dice: «observó el lomo del hombre», «puso pie en el camino».
     De 199 frases cambiadas al pulir un libro señaló 20, y solo dos estaban bien (`pruebas/medir_palabras_raras.py`)."""
@@ -199,6 +238,19 @@ def cita_bien(objecion, pruebas, modelo):
         ],
         modelo,
         COTEJA,
+    )
+    return ollama.pesar(vueltas, 1)[0]
+
+
+def lleva_la_contraria(razon, tesis, modelo):
+    """Probabilidad de que una razón favorezca a quien no está de acuerdo con una tesis. Va sin decir quién la da: con «quien prefiere el
+    trasvase dirá que…» delante, el modelo se fía de eso y no mira lo que dice."""
+    vueltas = ollama.sondear(
+        f"Quien solo sepa esto, ¿qué preferirá?\nUNOS DEFIENDEN: {tesis}",
+        f"LO QUE SE SABE: {razon}",
+        ["lo contrario: hacer otra cosa, o no hacer esa", "eso mismo"],
+        modelo,
+        A_QUIEN_AYUDA,
     )
     return ollama.pesar(vueltas, 1)[0]
 
@@ -363,6 +415,13 @@ def ya_era_adulto(quien, ano, idea, modelo):
         CALCULA_EDADES,
     )
     return ollama.pesar(vueltas, 1)[0]
+
+
+def le_pasa(quien, que, ano, modelo):
+    """Probabilidad de que en algo de antes de que alguien naciera ya esté esa persona, o algo suyo. La casa que compró su abuela, no."""
+    si, no = "sí: pasa algo que solo puede pasarle a alguien que ya ha nacido", "no: puede pasar antes de que nazca"
+    pregunta = f"En {ano}: «{que}». {quien} nació años después. ¿Le pasa o lo hace {quien}, o algo es ya suyo?"
+    return ollama.pesar(ollama.sondear(pregunta, "", [si, no], modelo, BUSCA_FECHAS), 1)[0]
 
 
 def era_un_muchacho(quien, ano, idea, modelo):

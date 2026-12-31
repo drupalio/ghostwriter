@@ -161,6 +161,7 @@ class Escaleta:
             self._no_estaba,
             self._acaba_al_reves,
             self._no_es_su_paso,
+            self._se_contradice,
             self._es_en_otro_sitio,
             self._le_falta_algo,
         )
@@ -222,6 +223,12 @@ class Escaleta:
         if self.modelo.hace_lo_pedido(escena["que_pasa"], paso["que"]):
             return ""
         return f"En algo decía lo contrario de lo que pasa en ella, que es esto: {paso['que']}"
+
+    def _se_contradice(self, escena, _paso):
+        """«Mateo rechaza el billete, guarda el dinero en su bolsillo…»"""
+        if not self.modelo.se_contradice(escena["que_pasa"]):
+            return ""
+        return f"Aquí alguien hacía una cosa y también la contraria: decide cuál de las dos, y que solo pase esa. {escena['que_pasa']}"
 
     def _es_en_otro_sitio(self, escena, paso):
         que = escena["que_pasa"]

@@ -8,6 +8,7 @@ from ghostwriter.arnes.texto import ESTRUCTURA
 from ghostwriter.lenguaje import frases
 from ghostwriter.manuscrito.dialogos import COMO, NOMBRE
 from ghostwriter.revision import estilo
+from ghostwriter.revision.misterios import EN_EL_AIRE, SIN_RESPONDER
 from ghostwriter.revision.ortografia import ERRATA
 
 FIN_DE_FRASE = re.compile(r"(?<=[.!?…])\s+(?=[¿¡«\"A-ZÁÉÍÓÚÑ]|—\s*[¿¡«\"A-ZÁÉÍÓÚÑ])")  # «—¿Qué? —dijo» es una
@@ -19,6 +20,7 @@ ACABA = re.compile(r"[.!?…][\"»”)\]—]*\s*$")
 ACABADA = re.compile(r"(?s)(?:.*[.!?…][\"»”)\]—]*(?=\s))?")  # hasta la última frase entera
 RAYA_PEGADA = re.compile(r"^(—[^—]*[^—\s])— (?=[a-záéíóúñ])")  # la que abre «—dijo»
 CON_QUIEN = re.compile(r"^—[^—]+—[a-záéíóúñ]")  # la que dice quién habla: «—No —responde»
+UN_INCISO = re.compile(r"^—[^—¿¡]+—[.,;:]$")  # entera del narrador, en medio de lo que dice alguien
 CIERRA = re.compile(r"[—»][.,]$")  # lo que dice el narrador, «—dijo él—. Y vete», o lo que se cita
 CON_REPLICA = 3  # rayas: «—Vete —dijo él—.»; con menos, la frase es solo del narrador
 SIN_ABRIR = re.compile(r"^([^—]*\w[»”)]?)—[.,;:]\s*")  # «Miró la tela—. Faltaban sacos»: falta la réplica que abría
@@ -33,6 +35,8 @@ DICE_ALGO = re.compile(
     r"|\b(?:es|son|era|eran|fue|fueron|tuvo|tiene|tienen|hizo|hubo|hay|vive|viven|da|dan|ha|han|dio|vino|puso|quiso|dijo|está|están)\b",
     re.I,
 )
+SIN_MAYUSCULA = re.compile(r"(?m)^[a-záéíóúüñ](?=[a-záéíóúüñ]* )")  # un párrafo que empieza en minúscula
+QUIEN_HACE = re.compile(r"(?P<quien>[A-ZÁÉÍÓÚÑ]\w+) (?P<que>(?:(?:no|ya|se|le|les|lo|la|los|las) )*\w+)")
 EXPLICA = re.compile(  # «, a quienes…», «, la cual…»
     r"\s*(?:(?:a|de|con|en|por|para)\s+)?(?:l[ao]s?\s+|el\s+)?(?:que|quien(?:es)?|cual(?:es)?|cuy[oa]s?|donde)\b", re.I
 )
@@ -72,13 +76,18 @@ def sustituir(prosa, cambios):
     parrafos, frases, sin_su_raya = [[] for _ in prosa.split("\n")], en_frases(prosa), None
     for indice, (parrafo, frase) in enumerate(frases):
         nueva, marca = cambios.get(indice, frase), DE_LISTA.match(frase)
+        narra = nueva != frase and _lo_hace_alguien_de_aqui(nueva.lstrip("—"), frases)
+        if narra and nueva.count("—") == 1:
+            nueva = nueva.lstrip("—")
         if sin_su_raya == parrafo and nueva and not nueva.startswith("—"):
             nueva = f"—{nueva}"
         lleva = " ".join(parrafos[parrafo])
-        sigue_hablando = not frase.startswith("—") and (lleva.endswith("—.") or lleva.rfind("—") == 0)
+        sigue_hablando = not frase.startswith("—") and (lleva.endswith("—.") or _acaba_hablando(lleva))
         if sigue_hablando and nueva.startswith("—"):  # la raya ya la abrió: «—No subió —dijo—. Se quedó en el andén.»
             nueva = nueva[1:].lstrip()
-        abria = frase.startswith("—") and frase.endswith("—.") and not any(parrafos[parrafo])
+        if not lleva and nueva and not narra and _pierde_la_raya(nueva, frase):
+            nueva = f"—{nueva}"
+        abria = _acaba_hablando(frase) and not lleva
         sin_su_raya = parrafo if not nueva and (abria or sin_su_raya == parrafo) else None
         if marca and nueva and not DE_LISTA.match(nueva):
             nueva = marca[0] + nueva
@@ -91,6 +100,27 @@ def sustituir(prosa, cambios):
         parrafos[parrafo].append(con_punto(nueva) if ACABA.search(frase) else nueva)
     quedan = [_abrir(" ".join(filter(None, frases))) for frases in parrafos if any(frases) or not frases]
     return numerar(_sin_huecos("\n".join(quedan)))
+
+
+def _acaba_hablando(texto):
+    """Si al acabar habla el personaje y no el narrador: «—No —dijo él—. Ven.», y no «—No —dijo él. Se fue.»"""
+    return texto.startswith("—") and texto.count("—") % 2 == 1
+
+
+def _lo_hace_alguien_de_aqui(nueva, frases):
+    """«Inés cerró el bolso», si Inés está ahí haciendo cosas: lo cuenta el narrador. De quien está delante no se habla así."""
+    dice = QUIEN_HACE.match(nueva)
+    if not dice or not DICE_ALGO.search(dice["que"]):
+        return False
+    suyas = [QUIEN_HACE.match(frase) for _, frase in frases]
+    return any(una and una["quien"] == dice["quien"] and DICE_ALGO.search(una["que"]) for una in suyas)
+
+
+def _pierde_la_raya(nueva, frase):
+    """De «—No es solo eso, Mateo.» a «Eso es solo una parte, Mateo.»: sigue diciéndolo él."""
+    if not frase.startswith("—") or nueva[0] in "—«":
+        return False
+    return frase.count("—") == 1 or bool(CON_QUIEN.match(f"—{nueva}"))
 
 
 def _abrir(parrafo):
@@ -270,7 +300,15 @@ def _con_su_raya(parrafo):
     lineas = [[]]
     for frase in FIN_DE_FRASE.split(parrafo):
         frase = RAYA_DE_MAS.sub(r"\1", RAYA_PEGADA.sub(r"\1 —", frase))
-        if frase.startswith("—") and lineas[-1] and ("—" not in lineas[-1][-1] or CON_QUIEN.match(frase)):
+        seguido = " ".join(lineas[-1])
+        # «—Usted conoce cada nota. —Julián puso la foto delante—. Dígame si lo vendió.» lo dice todo el mismo
+        un_inciso = _acaba_hablando(seguido) and UN_INCISO.match(frase)
+        if (
+            frase.startswith("—")
+            and seguido
+            and not un_inciso
+            and ("—" not in lineas[-1][-1] or CON_QUIEN.match(frase))
+        ):
             lineas.append([])
         lineas[-1].append(frase)
     return "\n\n".join(_abrir(" ".join(frases)) for frases in lineas)
@@ -385,9 +423,17 @@ def para_el_modelo(hallazgo, historia):
     elif tipo == "auditor" and hecho:
         falta = frases.de_linea(hecho[1], historia)
         motivo, cita = f"La escena tiene que contar esto y no queda claro: {falta}.", None
+    elif tipo == SIN_RESPONDER and hecho:
+        *_, sabido = re.findall(r"«([^»]+)»", motivo)  # la respuesta, si el plan la da
+        motivo, cita = f"Al acabar la escena se tiene que saber esto, y no queda claro: {sabido}", None
+    elif tipo == EN_EL_AIRE and hecho:
+        motivo = (
+            f"Esta frase plantea un misterio que el libro no va a resolver ({hecho[1]}): cuéntalo sin él, sin «alguien» y sin dar a "
+            "entender que hay alguien detrás; si sobra, devuélvela vacía."
+        )
     elif tipo == "repetición":  # si no, la piedra acaba siendo «el mineral», y la atracción, «el magnetismo»
         motivo += SIN_SINONIMOS
-    return {"motivo": motivo, "cita": cita, "se_queda": tipo in (*estilo.COMPROBACIONES, ERRATA)}
+    return {"motivo": motivo, "cita": cita, "se_queda": tipo in (*estilo.COMO_SUENA, ERRATA)}
 
 
 def limpiar_prosa(texto):
@@ -398,7 +444,8 @@ def limpiar_prosa(texto):
     texto = re.sub(r"\*\*(.+?)\*\*", r"\1", OTRO_ALFABETO.sub("", texto))
     texto = re.sub(r"(?<=\S)[ \t]{2,}", " ", re.sub(r"(?m)^— +(?=[\w¿¡«])", "—", texto))
     texto = "\n".join(linea.replace("*", "") if linea.count("*") % 2 else linea for linea in texto.split("\n"))
-    return _sin_huecos("\n".join(map(_con_su_raya, _sin_dobles(_con_e_y_con_u(texto)).split("\n"))))
+    texto = SIN_MAYUSCULA.sub(lambda m: m[0].upper(), _sin_dobles(_con_e_y_con_u(texto)))
+    return _sin_huecos("\n".join(map(_con_su_raya, texto.split("\n"))))
 
 
 def dialogo_aparte(prosa):

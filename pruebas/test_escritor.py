@@ -13,11 +13,11 @@ import pytest
 
 from ghostwriter.arnes.arnes import Arnes
 from ghostwriter.arnes.libro import Libro
-from ghostwriter.escritor import encargo, retoques, vecinas
+from ghostwriter.escritor import encargo, nombres_enteros, retoques, vecinas
 from ghostwriter.escritor.corrector import Corrector, Problema
 from ghostwriter.escritor.escritor import Escritor
 from ghostwriter.escritor.modelo import FRASES, Modelo
-from ghostwriter.escritor.novela import NOVELISTA, a_su_tiempo, nombres, repaso
+from ghostwriter.escritor.novela import NOVELISTA, a_su_tiempo, nombres, nombres_propios, repaso
 from ghostwriter.escritor.novela.pedido import pedido as pedido_de_novela
 from ghostwriter.escritor.novela.textos import ACCION, EJEMPLO, ESCENA, ESCRIBE, PLAN
 from ghostwriter.escritor.novela.traduccion import Traduccion
@@ -37,6 +37,8 @@ class Falso:
         self.planes, self.prosas, self.frases, self.recibidos = list(planes), prosas, frases, []
 
     def __call__(self, mensajes, modelo, tope, temperatura=0.0, formato=None, semilla=1, sin_bucles=False):
+        if mensajes[0]["content"] == nombres_propios.ESCRIBE:  # cómo se escribe un nombre: no gasta un plan
+            return {"message": {"content": "{}"}, "done_reason": "stop"}
         self.recibidos.append({"mensajes": copy.deepcopy(mensajes), "formato": formato, "modelo": modelo})
         if formato is FRASES:
             frases = self.frases.pop(0) if self.frases else []
@@ -139,12 +141,27 @@ def test_el_plan_no_puede_cambiar_lo_que_ha_contado_el_autor(monkeypatch):
     assert NOVELISTA.dudar(h, t.ghost, Idea(idea), Modelo("m")) == []
 
 
+def test_a_quien_no_habia_nacido_no_le_robaron_el_piano(monkeypatch):
+    """La idea decía «en la guerra», sin el año, y el plan puso el libro en 2024 y a la madre en 1950."""
+    robo = {"clave": "robo", "que": "Le roban el piano a Marcos", "fecha": "1939-05-12"}
+    boda = {"clave": "boda", "que": "Se casa la abuela de Elena", "fecha": "1939-06-01"}
+    con_guerra = plan(lambda p: p.update(antes_del_libro=[robo, boda, {**robo, "clave": "otro", "fecha": "2001"}]))
+    t = Traduccion(con_guerra, "Una idea.", "m", 2)
+    monkeypatch.setattr(ollama, "el_que_sabe", lambda: "uno que sabe")
+    monkeypatch.setattr(segunda_opinion, "cabe_en", lambda *_: 1.0)
+    monkeypatch.setattr(segunda_opinion, "le_pasa", lambda _quien, que, *_: 0.9 if que == robo["que"] else 0.4)
+    (una,) = NOVELISTA.dudar(lectura.leer(t.ghost), t.ghost, Idea("Una idea."), Modelo("m"))
+    assert una.startswith(
+        "En 1939 no había nacido Marcos, que en este plan nace en 1958, y es cuando «Le roban el piano a Marcos»"
+    )
+
+
 class Sabe:
     """Hace del modelo que repasa un plan: qué contradice la idea, quién era ya mayor, qué cuenta un secreto y lo que contesta."""
 
-    def __init__(self, chocan=(), mayores=(), contesta=(), delatan=()):
+    def __init__(self, chocan=(), mayores=(), contesta=(), delatan=(), contradicen=()):
         self.chocan, self.mayores, self.contesta, self.delatan = chocan, mayores, list(contesta), delatan
-        self.pedido = []
+        self.pedido, self.contradicen = [], contradicen
 
     def delata(self, texto, _secreto):
         return any(delata in texto for delata in self.delatan)
@@ -154,6 +171,12 @@ class Sabe:
 
     def ya_era_adulto(self, quien, ano, idea):
         return (quien, ano) in self.mayores
+
+    def se_contradice(self, escena):
+        return escena in self.contradicen
+
+    def misterios(self, _texto):
+        return []
 
     def datos(self, mensajes, *_):
         self.pedido.append(mensajes[1]["content"])
@@ -273,6 +296,56 @@ def test_una_frase_cambiada_no_pisa_a_las_de_al_lado():
     assert retoques.sustituir(
         junta, vecinas.sin_pisar(junta, {0: "Llegó tarde, con la libreta de turnos.", 1: ""})
     ) == ("Llegó tarde, con la libreta de turnos. Se sentó.")
+
+
+def test_una_frase_cambiada_no_repite_la_de_antes_ni_pierde_a_quien_lo_hace():
+    def cambia(prosa, nueva):
+        return retoques.sustituir(prosa, vecinas.sin_pisar(prosa, {1: nueva}))
+
+    pide = "—Buenos días. Una barra —pidió el hombre."
+    assert cambia(pide, "—Buenos días. Una barra —dijo el hombre.") == "—Buenos días. Una barra —dijo el hombre."
+    paga = "Remedios le dio el pan. El hombre dejó unas monedas y salió."
+    assert cambia(paga, "Dejó unas monedas y salió.") == paga
+    assert cambia(paga, "El hombre pagó y salió.").endswith("pan. El hombre pagó y salió.")
+    suyo = "El hombre tomó el pan. El hombre dejó unas monedas y salió."
+    assert cambia(suyo, "Dejó unas monedas y salió.").endswith("pan. Dejó unas monedas y salió.")  # aquí sobraba
+
+
+def test_si_una_replica_pasa_a_contarla_el_narrador_va_sin_raya():
+    """«—Inés cerró el bolso.»: la escena acababa con Inés diciendo lo que hacía Inés."""
+    tren = "Inés guardó el acta. El tren chirrió.\n\n—Usted les dio las casas."
+    for nueva in ("Inés cerró el bolso.", "—Inés cerró el bolso."):
+        assert retoques.sustituir(tren, {2: nueva}).endswith("chirrió.\n\nInés cerró el bolso.")
+    for dicho in ("Eulogio les dio las casas.", "Las casas fueron un pago."):  # Eulogio no está: se habla de él
+        assert retoques.sustituir(tren, {2: dicho}).endswith(f"\n\n—{dicho}")
+
+
+def test_un_nombre_lleva_todas_sus_letras():
+    bien = lambda prosa: nombres_enteros.con_todas_sus_letras(prosa, ["Remedios", "Tomás", "Inés", "Julia", "Ana"])
+    assert bien("Remedio se dio la vuelta. —Ya —dijo Ines.") == "Remedios se dio la vuelta. —Ya —dijo Inés."
+    for igual in (
+        "Tomas la carta y te vas.",
+        "Remedio no hay.",
+        "El remedio era caro.",
+        "Julio pasó sin lluvia.",
+        "An se fue.",
+    ):
+        assert bien(igual) == igual
+
+
+def test_no_se_quita_la_frase_que_dice_de_quien_hablan_las_demas():
+    """Sin «Fermín caminaba detrás», quien se detenía era Inés."""
+
+    def quita(prosa, indice):
+        return retoques.sustituir(prosa, vecinas.sin_pisar(prosa, {indice: ""}))
+
+    detras = "Al pozo llegaron Inés y Fermín.\n\nFermín caminaba detrás. {} Inés se agachó."
+    for sigue in ("Se detuvo en el borde.", "El viento soplaba. No se movió.", "Sus botas crujían."):
+        assert quita(detras.format(sigue), 1) == detras.format(sigue)
+    for sigue in ("El viento soplaba.", "Inés lo miró. Se detuvo.", "—Aquí —dijo Fermín."):  # aquí no hace falta
+        assert "caminaba" not in quita(detras.format(sigue), 1)
+    ya_dicho = "Inés vio a Fermín.\n\nFermín dejó la pala. Fermín suspiró. Se sentó."
+    assert quita(ya_dicho, 2).endswith("Fermín dejó la pala. Se sentó.")
 
 
 def test_la_raya_de_una_replica_ni_se_dobla_ni_sobra():
@@ -421,7 +494,7 @@ def test_cada_escena_empieza_y_acaba_de_una_manera():
     una = plan()["capitulos"][0]["escenas"][0]
     largo = Traduccion({**plan(), "capitulos": [{"titulo": "I", "escenas": [una] * 9}]}, "", "m")
     h = lectura.leer(largo.ghost)
-    finales = [pedido_de_novela(h, largo.ghost, escena, {}, 600).splitlines()[-2] for escena in h.escenas]
+    finales = [pedido_de_novela(h, largo.ghost, escena, {}, 600).splitlines()[-3] for escena in h.escenas]
     assert len(set(finales)) == 9 and all(final.startswith("Empieza la escena ") for final in finales)
     assert "acábala" in finales[0] and "acábala cerrando el libro" in finales[-1]
 
@@ -434,6 +507,15 @@ def test_una_escena_vuelta_a_contar_no_deshace_lo_que_ya_ha_pasado():
             return dicho != segunda if contexto == "idea" else "Elena baja del último tren" not in contexto
 
     modelo = Deshace(contesta=[{"que_pasa": "Elena no ha venido."}])
+    assert NOVELISTA.repasar(plan(), Idea("idea", 2), modelo)["capitulos"][0]["escenas"][1]["que_pasa"] == segunda
+
+
+def test_una_escena_que_se_contradice_se_vuelve_a_contar():
+    segunda = plan()["capitulos"][0]["escenas"][1]["que_pasa"]
+    modelo = Sabe(contradicen=[segunda], contesta=[{"que_pasa": "Marcos lo confiesa."}])
+    nuevo = NOVELISTA.repasar(plan(), Idea("idea", 2), modelo)
+    assert nuevo["capitulos"][0]["escenas"][1]["que_pasa"] == "Marcos lo confiesa."
+    modelo = Sabe(contradicen=[segunda, "Igual."], contesta=[{"que_pasa": "Igual."}])  # tampoco sirve
     assert NOVELISTA.repasar(plan(), Idea("idea", 2), modelo)["capitulos"][0]["escenas"][1]["que_pasa"] == segunda
 
 
@@ -1055,8 +1137,17 @@ def test_la_idea_se_le_da_sin_lo_que_aun_no_se_sabe():
     ]
     pedido = pedido_de_novela(historia, AMPARO, "1", {"idea": callada}, 300)
     assert pedido.startswith(f"Una novela: «El rollo». {callada}\n")
-    todo_lo_cuenta = types.SimpleNamespace(delata=lambda *_: True)
-    assert a_su_tiempo.la_idea(historia, AMPARO, "1", todo_lo_cuenta) == entera
+
+
+def test_una_idea_de_una_frase_que_lo_cuenta_todo_se_cuenta_hasta_donde_se_sabe():
+    ghost = AMPARO.replace(encargo.comentarios(AMPARO)["idea"], "Con humor: Amparo descubre que la lancha llegó.")
+    empieza = {"tono": "con humor", "descubre": "que la lancha llegó", "empieza": "Amparo hereda un cine."}
+    modelo = types.SimpleNamespace(delata=lambda dicho, _: "lancha" in dicho, datos=lambda *_: empieza)
+    idea = lambda: a_su_tiempo.la_idea(lectura.leer(ghost), ghost, "1", modelo)
+    assert idea() == "con humor. Amparo hereda un cine."
+    # si tampoco así se calla, mejor la idea entera que dejar a la IA a ciegas
+    empieza["empieza"] = "Amparo busca la lancha."
+    assert idea() == "Con humor: Amparo descubre que la lancha llegó."
 
 
 def test_cada_replica_va_en_su_parrafo():
@@ -1079,6 +1170,40 @@ def test_al_pulir_no_se_abre_otra_raya_en_lo_que_dice_el_mismo():
         == "—No subió —dijo Fermín—. Se quedó en el andén. Llovía."
     )
     assert retoques.sustituir("Llovía. Fermín calló.", {1: "—No subió."}) == "Llovía. —No subió."
+
+
+@pytest.mark.parametrize(
+    "antes, cambios, queda",
+    [
+        (
+            "—No es solo eso, Mateo. He visto la marca.",
+            {0: "Eso es una parte, Mateo."},
+            "—Eso es una parte, Mateo. He visto la marca.",
+        ),
+        ("—Es cierto. He visto la marca.", {0: ""}, "—He visto la marca."),
+        ("—No —dijo Ana. Se fue.", {0: ""}, "Se fue."),  # lo que queda es del narrador
+        ("—No —dijo Ana.", {0: "Ana dijo que no."}, "Ana dijo que no."),
+        (
+            "—Lo tuve yo —dijo Mateo—. Había hambre. Tenía deudas.",
+            {2: "—Yo debía dinero."},
+            "—Lo tuve yo —dijo Mateo—. Había hambre. Yo debía dinero.",
+        ),
+    ],
+)
+def test_quien_estaba_hablando_sigue_con_su_raya(antes, cambios, queda):
+    assert retoques.sustituir(antes, cambios) == queda
+
+
+def test_un_parrafo_empieza_con_mayuscula():
+    assert retoques.limpiar_prosa("ampliar la red no basta.\n\nél lo sabía.\n- harina") == (
+        "Ampliar la red no basta.\n\nÉl lo sabía.\n- harina"
+    )
+
+
+def test_un_inciso_del_narrador_no_corta_lo_que_dice_alguien():
+    dicho = "—Usted conoce cada nota. —Julián puso la foto delante—. Dígame si lo vendió."
+    assert retoques.limpiar_prosa(dicho) == dicho
+    assert retoques.limpiar_prosa("Se paró. —Ven —dijo.") == "Se paró.\n\n—Ven —dijo."
 
 
 def test_lo_que_alguien_cuenta_y_el_lector_ya_sabe_se_anota_y_no_se_quita(tmp_path, falso, monkeypatch):

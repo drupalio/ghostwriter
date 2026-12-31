@@ -1,0 +1,29 @@
+CÓMO INSTALAR GHOSTWRITER
+
+1. Arrastra Ghostwriter a Aplicaciones.
+2. Ábrelo desde Aplicaciones.
+
+LA PRIMERA VEZ, TU MAC NO LO DEJA ABRIR
+
+Dice que «Apple no pudo verificar» la app. Es porque no lleva una firma de pago,
+no porque haya encontrado nada. En esa ventana no está el botón para abrirla:
+
+1. Pulsa «Listo», no lo de moverla a la papelera o al basurero.
+2. Abre Configuración del Sistema (en España, Ajustes del Sistema).
+3. Entra en «Privacidad y seguridad» y baja hasta «Seguridad».
+4. Donde dice que se bloqueó Ghostwriter, pulsa «Abrir de todos modos»
+   (en España, «Abrir igualmente») y confírmalo con tu contraseña.
+
+Si no ves ese botón, intenta abrir Ghostwriter otra vez y vuelve ahí: solo sale
+un rato después de intentarlo. Si tu Mac es del trabajo, puede que lo tenga que
+permitir quien lleva los equipos.
+
+Solo pasa una vez. La primera vez también tarda unos segundos en abrirse.
+
+Ghostwriter sale en tu navegador, pero está en tu equipo: no hay ninguna web
+detrás. Tus textos se guardan en Documentos/Ghostwriter.
+
+PARA LA IA
+
+Dentro de Ghostwriter, en «Más», «La IA de este equipo» te dice qué falta y lo
+descarga. Sin ella, todo lo demás funciona igual.

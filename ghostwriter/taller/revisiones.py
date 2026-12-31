@@ -27,7 +27,7 @@ class Revisiones:
         nucleo, prosas, escena = self.biblioteca.nucleo(texto), organizador.prosas_de(md), d["escena"]
         if escena not in prosas:
             raise ErrorGhost("esta escena todavía no tiene texto guardado")
-        fallos = self._cuaderno(d, nucleo, prosas).revisar(escena, nucleo, origen)
+        fallos = self._cuaderno(d, nucleo, prosas, texto).revisar(escena, nucleo, origen)
         if fallos:
             raise ErrorGhost(f"el {', '.join(fallos)} no dio una respuesta completa; prueba otra vez")
         return {"hecho": True}
@@ -37,7 +37,7 @@ class Revisiones:
         cuaderno = self._cuaderno(d, self.biblioteca.nucleo(texto), organizador.prosas_de(md))
         return {"quedan": cuaderno.descartar(d["id"], d["motivo"])}
 
-    def _cuaderno(self, d, nucleo, prosas):
+    def _cuaderno(self, d, nucleo, prosas, ghost=""):
         """Se guarda junto a la historia: es el mismo que usa el arnés."""
         ruta = self.carpeta.ruta(d["archivo"])
-        return Cuaderno(ruta.parent, ruta.stem, nucleo.libro, prosas)
+        return Cuaderno(ruta.parent, ruta.stem, nucleo.libro, prosas, ghost)

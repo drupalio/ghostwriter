@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import re
 
+from ghostwriter.escritor.novela import cabos_sueltos, epoca
 from ghostwriter.escritor.novela.dudas import ADULTO, de_ninos, lo_sabido
 from ghostwriter.escritor.novela.entonces import anos_de
 from ghostwriter.escritor.novela.nombres import clave_de, escenas_de, fichas_de
@@ -15,7 +16,9 @@ EDAD = 30  # años que se le ponen a quien tenía que ser mayor y no lo era
 DE_MUCHACHO = 14  # y los que tenía entonces quien era un muchacho, y en el plan ya tenía cuarenta
 ERA_JOVEN = re.compile(r"\b(?:muchach|niñ|chic[oa]|crí[oa]|chaval|adolescen|aprendiz|zagal)", re.IGNORECASE)
 SITUA = "Lees el plan de un libro y dices en qué escena pasa algo. Devuelve solo su número, en JSON."
-RECUENTA = """Corriges una escena del plan de un libro: algo de ella contradice la idea de su autor. Vuelve a contar qué pasa, en dos o tres
+CONTRA_LA_IDEA = "algo de ella contradice la idea de su autor"
+CONTRA_SI_MISMA = "alguien hace en ella una cosa y también la contraria, y solo puede pasar una de las dos"
+RECUENTA = """Corriges una escena del plan de un libro: {falla}. Vuelve a contar qué pasa, en dos o tres
 frases y en presente. Cambia solo lo que la contradice: siguen los mismos personajes, y lo que ya ha pasado antes no se deshace ni se
 repite. Devuelve solo eso, en JSON."""
 ANTES = 6  # escenas anteriores que se le enseñan
@@ -26,12 +29,17 @@ def repasar(plan, idea, modelo):
     if not isinstance(plan, dict):
         return plan
     _sin_parientes_de_mas(plan, idea.entera, modelo)
+    epoca.ajustar(plan, idea.entera, modelo)
     _con_edad(plan, idea.entera, modelo)
     _sin_saberlo_ya(plan, idea.entera, modelo)
     escenas, sabido = escenas_de(plan), _lo_sabido(plan, idea.entera)
     for n, escena in enumerate(escenas):
+        antes = escenas[max(0, n - ANTES) : n]
         if escena.get("que_pasa") and not modelo.cabe_en(escena["que_pasa"], sabido):
-            _recontar(escena, escenas[max(0, n - ANTES) : n], sabido, modelo)
+            _recontar(escena, antes, sabido, modelo, CONTRA_LA_IDEA)
+        if escena.get("que_pasa") and modelo.se_contradice(escena["que_pasa"]):
+            _recontar(escena, antes, sabido, modelo, CONTRA_SI_MISMA)
+    cabos_sueltos.atar(plan, idea.entera, modelo)
     _responder(plan, modelo)
     _descubrir(plan, modelo)
     _sin_contar_de_mas(plan, idea.entera, modelo)
@@ -65,6 +73,7 @@ def _con_edad(plan, idea, modelo):
     for quien, ficha in fichas.items():
         if ERA_JOVEN.search(str(ficha.get("quien_es"))) and quien in idea:
             _con_edad_de_muchacho(quien, ficha, idea, modelo)
+    epoca.con_amigos_de_su_edad(plan)
     _con_edad_de_ser_padres(plan)
 
 
@@ -99,7 +108,7 @@ def _lo_sabido(plan, idea):
     return lo_sabido(idea, gente, secretos, [ficha.get("fecha") for ficha in fichas_de(plan, "antes_del_libro")])
 
 
-def _recontar(escena, antes, idea, modelo):
+def _recontar(escena, antes, idea, modelo, falla):
     """Lo que pasa en ella, dicho de otra manera. Si tampoco cabe, o deshace lo que ya ha pasado, se queda como estaba y el autor lo
     verá: el modelo ve a veces un choque donde no lo hay, y al arreglarlo se carga el final."""
     pasado = "\n".join(f"- {una.get('que_pasa')}" for una in antes)
@@ -108,8 +117,13 @@ def _recontar(escena, antes, idea, modelo):
         f"LA ESCENA QUE CORRIGES, «{escena.get('titulo')}»:\n{escena['que_pasa']}\n"
         f"Están en ella: {', '.join(map(str, escena.get('presentes') or []))}."
     )
-    nuevo = modelo.datos(_mensajes(RECUENTA, pide), obj(que_pasa=TXT), 300).get("que_pasa")
-    if nuevo and modelo.cabe_en(nuevo, idea) and (not pasado or modelo.cabe_en(nuevo, pasado)):
+    nuevo = modelo.datos(_mensajes(RECUENTA.format(falla=falla), pide), obj(que_pasa=TXT), 300).get("que_pasa")
+    if (
+        nuevo
+        and modelo.cabe_en(nuevo, idea)
+        and (not pasado or modelo.cabe_en(nuevo, pasado))
+        and not modelo.se_contradice(nuevo)
+    ):
         escena["que_pasa"] = nuevo
 
 

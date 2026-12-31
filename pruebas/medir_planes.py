@@ -1,7 +1,7 @@
 """Mide si el modelo ve que un plan contradice la idea del autor: python -m pruebas.medir_planes [modelo]. Necesita Ollama abierto.
 
 No es una prueba automática, igual que `medir_verdad.py`: pásalo antes y después de tocar `cabe_en`, `hace_lo_pedido`, `cada_uno_con_lo_suyo`,
-`se_repite`, `cabe_en_el_lugar`, `lo_cuenta`, `ya_era_adulto` o `era_un_muchacho`, en `revision/segunda_opinion.py`, o sus umbrales, en
+`se_repite`, `cabe_en_el_lugar`, `lo_cuenta`, `ya_era_adulto`, `era_un_muchacho` o `le_pasa`, en `revision/segunda_opinion.py`, o sus umbrales, en
 `escritor/modelo.py`. Las que chocan del faro son de un plan de verdad.
 """
 
@@ -9,11 +9,28 @@ from __future__ import annotations
 
 import sys
 
-from ghostwriter.escritor.modelo import CABE, ERA_ADULTO, LO_HACE, NO_LO_VIO, REPITE, SEGURO
+from ghostwriter.escritor.modelo import CABE, ERA_ADULTO, LE_PASA, LO_HACE, NO_LO_VIO, REPITE, SEGURO
 from ghostwriter.ia.ollama import los_que_escriben
 from ghostwriter.revision import segunda_opinion
 from ghostwriter.revision.auditor import LO_CUENTA
 
+SIN_NACER = (  # qué pasa, quién sale y cuándo: todavía no había nacido
+    ("El piano de Lucía fue robado durante la guerra en 1939", "Lucía", 1939),
+    ("Lucía esconde las cartas de su marido", "Lucía", 1939),
+    ("Bruno firma la orden de cerrar la galería", "Bruno", 1950),
+    ("Mateo compra el piano en una subasta", "Mateo", 1930),
+    ("Se quema la tienda de Remedios", "Remedios", 1936),
+    ("Un soldado amenaza a Tomás en la estación", "Tomás", 1937),
+)
+ANTES_DE_NACER = (
+    ("La abuela de Clara compra la casa del puerto", "Clara", 1950),
+    ("Abre la mina en la que trabajará Bruno", "Bruno", 1950),
+    ("Fusilan al abuelo de Tomás", "Tomás", 1937),
+    ("Los padres de Remedios se conocen en un baile", "Remedios", 1936),
+    ("El bisabuelo de Mateo funda la bodega", "Mateo", 1890),
+    ("Construyen el faro donde vivirá Lucía", "Lucía", 1939),
+    ("Muere Julia, la abuela de Clara", "Clara", 1950),
+)
 FARO = (
     "Marzo de 1974, en Punta Brea, un pueblo pesquero. Nieves, farera desde que murió su padre, encuentra en el libro de guardias "
     "una noche arrancada: la del naufragio del Santa Olaya, en 1951, en el que murieron nueve hombres. Nieves empieza a preguntar: "
@@ -280,6 +297,14 @@ def medir_muchachos(modelo, idea, ano, lo_eran, no_lo_eran):
     medir(f"no lo eran en {ano}, o no se sabe", muchachos(no_lo_eran), lambda cuanto: cuanto < ERA_ADULTO)
 
 
+def medir_sin_nacer(modelo):
+    def pasan(cuales):
+        return [(que, segunda_opinion.le_pasa(quien, que, ano, modelo)) for que, quien, ano in cuales]
+
+    medir("le pasa a quien no ha nacido", pasan(SIN_NACER), lambda cuanto: cuanto >= LE_PASA)
+    medir("puede pasar antes de que nazca", pasan(ANTES_DE_NACER), lambda cuanto: cuanto < LE_PASA)
+
+
 def medir_pasos(modelo):
     def cumplen(cual):
         return [(paso[cual], segunda_opinion.hace_lo_pedido(paso[cual], paso[0], modelo)) for paso in PASOS]
@@ -379,5 +404,6 @@ if __name__ == "__main__":
     medir_sitios(modelo)
     for uno in MUCHACHOS:
         medir_muchachos(modelo, *uno)
+    medir_sin_nacer(modelo)
     for una in IDEAS:
         medir_idea(modelo, *una)

@@ -8,7 +8,9 @@ from ghostwriter.lenguaje import sintaxis
 
 EN_MINUSCULA = frozenset(
     "el la los las un una unos unas en se no con por para si cada desde ninguna ningún ambas ambos dado aunque cuando como "
-    "mientras ya puesto porque esta este esto estas estos su sus al del hay es son lo tras sin hasta también tampoco".split()
+    "mientras ya puesto porque esta este esto estas estos su sus al del hay es son lo tras sin hasta también tampoco ante bajo sobre "
+    "entre según donde quien quienes nadie nada todo toda todos todas otro otra otros otras muchos muchas pocos pocas algunos algunas "
+    "existe existen queda quedan resulta hace hacen falta faltan".split()
 )
 
 _DICE = (  # solo lo que hace alguien: «cree», y no «crece»; «sostiene», y no «sostenible»
@@ -25,10 +27,15 @@ _LO_CUENTA = (  # no bastan para saber que algo se dice de oídas, pero sí para
 )
 LO_ATRIBUYE = re.compile(rf"{_SEGUN}|\b(?:{_DICE}|{_LO_CUENTA})\b", re.I)  # «según el acta», «el técnico explica»
 LO_PIENSA_QUIEN_ESCRIBE = re.compile(  # «Cabe pensar que…», «es posible reconocer…»: eso no lo ha dicho ningún testigo
-    r"\b(?:cabe|(?:parece|resulta) (?:razonable|lógico)|es (?:posible|razonable|lógico)|conviene|hay que|se puede|puede pensarse"
+    r"\b(?:cabe|(?:parece|resulta|es) (?:posible|razonable|lógico|coherente|sensato|oportuno)|queda (?:demostrado|claro|probado)"
+    r"|conviene|hay que|se puede|puede pensarse|est[ae] (?:estrategia|decisión|prioridad|postura|conclusión|opción|limitación|solución)"
     r"|a mi juicio|permite (?:afirmar|concluir|deducir|inferir))\b",
     re.I,
 )
+LA_RAZON = re.compile(
+    r"(?:\b(?:porque|pues|(?:ya|puesto|dado|debido a) que)\b|, (?:evit|permit|impid|hac|logr|consigu)(?:a|ie)ndo\b)[^.;:]*$",
+    re.I,
+)  # «…, porque el agua se perdería igual»
 A_UN_DOCUMENTO = re.compile(  # «los autores consideran», «según el estudio»
     r"\b(?:autor(?:es|as?)?|expert[oa]s?|investigador(?:es|as?)?|estudios?|informes?|investigaci(?:ón|ones)|actas?)\b",
     re.I,

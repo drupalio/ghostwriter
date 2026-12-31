@@ -21,9 +21,11 @@ from ghostwriter.revision import (
     auditor_de_datos,
     auditor_de_fuentes,
     auditor_de_la_tesis,
+    continuidad,
     critico,
     estilo,
     imagenes,
+    misterios,
     ortografia,
 )
 from ghostwriter.textos import objetos
@@ -36,10 +38,11 @@ MOTIVO_MINIMO = 12  # letras
 class Cuaderno:
     """Guarda lo que dijo la IA de cada escena y lo que el escritor ha descartado. El estilo se mira cada vez."""
 
-    def __init__(self, carpeta, nombre, historia, prosas):
-        """prosas: {escena: su texto}."""
+    def __init__(self, carpeta, nombre, historia, prosas, ghost=""):
+        """prosas: {escena: su texto}. `ghost`: el texto del .ghost, que en sus comentarios lleva el plan."""
         self.ruta = Path(carpeta) / ".ghostwriter" / f"{nombre}.revision.json"
         self.prosas, self.historia = prosas, historia
+        self.plan = misterios.lo_planeado(historia, ghost)
         self.nombres = [*historia.personajes, *historia.lugares, *historia.objetos, *_del_tema(historia)]
         self.decir = historia.genero.decir
         # en unos pasos numerados se repiten las cosas porque de eso hablan
@@ -67,7 +70,7 @@ class Cuaderno:
         hallazgos, sin_revisar = [], []
         for ident in self.prosas if escena is None else [escena] if escena in self.prosas else []:
             prosa, dicho = self.prosas[ident], datos["ia"].get(ident)
-            de_la_escena = estilo.revisar(self.de_corrido(prosa), self.nombres, libro)[0] if self.con_estilo else []
+            de_la_escena = self._estilo(prosa, libro)
             if dicho and dicho.get("huella") == _huella(prosa):
                 de_la_escena = [*de_la_escena, *dicho["hallazgos"]]
             else:
@@ -81,6 +84,13 @@ class Cuaderno:
         hallazgos = [hallazgo for hallazgo in hallazgos if hallazgo["id"] not in datos["descartadas"]]
         return [{**hallazgo, "motivo": self.decir(hallazgo["motivo"])} for hallazgo in hallazgos], sin_revisar
 
+    def _estilo(self, prosa, libro):
+        if not self.con_estilo:
+            return []
+        suyos = estilo.revisar(self.de_corrido(prosa), self.nombres, libro)[0]
+        # en un guion, los gestos son lo que hay que contar
+        return [uno for uno in suyos if uno["tipo"] != estilo.GESTOS or not self.historia.genero.se_representa]
+
     def revisar(self, escena, nucleo, origen, modelo=None, turno=None, repaso=False):
         """Pasa el auditor y el crítico por una escena y guarda lo que digan. Devuelve quién no pudo terminar; si
         alguno no pudo, no se guarda nada. origen: {línea del texto: línea que ve el escritor}. `turno`: el de usar el
@@ -92,16 +102,17 @@ class Cuaderno:
             self._apuntar(escena, dicho["antes"])
             return []
         ollama.comprobar_ia(modelo)
+        apuntado = {}  # lo que deja hecho la escena, que no es un hallazgo
         si_se_parece = dicho if dicho and critico.es_casi_el_mismo(dicho.get("texto", ""), prosa) else None
         if self.en_verso:
             pasos = [("crítico", lambda: critico.criticar_poema(prosa, modelo))]
         elif (genero := historia.genero.en(historia.escenas[escena])).argumenta or genero.informa:
             pasos = self._lo_que_dice(escena, historia, modelo, si_se_parece)
         else:
-            pasos = self._lo_que_pasa(escena, nucleo, origen, modelo, turno, si_se_parece)
+            pasos = self._lo_que_pasa(escena, nucleo, origen, modelo, turno, si_se_parece, apuntado)
         if not self.en_verso:
             pasos = self._con_las_erratas(pasos, escena, modelo, si_se_parece)
-        return self._leer_con(pasos, escena)
+        return self._leer_con(pasos, escena, apuntado)
 
     def _con_las_erratas(self, pasos, escena, modelo, dicho):
         """Buscarlas, lo primero, con el que revisa; decidir, lo último, con el que sabe: así no se cambia de modelo de más. Si no hay
@@ -135,7 +146,7 @@ class Cuaderno:
             pasos.append(("auditor", lambda: auditor_de_la_tesis.auditar(prosa, historia.tesis, modelo)))
         return pasos
 
-    def _lo_que_pasa(self, escena, nucleo, origen, modelo, turno, dicho):
+    def _lo_que_pasa(self, escena, nucleo, origen, modelo, turno, dicho, apuntado):
         """Una escena se mira contra lo que tiene anotado."""
         prosa, historia = self.prosas[escena], nucleo.historia
         buscar_omisiones = functools.partial(auditor.repasar_omisiones, dicho) if dicho else auditor.auditar_omisiones
@@ -161,10 +172,45 @@ class Cuaderno:
             # al final, porque pregunta al que escribe
             ("auditor", lambda: auditor.auditar_detalles(prosa, historia, ollama.el_que_sabe())),
             ("auditor", lambda: auditor.auditar_objetos(prosa, no_estan, ollama.el_que_sabe())),
+            ("auditor", lambda: self._si_sigue(escena, nucleo, dicho, apuntado)),
+            ("auditor", lambda: self._en_el_aire(escena, nucleo, lineas, dicho)),
         ]
 
-    def _leer_con(self, pasos, escena):
-        """pasos: [(quién, función que da sus hallazgos)]."""
+    def _si_sigue(self, escena, nucleo, dicho, apuntado):
+        """Lo que choca con lo que cuentan las escenas de antes. Lo que deja hecho esta se queda en `apuntado`."""
+        prosa, sabe = self.prosas[escena], ollama.el_que_sabe()
+        if dicho and "apuntes" in dicho:
+            apuntado["apuntes"], siguen = continuidad.repasar(dicho, prosa)
+            return siguen
+        if not sabe:
+            return []
+        apuntado["apuntes"] = continuidad.apuntar(prosa, sabe)
+        antes = self.apuntes_de_antes(escena, nucleo)
+        return continuidad.comprobar(prosa, apuntado["apuntes"], antes, nucleo.historia.personajes, sabe)
+
+    def _en_el_aire(self, escena, nucleo, lineas, dicho):
+        """Lo que esta escena tenía que contestar y no contesta, y los misterios que nadie va a resolver."""
+        prosa, historia, sabe = self.prosas[escena], nucleo.historia, ollama.el_que_sabe()
+        hallazgos = misterios.auditar_quien_fue(prosa, historia, self.plan)
+        hallazgos += misterios.auditar_respuestas(prosa, lineas, historia, self.plan, sabe)
+        if dicho:
+            return hallazgos + misterios.siguen(dicho["hallazgos"], prosa)
+        orden = list(historia.escenas)
+        despues = [self.prosas[otra] for otra in orden[orden.index(escena) + 1 :] if otra in self.prosas]
+        return hallazgos + misterios.auditar(prosa, self.plan, despues, historia.personajes, sabe)
+
+    def apuntes_de_antes(self, escena, nucleo):
+        """{escena: lo que deja hecho}, de las que pasan antes que esta y no han cambiado mucho desde que se leyeron."""
+        dichas, orden = self._leer()["ia"], list(nucleo.cronologia)
+        return {
+            otra: suya["apuntes"]
+            for otra in (orden[: orden.index(escena)] if escena in orden else [])
+            if (suya := dichas.get(otra, {})).get("apuntes") and otra in self.prosas
+            if critico.es_casi_el_mismo(suya["texto"], self.prosas[otra])
+        }
+
+    def _leer_con(self, pasos, escena, apuntado=None):
+        """pasos: [(quién, función que da sus hallazgos)]. `apuntado`: lo demás que hay que guardar con ellos."""
         hallazgos, fallos = [], set()
         for quien, leer in pasos:
             try:
@@ -175,7 +221,14 @@ class Cuaderno:
             antes = self._leer()["ia"].get(escena) or {}
             antes.pop("antes", None)  # basta con recordar la última
             prosa = self.prosas[escena]
-            self._apuntar(escena, {"huella": _huella(prosa), "texto": prosa, "hallazgos": hallazgos, "antes": antes})
+            nueva = {
+                "huella": _huella(prosa),
+                "texto": prosa,
+                "hallazgos": hallazgos,
+                "antes": antes,
+                **(apuntado or {}),
+            }
+            self._apuntar(escena, nueva)
         return sorted(fallos)
 
     def _apuntar(self, escena, lectura):

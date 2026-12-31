@@ -74,7 +74,8 @@ class Libro:
 
     @property
     def cuaderno(self):
-        return Cuaderno(self.proyecto.ruta_ghost.parent, self.proyecto.nombre, self.historia, self.prosas)
+        suyo = self.proyecto
+        return Cuaderno(suyo.ruta_ghost.parent, suyo.nombre, self.historia, self.prosas, suyo.ghost)
 
     def hallazgos(self, escena=None):
         """(lo que queda por pulir, las escenas sin revisar con IA)."""

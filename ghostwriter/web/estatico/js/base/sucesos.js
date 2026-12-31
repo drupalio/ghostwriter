@@ -8,6 +8,7 @@
  * comprobado: el núcleo ha contestado sobre lo escrito en el Editor.
  * otro texto: en el Editor se pasa del manuscrito a las fichas, o al revés.
  * cursor: un botón ha llevado el cursor del Editor a otro sitio.
+ * falta la ia: se le ha pedido algo a la IA de este equipo, y no está Ollama o no está el modelo.
  * otro panel: en el panel de la derecha se piden las rimas, el análisis o lo de antes.
  */
 

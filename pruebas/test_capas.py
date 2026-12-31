@@ -46,6 +46,7 @@ PAQUETE = RAIZ / "ghostwriter"
 CARPETAS = (
     "base",
     "dibujo",
+    "ia",
     "fuentes",
     "historia",
     "formularios",

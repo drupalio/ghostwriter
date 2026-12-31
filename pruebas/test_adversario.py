@@ -4,12 +4,13 @@ mentira; si las objeciones son buenas se mide con `python -m pruebas.medir_objec
 from __future__ import annotations
 
 from dataclasses import replace
+from types import SimpleNamespace
 
 import pytest
 from test_ensayo import DOS, GHOST, PLAN, TEMA, UNA, ensayista, texto
 from test_ensayo import banco as banco
 
-from ghostwriter.escritor.adversario import Adversario, _de_una_vez, del_texto
+from ghostwriter.escritor.adversario import Adversario, _de_una_vez, del_texto, en_la_prosa
 from ghostwriter.escritor.modelo import Modelo
 from ghostwriter.fuentes import respaldo
 from ghostwriter.ia import ollama
@@ -179,6 +180,40 @@ def test_no_vale_una_objecion_que_tergiversa_ni_dos_con_las_mismas_pruebas(banco
     banco.monkeypatch.setattr(segunda_opinion, "cita_bien", lambda objecion, *_: 0.1 if "sequía" in objecion else 0.9)
     [queda] = adversario(banco, [una, otra]).contra_un_plan(con_ideas())
     assert queda.texto == PLAZO["objecion"]
+
+
+def test_la_replica_no_se_cambia_de_bando(banco):
+    """«Quien prefiere el trasvase dirá que agravaría las averías»: con eso le daba la razón al autor. Se le pide otra."""
+    dice = "Quien prefiere el trasvase dirá que, aunque traiga más agua, agravaría las averías de las tuberías viejas"
+    quien = adversario(banco, [], replica={"objecion": dice, "pruebas": [1]})
+    assert [una.texto for una in quien.contra_un_plan(con_ideas())] == [dice]
+    preguntadas = []
+    lado = lambda razon, tesis, _modelo: preguntadas.append((razon, tesis)) or 0.02
+    banco.monkeypatch.setattr(segunda_opinion, "lleva_la_contraria", lado)
+    assert quien.contra_un_plan(con_ideas()) == [] and len(preguntadas) == 3
+    assert preguntadas[0][0].startswith("Aunque traiga más agua")  # sin decir quién la da
+
+
+def test_al_contestarla_no_se_copia_ni_se_cuenta_al_reves():
+    """La sección la copiaba palabra por palabra, como si fuera suya, o hacía decir al otro lo que defiende el autor."""
+    objecion = "Arreglar la red entera llevaría décadas y mientras tanto la gente seguirá sin agua en verano."
+    ghost = (
+        GHOST
+        + f'tesis "Primero las fugas"\nobjecion plazo a tesis "{objecion}"\nescena 1 "Uno"\n  debe contesta plazo\nescena 2 "Dos"\n'
+    )
+    al_reves = "Se dirá que hay que reparar antes la red [1]."
+    bien = "Quienes prefieren el trasvase podrían decir que las obras van para largo."
+    preguntadas = []
+    lado = SimpleNamespace(
+        lleva_la_contraria=lambda razon, _: preguntadas.append(razon) or (0.0 if "reparar" in razon else 0.3)
+    )
+    halladas = lambda parte: en_la_prosa.mal_contadas(
+        lectura.leer(ghost), parte, f"{al_reves} {bien}\n\n{objecion} Pero el agua se pierde hoy.", lado
+    )
+    (copia, tal_cual), (otra, cambiada) = halladas("1")
+    assert (copia, otra) == (objecion, al_reves) and "otras palabras" in tal_cual and objecion in cambiada
+    assert preguntadas == ["Hay que reparar antes la red.", "Las obras van para largo."]  # sin decir quién lo dice
+    assert halladas("2") == []  # esa no contesta a nadie
 
 
 def test_la_tesis_que_aguanta_no_trae_datos_nuevos(banco):

@@ -6,6 +6,7 @@ import json
 
 from ghostwriter.ia.esquemas import TXT, lista, obj, uno_de
 from ghostwriter.lenguaje.peticiones import ESCENAS_POR_CAPITULO
+from ghostwriter.textos.hace_anos import con_su_ano
 
 NOMBRES = lista(TXT)
 DE_ANTES, FIJOS = 5, 12  # como mucho: lo que pasó antes del libro, y los detalles que no cambian
@@ -187,6 +188,11 @@ ACABA = (
     "con una pregunta que nadie contesta",
     "con un detalle que hasta ahora nadie había visto",
 )
+# Sin esto, una de cada tres frases del narrador hablaba de dedos, ojos o mandíbulas. Entre las reglas se pierde: va al final del encargo
+POCO_CUERPO = (
+    "El cuerpo, casi nada: en toda la escena, como mucho dos frases con ojos, mirada, manos, dedos, voz, labios, mandíbula, hombros o "
+    "respiración. Lo que siente alguien se nota en lo que hace con las cosas, en lo que contesta y en lo que calla."
+)
 # Sin esto, un libro de veinte escenas acababa con «el metal de la llave brilló bajo la luz de la lámpara»
 CIERRA = "cerrando el libro: lo que se ha decidido se hace, se ve cómo queda cada uno, y la última frase es algo que se ve, no una lección"
 DE_UN_RELATO = """- Todas las escenas van en un solo elemento de «capitulos»: un relato no tiene capítulos.
@@ -233,7 +239,7 @@ def _contar(idea, que, tendra):
     titulo = f"El título del {que}: «{idea.titulo}».\n" if idea.titulo else ""
     pide = "".join(f"\n- {peticion}" for peticion in idea.peticiones)
     return (
-        f"{titulo}La idea del {que}: {idea.texto}\n\nEl {que} tendrá {tendra}.{bastan}"
+        f"{titulo}La idea del {que}: {con_su_ano(idea.texto)}\n\nEl {que} tendrá {tendra}.{bastan}"
         + (f"\n\nEl autor pide, además:{pide}\n\n" if pide else " ")
         + "Escribe el plan."
     )

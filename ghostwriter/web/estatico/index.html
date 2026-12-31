@@ -290,7 +290,7 @@
       <details class="menu" id="menu">
         <summary>Más</summary>
         <div class="lista">
-          <small data-solo="novela">Asistente (IA)</small>
+          <small>Asistente (IA)</small>
           <button
             id="m-preguntar"
             data-solo="novela"
@@ -298,6 +298,7 @@
             Preguntar sobre la historia…
           </button>
           <button id="leer" data-solo="novela">Leer manuscrito con IA…</button>
+          <button id="m-ia" title="Mira si está lista y descarga lo que le falte">La IA de este equipo…</button>
           <small>Versiones</small>
           <button id="m-versiones">Versiones y borradores…</button>
           <button id="m-copia">Copia de seguridad…</button>
@@ -886,6 +887,12 @@
         para comprobarlo.
       </small>
     </section>
+
+    <!-- La IA de este equipo (js/ia/) -->
+    <dialog id="dia" aria-label="La IA de este equipo">
+      <div id="dia-c"></div>
+      <form method="dialog" class="fin"><button>Cerrar</button></form>
+    </dialog>
 
     <!-- Las versiones (js/versiones/) -->
     <dialog id="dver" aria-labelledby="dver-c">

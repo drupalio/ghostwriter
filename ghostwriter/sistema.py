@@ -49,6 +49,23 @@ def _documentos_de_linux():
     return Path.home() / "Documents"
 
 
+def memoria():
+    """Los GB de memoria del equipo, o None si no se sabe. De ellos depende qué modelo de IA cabe."""
+    if WINDOWS:
+        import ctypes
+
+        class Estado(ctypes.Structure):
+            _fields_ = [("largo", ctypes.c_ulong), ("carga", ctypes.c_ulong)]
+            _fields_ += [(nombre, ctypes.c_ulonglong) for nombre in ("total", "libre", *"abcde")]
+
+        estado = Estado(largo=ctypes.sizeof(Estado))
+        return estado.total / 2**30 if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(estado)) else None
+    try:
+        return os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE") / 2**30
+    except (ValueError, OSError):
+        return None
+
+
 def registro():
     """El archivo donde la app instalada apunta sus errores, que no tiene terminal en la que decirlos."""
     if MAC:

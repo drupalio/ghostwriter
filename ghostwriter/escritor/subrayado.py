@@ -18,6 +18,9 @@ POR_TROZO = (4, 12)  # frases que se subrayan en cada uno: más si hay pocos
 UNA_FRASE = (5, 70)  # palabras: menos no dice nada, más no es una frase
 FIN = re.compile(r"(?<=[.!?…])[»”\")]*\s+(?=[¿¡«“\"(]?[A-ZÁÉÍÓÚÜÑ\d])")
 ABREVIADA = re.compile(r"(?i)\b(?:arts?|n[úu]ms?|n\.?º|sra?|dra?|p[áa]gs?|pp?|vol|ed|figs?|cap|aprox|uds?|vs|[A-Z])\.$")
+SE_APOYA = re.compile(
+    r"(?:[\w,]+ ){0,3}(?:ell[oa]s|es[eoa]s?|amb[oa]s)\b", re.IGNORECASE
+)  # al empezar: habla de algo dicho antes
 ELEGIDAS = obj(frases=lista({"type": "integer"}))
 
 
@@ -43,18 +46,25 @@ def trozos_de(historia, carpeta):
 
 
 def en_frases(texto):
-    """Las frases de un documento que se pueden citar solas. No corta en «art. 5» ni en «J. Pérez»."""
+    """Las frases de un documento que se pueden citar solas. No corta en «art. 5» ni en «J. Pérez». «En dos de ellas las pérdidas
+    aumentaron» va con la de antes, que dice quiénes son ellas."""
     salida = []
     for parrafo in re.split(r"[\n\f]+", texto):
-        junta = ""
+        junta, suyas = "", []
         for frase in FIN.split(" ".join(parrafo.split())):
             junta = f"{junta} {frase}".strip()
             if not ABREVIADA.search(junta):
-                salida.append(junta)
+                suyas.append(_con_la_de_antes(junta, suyas))
                 junta = ""
         if junta:
-            salida.append(junta)
+            suyas.append(junta)
+        salida += suyas
     return [frase for frase in salida if UNA_FRASE[0] <= len(frase.split()) <= UNA_FRASE[1]]
+
+
+def _con_la_de_antes(frase, suyas):
+    juntas = f"{suyas[-1]} {frase}" if suyas and SE_APOYA.match(frase) else frase
+    return juntas if len(juntas.split()) <= UNA_FRASE[1] else frase
 
 
 def subrayar(tema, trozos, modelo, decir, que_busca, en_total):
@@ -75,7 +85,12 @@ def subrayar(tema, trozos, modelo, decir, que_busca, en_total):
         validos = dict.fromkeys(i for i in numeros if isinstance(i, int) and 1 <= i <= len(trozo.frases))
         por_trozo.append([(trozo.fuente, notas.limpia(trozo.frases[i - 1])) for i in list(validos)[:cuantas]])
     ordenadas = [suyas[puesto] for puesto in range(cuantas) for suyas in por_trozo if puesto < len(suyas)]
-    return [{"fuente": fuente, "texto": texto} for fuente, texto in dict.fromkeys(ordenadas)]
+    enteras = [una for una in dict.fromkeys(ordenadas) if not _va_dentro_de_otra(una, ordenadas)]
+    return [{"fuente": fuente, "texto": texto} for fuente, texto in enteras]
+
+
+def _va_dentro_de_otra(una, todas):
+    return any(una != otra and una[0] == otra[0] and otra[1].startswith(una[1]) for otra in todas)
 
 
 def los_que_mas_tienen_que_ver(tema, trozos, cuantos=TROZOS):

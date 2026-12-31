@@ -60,6 +60,7 @@ def consultas(taller, por_pasos):
         "/api/evaluacion": lambda pide: taller.evaluaciones.ver(pide["archivo"], pide["sesion"]),
         "/api/posibles": lambda pide: taller.evaluaciones.que_podria_venir(pide["archivo"], pide["escena"]),
         "/api/arranques": lambda pide: taller.evaluaciones.arranques(pide["archivo"], pide["escena"]),
+        "/api/modelos": lambda pide: taller.modelos.ver(),
         "/api/grafo": taller.grafos.ver,
         "/api/grafo_buscar": taller.grafos.buscar,
         "/api/grafo_exportar": grafo_exportar,
@@ -116,6 +117,9 @@ def acciones(taller, por_pasos):
         "/api/descartar_nota": taller.revisiones.descartar,
         "/api/preguntar": taller.preguntas.preguntar,
         "/api/parar_pregunta": taller.preguntas.parar,
+        "/api/abrir_ollama": taller.modelos.abrir_ollama,
+        "/api/descargar_modelo": taller.modelos.descargar,
+        "/api/parar_descarga": taller.modelos.parar,
         # la IA escribe y el autor aprueba
         "/api/escribir": por_pasos.hacer,
         # el evaluador

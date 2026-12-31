@@ -9,7 +9,7 @@ from ghostwriter.escritor import retoques
 from ghostwriter.ia import ollama
 from ghostwriter.ia.esquemas import TXT, lista, obj
 from ghostwriter.ia.ollama import MODELO, Cortada
-from ghostwriter.revision import auditor_de_datos, segunda_opinion
+from ghostwriter.revision import auditor_de_datos, misterios, segunda_opinion
 from ghostwriter.revision.auditor import LO_CUENTA
 from ghostwriter.revision.cuaderno import REVISOR
 from ghostwriter.revision.ortografia import DE_OTRO_ALFABETO
@@ -17,7 +17,9 @@ from ghostwriter.revision.ortografia import DE_OTRO_ALFABETO
 EN_BUCLE = 0.8  # si al quitar lo repetido queda menos que esto, el texto daba vueltas
 CABE, LO_HACE, REPITE, ERA_ADULTO, NO_LO_VIO = 0.2, 0.5, 0.6, 0.75, 0.8  # medidos con `pruebas/medir_planes.py`
 SEGURO = 0.5  # las que contestan 0 o 1, sin nada en medio
+LE_PASA = 0.75  # de seis imposibles los ve todos; de siete que caben, se equivoca en uno
 RARA = 0.6  # con `pruebas/medir_palabras_raras.py`
+SE_CONTRADICE = 0.6  # en 588 escenas de planes, la única que lo hacía da 0,99, y ninguna de las demás llega a 0,5
 PLAN_CORTO, PLAN_SIN_PARTES, PLAN_DE_UNA_PARTE = 6000, 3000, 300  # tokens, como mucho
 OTRA = 1000  # lo que se suma a una semilla para probar con otra que no use nadie más
 # «…en el muelle de carga.}} <i>(O una opción más corta:)* **Un camión…», en el plan de un libro; «con un炭 lápiz», en el de otro
@@ -92,6 +94,10 @@ class Modelo:
         self.antes()
         return segunda_opinion.cita_bien(objecion, pruebas, ollama.el_que_sabe() or self.nombre)
 
+    def lleva_la_contraria(self, razon, tesis):
+        self.antes()
+        return segunda_opinion.lleva_la_contraria(razon, tesis, ollama.el_que_sabe() or self.nombre)
+
     def ya_contesta(self, texto, objecion):
         self.antes()
         return segunda_opinion.ya_contesta(texto, objecion, ollama.el_que_sabe() or self.nombre)
@@ -112,6 +118,23 @@ class Modelo:
         self.antes()
         sabe = ollama.el_que_sabe()
         return sabe is None or segunda_opinion.cabe_en(dicho, idea, sabe) >= CABE
+
+    def se_contradice(self, escena):
+        """Si en una escena de un plan alguien hace una cosa y la contraria."""
+        self.antes()
+        sabe = ollama.el_que_sabe()
+        return sabe is not None and segunda_opinion.se_contradice(escena, sabe) >= SE_CONTRADICE
+
+    def misterios(self, texto):
+        """Las preguntas que deja un texto sobre quién hizo algo. Si no hay a quién preguntar, ninguna."""
+        self.antes()
+        sabe = ollama.el_que_sabe()
+        return [uno.pregunta for uno in misterios.buscar(texto, sabe)] if sabe else []
+
+    def lo_dice_el_plan(self, pregunta, plan):
+        self.antes()
+        sabe = ollama.el_que_sabe()
+        return sabe is None or segunda_opinion.lo_dice_el_plan(pregunta, plan, sabe) >= SEGURO
 
     def hace_lo_pedido(self, escena, paso):
         """Si lo que se ha planeado para una escena no dice lo contrario del paso del capítulo del que sale."""
@@ -191,6 +214,12 @@ class Modelo:
         self.antes()
         sabe = ollama.el_que_sabe()
         return sabe is not None and segunda_opinion.ya_era_adulto(quien, ano, idea, sabe) >= ERA_ADULTO
+
+    def le_pasa(self, quien, que, ano):
+        """Si algo de antes de que alguien naciera ya cuenta con él: «El piano de Lucía fue robado», once años antes."""
+        self.antes()
+        sabe = ollama.el_que_sabe()
+        return sabe is not None and segunda_opinion.le_pasa(quien, que, ano, sabe) >= LE_PASA
 
     def era_un_muchacho(self, quien, ano, idea):
         self.antes()

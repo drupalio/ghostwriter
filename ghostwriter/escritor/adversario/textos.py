@@ -23,8 +23,9 @@ _ATACA = f"""Eres el miembro más duro de un tribunal: tu trabajo es echar abajo
 propios documentos en la mano. {{que_te_dan}} Por cada una que tenga un punto débil, devuelve tu mejor objeción:
 - «contra»: el número de la afirmación.
 - «por_donde»: {"; ".join(f"«{clave}», {dice}" for clave, dice in POR_DONDE.items())}.
-- «objecion»: una o dos frases, como se la dirías a la cara al autor. Di qué falla en ESA afirmación. No vale nada que se le
-  pueda decir a cualquier texto: «faltan datos», «es subjetivo», «habría que estudiarlo más».
+- «objecion»: una o dos frases. Di qué falla en ESA afirmación, hablando del asunto y no de quien escribe: «El examen deja fuera a quien trabaja»,
+  y no «usted olvida a quien trabaja». No vale nada que se le pueda decir a cualquier texto: «faltan datos», «es
+  subjetivo», «habría que estudiarlo más».
 - «pruebas»: los números de las PRUEBAS que te dan la razón; vacía, si solo es un razonamiento.
 - No inventes cifras, estudios, nombres ni hechos: los únicos que existen son los de las PRUEBAS.
 - Dos objeciones no dicen lo mismo. Si una afirmación aguanta, sáltatela: tres objeciones buenas valen más que ocho flojas.
@@ -32,15 +33,17 @@ Devuelve JSON con la lista «objeciones», de la más dañina a la menos."""
 ATACA_UN_PLAN = _ATACA.format(que_te_dan="Te dan sus afirmaciones, numeradas, y las pruebas.")
 ATACA_UN_TEXTO = _ATACA.format(
     que_te_dan="Te dan sus pruebas, lo que defiende y el texto, con las frases numeradas: las frases son las afirmaciones. Busca "
-    "también dónde una parte contradice a otra, y qué dato del propio texto echa abajo lo que defiende."
+    "también dónde una parte contradice a otra, y qué dato del propio texto echa abajo lo que defiende. Lo que el texto concede o cuenta como "
+    "razón de la otra parte no lo afirma él: no lo ataques."
 )
 REPLICA = """El autor de un texto quiere convencer de una cosa. Tú eres quien se le opone, delante de un tribunal, y solo puedes usar sus
 pruebas. Contesta por este orden:
 - «se_opone»: qué prefiere quien no está de acuerdo con el autor: la opción que el autor descarta, retrasa o critica.
 - «gana»: en qué es mejor ESA opción, o qué le pasa a la del autor, según las pruebas: cuánto tarda cada una, cuánto cuesta, qué pasa mientras
   tanto, a quién deja sin nada. Una línea por cosa.
-- «objecion»: la réplica que más daño le hace al autor, en una o dos frases y hablándole de usted. Junta dos pruebas que él no haya puesto
-  juntas. Sin cifras ni hechos que no estén en ellas. Recuerda de qué lado estás: no critiques la opción de «se_opone».
+- «objecion»: la réplica que más daño le hace al autor, en una o dos frases que empiezan por «Quien prefiere» y la opción de
+  «se_opone»: «Quien prefiere … dirá que …». Junta dos pruebas que él no haya puesto juntas. Sin cifras ni hechos que no estén en
+  ellas. Recuerda de qué lado estás: no critiques la opción de «se_opone».
 - «pruebas»: los números de las que usas.
 Devuelve JSON."""
 AGUANTA = """Eres el director de una tesis. Te dan lo que defiende un texto, sus pruebas y las objeciones que le ha hecho el
@@ -53,9 +56,9 @@ Devuelve JSON: {"tesis": "…", "que_cambia": "en una frase, qué ha cambiado y 
 
 CONTESTA = """Al leerla, alguien ha respondido esto:
 {objeciones}
-Escribe SOLO un párrafo nuevo, que irá al final de la escena, de sesenta a ciento veinte palabras. Di la objeción con su mejor razón, sin
-ridiculizarla, y contéstala con las pruebas. Si en algo tiene razón, reconócelo y di hasta dónde vale lo que defiendes. No repitas lo que
-la escena ya dice."""
+Escribe SOLO un párrafo nuevo, que irá al final de la escena, de sesenta a ciento veinte palabras. Di la objeción con tus palabras y con su
+mejor razón, sin ridiculizarla, como algo que dicen otros («Se dirá que…»), y contéstala con las pruebas. Si en algo tiene razón,
+reconócelo y di hasta dónde vale lo que defiendes. No repitas lo que la escena ya dice."""
 CONCLUYE = """que esta última escena concluya lo que de verdad ha quedado demostrado, y no más. Lo que defiende el texto es: «{tesis}».
 Esto es lo que le han objetado:
 {objeciones}

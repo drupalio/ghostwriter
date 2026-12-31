@@ -20,7 +20,7 @@ Exec=/opt/ghostwriter/ghostwriter
 Icon=ghostwriter
 Categories=Office;WordProcessor;
 ESCRITORIO
-# git guarda las versiones y poppler-utils lee los PDF: sin ellos funciona todo lo demás.
+# git guarda las versiones: sin él funciona todo lo demás.
 cat >"$DEB/DEBIAN/control" <<CONTROL
 Package: ghostwriter
 Version: $VERSION
@@ -28,7 +28,7 @@ Architecture: $CHIP
 Maintainer: Ghostwriter <https://github.com/drupalio/ghostwriter>
 Homepage: https://github.com/drupalio/ghostwriter
 Depends: libc6 (>= $(ldd --version | sed -n '1s/.* //p')), xdg-utils
-Recommends: git, poppler-utils
+Recommends: git
 Section: editors
 Priority: optional
 Description: Escribe cualquier texto con la IA de tu equipo

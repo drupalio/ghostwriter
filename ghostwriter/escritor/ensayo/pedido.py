@@ -9,8 +9,8 @@ from ghostwriter.fuentes.notas import con_quien_lo_dice, de_quien, solo_lo_dice_
 DA_PARA = 80  # palabras que da de sí una prueba o una opinión: con más, el modelo repite lo mismo de otra manera
 AL_MENOS = 150
 LE_VAN_A_RESPONDER = (
-    "Alguien le va a responder esto. Dilo con su mejor razón, sin ridiculizarlo, y contéstale con las pruebas. Si en algo tiene "
-    "razón, reconócelo y di hasta dónde:"
+    "Alguien le va a responder esto. Dilo con tus palabras y con su mejor razón, sin ridiculizarlo, como algo que dicen otros («Se dirá "
+    "que…»), y contéstale con las pruebas. Si en algo tiene razón, reconócelo y di hasta dónde:"
 )
 CIERRA = (
     "Es la última sección, y cierra el texto. Di qué queda demostrado después de estas objeciones, para qué casos vale y qué queda sin "

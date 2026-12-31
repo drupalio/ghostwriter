@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 import statistics
 
-from ghostwriter.manuscrito.prosa import PALABRA, frases, narracion, prosa
+from ghostwriter.manuscrito.prosa import PALABRA, frases, lo_que_narra, narracion, prosa
 
 # Frases hechas de la prosa generada: casi nunca aportan nada y el lector las reconoce.
 CLICHES = [
@@ -111,6 +111,15 @@ VERBOS_HABLA = [
     "vociferó",
     "terció",
 ]
+# Lo que hace el cuerpo mientras se habla: ojos que recorren, dedos que rozan, mandíbulas que se tensan. En la novela de ejemplo sale en
+# 8 frases por cada mil palabras; en las que escribe un modelo local, en 15
+CUERPO = re.compile(
+    r"\b(?:manos?|dedos?|nudillos|mandíbula|ojos|mirada|vista|cabeza|hombros?|labios|boca|garganta|rostro|cara|respiración|aliento|voz|"
+    r"pecho|puños?|espalda|cejas|dientes|palmas?|pulso|barbilla|mentón|pulmones|ceño|mejillas?|sudor)\b",
+    re.IGNORECASE,
+)
+GESTOS = "gestos"
+UN_GESTO_CADA, SIEMPRE_CABEN = 100, 3  # palabras; y los que caben en una escena muy corta
 VACIAS = set(
     """a al algo alguien algún alguna algunas algunos allí ante antes aquel aquella aquello aquí así aun aunque
 cada casi como con contra cual cuando de del desde donde dos durante el ella ellas ello ellos en entonces entre era
@@ -287,6 +296,23 @@ def _dialogo(escena):
         )
 
 
+def _gestos(escena):
+    """Los que pasan de la cuenta. Se señalan los más cortos, «Lázaro levantó la cabeza.», que son solo eso: los largos cuentan algo más. Los
+    que van pegados a lo que alguien dice no se pueden quitar sin quitarlo también."""
+    hechos = [(frase, narrada) for frase, narrada in lo_que_narra(escena.texto) if CUERPO.search(narrada)]
+    sobran = len(hechos) - max(SIEMPRE_CABEN, round(escena.palabras / UN_GESTO_CADA))
+    if sobran <= 1:
+        return
+    sueltos = sorted(
+        (frase for frase, _ in hechos if frase[0].isupper() and "—" not in frase and "«" not in frase), key=len
+    )
+    for frase in sueltos[:sobran]:
+        yield (
+            f"{len(hechos)} frases de esta escena hablan de ojos, manos, voces o caras: esta sobra, o que haga algo que cambie algo",
+            frase,
+        )
+
+
 COMPROBACIONES = {
     "frase hecha": _frases_hechas,
     "muletilla": _muletillas,
@@ -294,7 +320,11 @@ COMPROBACIONES = {
     "ritmo": _ritmo,
     "adverbios": _adverbios,
     "diálogo": _dialogo,
+    GESTOS: _gestos,
 }
+COMO_SUENA = COMPROBACIONES.keys() - {
+    GESTOS
+}  # una frase que suena mal se dice mejor; un gesto que sobra se puede quitar
 
 
 def revisar(texto, nombres=(), libro=None):

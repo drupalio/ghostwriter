@@ -6,6 +6,8 @@ naufragio, con once años. El núcleo no puede verlo: solo compara el plan consi
 
 from __future__ import annotations
 
+import re
+
 from ghostwriter.escritor import encargo
 from ghostwriter.escritor.novela.entonces import anos_de, que_edad
 
@@ -29,10 +31,29 @@ def dudar(historia, ghost, idea, modelo):
         idea, [(quien, son[quien], nacen.get(quien)) for quien in son], historia.secretos.values(), fechas
     )
     chocan += [dicho for dicho in escenas if not modelo.cabe_en(dicho, sabido)]
-    return [f"«{dicho}» contradice la idea de la que sale este plan: respétala" for dicho in chocan] + [
-        f"En {ano}, {quien} tendría {ano - nace} años, y en la idea ya era una persona adulta: cambia el año en que nace"
-        for quien, nace, ano in de_ninos(nacen, idea)
-        if modelo.ya_era_adulto(quien, ano, idea)
+    return (
+        [f"«{dicho}» contradice la idea de la que sale este plan: respétala" for dicho in chocan]
+        + [
+            f"En {ano}, {quien} tendría {ano - nace} años, y en la idea ya era una persona adulta: cambia el año en que nace"
+            for quien, nace, ano in de_ninos(nacen, idea)
+            if modelo.ya_era_adulto(quien, ano, idea)
+        ]
+        + _sin_nacer(historia, nacen, modelo)
+    )
+
+
+def _sin_nacer(historia, nacen, modelo):
+    """A la madre, que nació en 1950, le habían robado el piano en 1939. Se ve cuando la idea habla de «la guerra» y no dice el año."""
+    de_antes = [
+        (suceso.titulo, anos_de(suceso.cuando[2].texto)) for suceso in historia.trasfondos.values() if suceso.cuando
+    ]
+    return [
+        f"En {ano} no había nacido {quien}, que en este plan nace en {nace}, y es cuando «{que}»: cambia la época del libro, o los años en "
+        "que nacen, para que quepa la vida de todos"
+        for que, anos in de_antes
+        for ano in anos[:1]
+        for quien, nace in nacen.items()
+        if ano < nace and re.search(rf"\b{re.escape(quien)}\b", que) and modelo.le_pasa(quien, que, ano)
     ]
 
 

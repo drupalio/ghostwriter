@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+from types import SimpleNamespace
 
 import pytest
 from test_por_pasos import Banco, como
@@ -12,7 +13,7 @@ from ghostwriter.arnes.arnes import Arnes
 from ghostwriter.arnes.plan import con_lo_del_autor
 from ghostwriter.escritor import subrayado as leer_documentos
 from ghostwriter.escritor.adversario.textos import TESIS_NUEVA, UNA_REPLICA
-from ghostwriter.escritor.ensayo import marcas, pedido, testigos
+from ghostwriter.escritor.ensayo import comillas, marcas, pedido, testigos
 from ghostwriter.escritor.ensayo.traduccion import Traduccion
 from ghostwriter.escritor.escritor import Escritor
 from ghostwriter.escritor.modelo import FRASES, Modelo
@@ -107,6 +108,7 @@ def banco(tmp_path, monkeypatch):
     monkeypatch.setattr(segunda_opinion, "lo_apoya", lambda *a: 1.0)
     monkeypatch.setattr(segunda_opinion, "hace_dano", lambda *a: 0.9)
     monkeypatch.setattr(segunda_opinion, "cita_bien", lambda *a: 1.0)
+    monkeypatch.setattr(segunda_opinion, "lleva_la_contraria", lambda *a: 1.0)
     monkeypatch.setattr(segunda_opinion, "ya_contesta", lambda *a: 0.0)
     monkeypatch.setattr(segunda_opinion, "del_mismo_lado", lambda *a: 1.0)
     monkeypatch.setattr("ghostwriter.revision.auditor_de_fuentes.auditar", lambda *a: [])
@@ -145,6 +147,20 @@ def test_parte_un_documento_en_frases_que_se_pueden_citar_solas():
     assert frases[1] == "El 31 % del agua suministrada se pierde por fugas."
     assert frases[-1] == "Renovar un kilómetro de tubería cuesta 180.000 euros, según el art. 5 del pliego municipal."
     assert leer_documentos.en_frases("Corta.\n\n" + "larguísima " * 80) == []
+
+
+def test_una_frase_que_no_se_entiende_sola_va_con_la_de_antes():
+    """«En dos de ellas las pérdidas aumentaron»: nadie sabía quiénes eran ellas."""
+    ciudades = "Ninguna de las tres ciudades redujo sus pérdidas. En dos de ellas, incluso aumentaron por la presión."
+    assert leer_documentos.en_frases(ciudades) == ["Ninguna de las tres ciudades redujo sus pérdidas.", ciudades]
+    larga = "Las ciudades " + "muy " * 65 + "grandes gastan más. "
+    assert (
+        leer_documentos.en_frases(larga + "En dos de ellas aumentó el gasto.")[1] == "En dos de ellas aumentó el gasto."
+    )
+    dice = SimpleNamespace(datos=lambda *_: {"frases": [1, 2]})
+    trozo = leer_documentos.Trozo("estudio", leer_documentos.en_frases(ciudades))
+    elegidas = leer_documentos.subrayar("ciudades", [trozo], dice, lambda _: None, "{cuantas}", 10)
+    assert elegidas == [{"fuente": "estudio", "texto": ciudades}]  # la primera ya va dentro
 
 
 def test_el_modelo_elige_las_frases_por_su_numero_y_no_puede_cambiarlas(banco):
@@ -301,10 +317,40 @@ def test_un_dato_sin_marca_que_solo_esta_en_una_prueba_sale_de_ella(historia):
             "Tardaría sesenta años y no arregla nada[[cita acta-2 acta-1]].",
         ),
         ("Cabe pensar que no arregla nada [2].", "Cabe pensar que no arregla nada[[cita acta-2]]."),
+        # lo que piensa quien escribe es suyo, pero la razón que da la dijo el técnico
+        (
+            "Queda demostrado que sobra, porque no arregla nada [2].",
+            "Queda demostrado que sobra, porque no arregla nada, según «Acta del pleno»[[cita acta-2]].",
+        ),
+        (
+            "Aunque no arregle nada [2], la rapidez podría pesar más, y no arreglar nada [2] sería lo de menos.",
+            "Aunque no arregle nada, según «Acta del pleno»[[cita acta-2]], la rapidez podría pesar más, y no arreglar "
+            "nada[[cita acta-2]] sería lo de menos.",
+        ),
+        (
+            "Esta estrategia aprovecha el agua que hay, evitando que se pierda en las mismas tuberías [2].",
+            "Esta estrategia aprovecha el agua que hay, evitando que se pierda en las mismas tuberías, según «Acta del "
+            "pleno»[[cita acta-2]].",
+        ),
+        (
+            "Ante eso, el trasvase no arregla nada [2].",
+            "Según «Acta del pleno», ante eso, el trasvase no arregla nada[[cita acta-2]].",
+        ),
     ],
 )
 def test_lo_que_solo_dice_alguien_sale_con_quien_lo_dice(historia, escribe, queda):
     assert marcas.a_citas(historia, "2", escribe) == queda
+
+
+def test_cada_cifra_lleva_la_cita_de_quien_la_da(historia):
+    """Los 6 kilómetros que se renuevan iban con la nota que recomienda renovar 25."""
+    escrito = marcas.a_citas(
+        historia,
+        "2",
+        "Los 95 millones de euros [1] no salen de renovar 180.000 euros de tubería, ni del 31 % que se pierde [1].",
+    )
+    assert "31 %[[cita informe-1]] que se pierde[[cita acta-1]]." in escrito
+    assert "180.000 euros de tubería" in escrito  # no lo dice ninguna nota: de eso ya se avisa
 
 
 def test_unas_comillas_llevan_la_cita_de_quien_las_dice(historia):
@@ -313,6 +359,30 @@ def test_unas_comillas_llevan_la_cita_de_quien_las_dice(historia):
     assert marcas.a_citas(historia, "2", f"El acta dice que «{dicho}» [2].").endswith("»[[cita acta-1]].")
     assert marcas.a_citas(historia, "2", f"El acta dice que «{dicho}» [1].").endswith("»[[cita acta-1]].")
     assert "acta-2" in marcas.a_citas(historia, "2", "El acta dice que «esto no lo dice ninguna nota» [2].")
+
+
+@pytest.mark.parametrize(
+    "escribe, queda",
+    [
+        ("Dado que el portavoz, don Luis Rey, «Señala que el agua perdida supera la del trasvase» [1], sobra la obra.",
+         "Dado que el portavoz, don Luis Rey, señala que «el agua perdida supera la del trasvase» [1], sobra la obra."),
+        ("La petición de los vecinos de «Pide que se empiece por los barrios más antiguos» [1].",
+         "La petición de los vecinos de que «se empiece por los barrios más antiguos» [1]."),
+        ("El técnico explica que «Explica que el agua nueva también se perdería» [1].",
+         "El técnico explica que «el agua nueva también se perdería» [1]."),
+        ("Según el técnico, «Añade que ambas medidas no son incompatibles» [1].",
+         "Según el técnico, «ambas medidas no son incompatibles» [1]."),
+        ("El técnico afirma: «Explica que el agua nueva también se perdería» [1].",
+         "El técnico afirma: «El agua nueva también se perdería» [1]."),
+        ('Es grave, pues "El 31 % del agua se perdió por fugas" [1].', "Es grave, pues «el 31 % del agua se perdió por fugas» [1]."),
+        ("Es grave [1]. «El 31 % del agua se perdió por fugas» [2].", "Es grave [1]. «El 31 % del agua se perdió por fugas» [2]."),
+        ("Es grave, pues «Valdeumbría perdió por fugas el 31 %» [1].", "Es grave, pues «Valdeumbría perdió por fugas el 31 %» [1]."),
+        ('Lo llaman "La gran fuga" en broma.', 'Lo llaman "La gran fuga" en broma.'),
+    ],
+)  # fmt: skip
+def test_las_comillas_encajan_en_su_frase(escribe, queda):
+    """El verbo del acta sale fuera de las comillas, y la mayúscula del principio solo se queda si abre la frase."""
+    assert comillas.encajar(escribe) == queda
 
 
 def test_si_se_sabe_quien_lo_dice_sale_su_nombre(historia):

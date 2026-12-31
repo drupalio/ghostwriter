@@ -15,6 +15,7 @@ from ghostwriter.escritor import encargo
 from ghostwriter.ia.ollama import Cortada
 from ghostwriter.lenguaje import instrucciones, lectura
 from ghostwriter.lenguaje.modelo import ErrorGhost
+from ghostwriter.textos.hace_anos import con_su_ano
 
 CON_DUDAS = 1  # veces que se le pide otro plan solo porque algo no convence
 LARGO = 8  # partes: con más, otro plan son varios minutos, y las dudas se le dejan al autor
@@ -36,8 +37,8 @@ class Idea:
 
     @property
     def entera(self):
-        """Lo que ha contado, con lo que ha pedido después."""
-        return " ".join([self.texto, *(f"Y pide, además: {peticion}" for peticion in self.peticiones)])
+        """Lo que ha contado, con lo que ha pedido después. «Hace veinte años» lleva su año."""
+        return con_su_ano(" ".join([self.texto, *(f"Y pide, además: {peticion}" for peticion in self.peticiones)]))
 
 
 @dataclass
@@ -83,6 +84,8 @@ class Planificador:
             if largo:
                 suyo = (self.oficio.esquema, idea, self.genero, self.modelo, self.decir, semilla + intento)
                 plan = largo.desarrollar(plan, *suyo)
+            elif not desde:  # si es un cambio, los nombres los puede haber puesto el autor
+                plan = self.oficio.escribir_bien(plan, idea, self.modelo)
             plan = self.oficio.repasar(self.oficio.asentar(plan, idea, desde), idea, self.modelo)
             propuesta = self._corregida(self.probar(plan, idea, pedidas), idea, pedidas)
             if not propuesta.problemas:

@@ -36,6 +36,10 @@ SON_DUDAS = {
         "no lo has dicho",
         "parece falso",
         "compruébalo",
+        "no sigue",
+        "en el aire",
+        "sin responder",
+        "fue otro",
     ),
     "cambia de lado",
 }

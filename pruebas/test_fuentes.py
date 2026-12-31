@@ -7,7 +7,7 @@ import http.client
 import io
 import json
 import platform
-import shutil
+import sys
 import threading
 import zipfile
 from xml.etree import ElementTree
@@ -177,12 +177,36 @@ def test_lee_word_y_texto(tmp_path):
     assert documentos.leer(tmp_path, "b.txt").texto == "Año de sequía"
 
 
-@pytest.mark.skipif(platform.system() != "Darwin" and not shutil.which("pdftotext"), reason="sin lector de PDF")
-def test_lee_pdf_por_paginas(tmp_path):
+@pytest.fixture(params=["Darwin", "pypdf"])
+def lector_de_pdf(request, monkeypatch):
+    """El del Mac, donde lo hay, y el de los demás sistemas, donde está instalado."""
+    if request.param == "pypdf":
+        pytest.importorskip("pypdf")
+    elif platform.system() != "Darwin":
+        pytest.skip("solo en un Mac")
+    monkeypatch.setattr(documentos.platform, "system", lambda: request.param)
+
+
+def test_lee_pdf_por_paginas(tmp_path, lector_de_pdf):
     (tmp_path / "c.pdf").write_bytes(_pdf(["Se pierde agua", "Cuesta 95 millones"]))
     documento = documentos.leer(tmp_path, "c.pdf")
     assert documento.con_paginas
     assert literal.pagina("cuesta 95 millones", documento) == 2
+
+
+@pytest.mark.parametrize("contenido", [b"esto no es un PDF", b"%PDF-1.4\n1 0 obj\n<<", b""])
+def test_un_pdf_roto_se_dice(tmp_path, lector_de_pdf, contenido):
+    (tmp_path / "roto.pdf").write_bytes(contenido)
+    with pytest.raises(ErrorGhost, match="no puedo leer roto.pdf|no tiene texto"):
+        documentos.leer(tmp_path, "roto.pdf")
+
+
+def test_sin_pypdf_se_dice_como_ponerlo(tmp_path, monkeypatch):
+    (tmp_path / "c.pdf").write_bytes(_pdf(["Se pierde agua"]))
+    monkeypatch.setattr(documentos.platform, "system", lambda: "Windows")
+    monkeypatch.setitem(sys.modules, "pypdf", None)
+    with pytest.raises(ErrorGhost, match="requirements.txt"):
+        documentos.leer(tmp_path, "c.pdf")
 
 
 def _pdf(paginas):
@@ -233,6 +257,7 @@ def test_los_cortes_de_linea_de_un_pdf():
         documentos._sin_cortes("la tube-\nría vieja\nde hierro.\nOtra frase")
         == "la tubería vieja de hierro.\nOtra frase"
     )
+    assert documentos._sin_cortes("siem\u2010\npre modiﬁcar") == "siempre modificar"
 
 
 # Tal cual

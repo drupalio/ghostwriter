@@ -340,3 +340,32 @@ def test_lo_que_lleva_otro_no_puede_salir(monkeypatch):
     assert (uno["tipo"], uno["objeto"]) == ("objeto que no está", "cuaderno") and "dejó" in uno["cita"]
     assert "lo lleva Irene, que no está" in uno["motivo"] and not any("Dame" in frase for frase in preguntado)
     assert auditor.auditar_objetos(texto, no_esta, None) == []
+
+
+def test_los_gestos_que_sobran_se_senalan_y_se_pueden_quitar():
+    """En los libros escritos por la IA, una de cada tres frases del narrador hablaba de dedos, ojos o mandíbulas."""
+    gestos = (
+        "Lázaro levantó la cabeza. Amparo apretó los labios. Sus nudillos estaban blancos. Nicanor bajó la mirada. "
+    )
+    texto = (
+        f"{gestos}Le temblaban los dedos al abrir el cajón donde había guardado la carta de su tío. "
+        "—No —dijo ella con la voz ronca. El camión del hielo paró delante del cine y nadie salió a descargarlo."
+    )
+    suyos = [uno for uno in estilo.revisar(texto)[0] if uno["tipo"] == "gestos"]
+    assert {uno["cita"] for uno in suyos} == {
+        "Nicanor bajó la mirada.",
+        "Amparo apretó los labios.",
+        "Lázaro levantó la cabeza.",
+    }
+    assert suyos[0]["motivo"].startswith("6 frases de esta escena")
+    assert not retoques.para_el_modelo(suyos[0], None)["se_queda"]
+    unos_pocos = "Lázaro levantó la cabeza. Amparo apretó los labios. " + "Paró el camión del hielo. " * 10
+    assert not [uno for uno in estilo.revisar(unos_pocos)[0] if uno["tipo"] == "gestos"]
+
+
+def test_en_un_guion_los_gestos_son_lo_que_se_ve(tmp_path):
+    texto = "Lázaro levanta la cabeza. Amparo aprieta los labios. Sus nudillos están blancos. Nicanor baja la mirada. Mueve los dedos."
+    for genero, hay in (("novela", True), ("guion", False)):
+        historia = lectura.leer(f'genero {genero}\nhistoria "X"\npersonaje Lázaro\nescena 1 "Una"\n')
+        abiertos, _ = Cuaderno(tmp_path, "x", historia, {"1": texto}).abiertos("1")
+        assert ("gestos" in [uno["tipo"] for uno in abiertos]) is hay

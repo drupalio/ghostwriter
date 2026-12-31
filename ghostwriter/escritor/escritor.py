@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from ghostwriter.arnes import texto
 from ghostwriter.catalogo.piezas import ESCRIBIR, FRASEAR
 from ghostwriter.escritor import encargo, oficios, retoques
+from ghostwriter.escritor.adversario import en_la_prosa
 from ghostwriter.escritor.adversario import textos as del_tribunal
 from ghostwriter.escritor.corrector import Corrector, Problema
 from ghostwriter.escritor.oficio import Parte
@@ -25,7 +26,7 @@ from ghostwriter.textos.avisos import CLASES as DEL_TEXTO
 
 CORTADA = "Esta frase tiene una palabra cortada por la mitad y no se entiende: escríbela entera."
 YA_VISTO = (
-    "{imagen} ya han salido juntas en {veces} escenas: cuenta lo mismo con otro gesto u otro detalle que solo pueda darse aquí. "
+    "{imagen} ya han salido juntas en {veces} escenas: cuenta lo mismo con otro detalle, uno que solo pueda darse aquí. "
     "Las cosas se siguen llamando por su nombre: cambia lo que se hace con ellas"
 )
 SIN_PRESENTAR = (
@@ -129,6 +130,9 @@ class Escritor:
         historia, estado = lectura.leer(ghost), self.arnes.estado(self.proyecto, escena)
         if self.oficio.idea:
             estado = {**estado, "idea": self.oficio.idea(historia, ghost, escena, self.modelo)}
+        if self.genero.cuenta:
+            libro = self.arnes.libro(self.proyecto)
+            estado = {**estado, "ya_hecho": libro.cuaderno.apuntes_de_antes(escena, libro.nucleo)}
         genero = historia.genero.en(historia.escenas[escena])
         palabras = genero.configuracion().cuantas("palabras", self.palabras, PALABRAS)
         pedido = self.oficio.pedido(historia, ghost, escena, estado, palabras)
@@ -317,6 +321,10 @@ class Escritor:
             for frase, donde in self._repite(borrador, prosa)
         ]
         problemas += self._lo_de_siempre(escena, prosa) + self._sin_presentar(escena, prosa)
+        problemas += [
+            Problema(motivo, frase, se_queda=True)
+            for frase, motivo in en_la_prosa.mal_contadas(historia, escena, prosa, self.modelo)
+        ]
         problemas += [Problema(CORTADA, frase) for frase in retoques.cortadas(prosa)]
         return respuesta, [problema._replace(motivo=self.genero.decir(problema.motivo)) for problema in problemas]
 

@@ -1,15 +1,18 @@
-/* Versiones, borradores y copia de seguridad. */
+/* Versiones, borradores y copia de seguridad, y la IA de este equipo, que es una ventana igual. */
 
-#dver {
+#dver,
+#dia {
   width: min(760px, 94vw);
   max-height: 88vh;
   overflow: auto;
 }
-#dver h1 {
+#dver h1,
+#dia h1 {
   font-size: 20px;
   margin: 4px 0 10px;
 }
-#dver h2 {
+#dver h2,
+#dia h2 {
   font-size: 15px;
   margin: 18px 0 4px;
 }
@@ -138,4 +141,22 @@
 .est.quitada {
   background: var(--rojof);
   color: var(--rojo);
+}
+#dia {
+  width: min(560px, 94vw);
+}
+#dia small {
+  display: block;
+}
+.ia-nota {
+  min-height: 1.4em;
+  color: var(--suave);
+}
+.ver-lista .ia-justo {
+  color: var(--ambar);
+}
+.ia-avance progress {
+  width: 100%;
+  margin-top: 6px;
+  accent-color: var(--acento);
 }
